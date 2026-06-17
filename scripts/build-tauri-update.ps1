@@ -76,7 +76,12 @@ $manifest = [ordered]@{
 
 Copy-Item -LiteralPath $installer.FullName -Destination (Join-Path $releaseDir $installer.Name)
 Copy-Item -LiteralPath $signatureFile.FullName -Destination (Join-Path $releaseDir $signatureFile.Name)
-$manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $releaseDir "latest.json") -Encoding UTF8
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText(
+  (Join-Path $releaseDir "latest.json"),
+  ($manifest | ConvertTo-Json -Depth 8),
+  $utf8NoBom
+)
 
 Remove-Item -LiteralPath $publicReleaseDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $publicReleaseDir | Out-Null
