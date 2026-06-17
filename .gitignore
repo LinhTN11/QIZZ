@@ -10,3 +10,4 @@ dev.err.log
 *.sig
 .release/
 supabase/.temp/
+!releases/*.sig

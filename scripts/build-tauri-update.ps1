@@ -9,6 +9,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $keyPath = Join-Path $env:USERPROFILE ".qizz\updater\qizz-updater.key"
 $passwordPath = Join-Path $env:USERPROFILE ".qizz\updater\qizz-updater.password.txt"
 $releaseDir = Join-Path $root ".release"
+$publicReleaseDir = Join-Path $root "releases"
 
 if (-not (Test-Path -LiteralPath $keyPath)) {
   throw "Missing updater private key: $keyPath"
@@ -58,7 +59,7 @@ if (-not $signatureFile) {
 }
 
 $assetName = $installer.Name
-$assetUrl = "https://github.com/$Owner/$Repo/releases/download/v$version/$assetName"
+$assetUrl = "https://raw.githubusercontent.com/$Owner/$Repo/main/releases/$assetName"
 $signature = (Get-Content -LiteralPath $signatureFile.FullName -Raw).Trim()
 
 $manifest = [ordered]@{
@@ -77,9 +78,16 @@ Copy-Item -LiteralPath $installer.FullName -Destination (Join-Path $releaseDir $
 Copy-Item -LiteralPath $signatureFile.FullName -Destination (Join-Path $releaseDir $signatureFile.Name)
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $releaseDir "latest.json") -Encoding UTF8
 
+Remove-Item -LiteralPath $publicReleaseDir -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path $publicReleaseDir | Out-Null
+Copy-Item -LiteralPath (Join-Path $releaseDir $installer.Name) -Destination (Join-Path $publicReleaseDir $installer.Name)
+Copy-Item -LiteralPath (Join-Path $releaseDir $signatureFile.Name) -Destination (Join-Path $publicReleaseDir $signatureFile.Name)
+Copy-Item -LiteralPath (Join-Path $releaseDir "latest.json") -Destination (Join-Path $publicReleaseDir "latest.json")
+
 Write-Host ""
 Write-Host "Release files are ready in $releaseDir"
-Write-Host "Upload these to GitHub release tag v${version}:"
+Write-Host "Tracked updater files were mirrored to $publicReleaseDir"
+Write-Host "Commit and push these files to publish version v${version}:"
 Write-Host " - $assetName"
 Write-Host " - $($signatureFile.Name)"
 Write-Host " - latest.json"
