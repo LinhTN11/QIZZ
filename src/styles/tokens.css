@@ -1,0 +1,80 @@
+:root {
+  --color-bg-primary: #FAFBFC;
+  --color-bg-secondary: #F0F2F5;
+  --color-bg-elevated: #FFFFFF;
+  --color-surface-card: #FFFFFF;
+  --color-surface-hover: #F5F7FA;
+  --color-surface-active: #EEF1F6;
+  --color-text-primary: #1A1D23;
+  --color-text-secondary: #6B7280;
+  --color-text-tertiary: #9CA3AF;
+  --color-accent-primary: #6366F1;
+  --color-accent-success: #10B981;
+  --color-accent-error: #EF4444;
+  --color-accent-warning: #F59E0B;
+  --font-family-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-size-4xl: 2.5rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-full: 9999px;
+  --shadow-sm: 0 0.0625rem 0.125rem rgb(16 24 40 / 0.06);
+  --shadow-md: 0 0.5rem 1.5rem rgb(16 24 40 / 0.08);
+  --shadow-lg: 0 1rem 2.5rem rgb(16 24 40 / 0.12);
+  --shadow-xl: 0 1.5rem 4rem rgb(16 24 40 / 0.16);
+  --shadow-glow-accent: 0 0 1.5rem rgb(99 102 241 / 0.28);
+  --shadow-glow-success: 0 0 1.5rem rgb(16 185 129 / 0.25);
+  --shadow-glow-error: 0 0 1.5rem rgb(239 68 68 / 0.24);
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms ease;
+  --transition-spring: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+}
+
+[data-theme="dark"] {
+  --color-bg-primary: #0F1117;
+  --color-bg-secondary: #1A1D27;
+  --color-bg-elevated: #21242F;
+  --color-surface-card: #1E2130;
+  --color-surface-hover: #262A3A;
+  --color-surface-active: #303548;
+  --color-text-primary: #F0F2F5;
+  --color-text-secondary: #B6BDCB;
+  --color-text-tertiary: #858CA0;
+  --color-accent-primary: #818CF8;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-text-primary: #000000;
+    --color-text-secondary: #333333;
+    --color-accent-primary: #4338CA;
+  }
+}

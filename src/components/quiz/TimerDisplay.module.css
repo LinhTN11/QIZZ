@@ -1,0 +1,59 @@
+.container {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.svg {
+  transform: rotate(0deg);
+  width: 100%;
+  height: 100%;
+}
+
+.bgCircle {
+  transition: stroke var(--transition-fast);
+}
+
+.progressCircle {
+  transition: stroke-dashoffset 1s linear, color var(--transition-fast);
+}
+
+.text {
+  position: absolute;
+  font-weight: 700;
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-sans);
+}
+
+/* Colors */
+.success {
+  color: var(--color-accent-success);
+}
+
+.warning {
+  color: var(--color-accent-warning);
+}
+
+.error {
+  color: var(--color-accent-error);
+}
+
+/* Pulse animation for low time */
+@keyframes timerPulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pulse {
+  animation: timerPulse 1s ease-in-out infinite;
+}

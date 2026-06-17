@@ -1,0 +1,21 @@
+.panel {
+  max-width: 48rem;
+  padding: var(--space-8);
+  background: var(--color-surface-card);
+  border: 0.0625rem solid var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.eyebrow {
+  margin-bottom: var(--space-3);
+  color: var(--color-accent-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.description {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+}

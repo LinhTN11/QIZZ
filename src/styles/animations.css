@@ -1,0 +1,20 @@
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: -12rem 0;
+  }
+
+  100% {
+    background-position: 12rem 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg-secondary) 0%,
+    var(--color-surface-hover) 50%,
+    var(--color-bg-secondary) 100%
+  );
+  background-size: 24rem 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}

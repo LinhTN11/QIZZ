@@ -1,0 +1,29 @@
+.page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: var(--space-8);
+  background: var(--color-bg-primary);
+}
+
+.panel {
+  width: min(100%, 28rem);
+  padding: var(--space-8);
+  text-align: center;
+  background: var(--color-bg-elevated);
+  border: 0.0625rem solid var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.title {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xl);
+  letter-spacing: 0;
+}
+
+.error {
+  margin-top: var(--space-4);
+  color: var(--color-accent-error);
+  line-height: 1.5;
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+src-tauri/target/
+.env.local
+dev.out.log
+dev.err.log
+*.log
+*.key
+*.key.pub
+*.sig
+.release/
+supabase/.temp/

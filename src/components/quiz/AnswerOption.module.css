@@ -1,0 +1,94 @@
+.optionBtn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 4rem;
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-bg-elevated);
+  border: 2px solid var(--color-bg-secondary);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  text-align: left;
+  transition: all var(--transition-fast);
+  box-shadow: var(--shadow-sm);
+  outline: none;
+}
+
+.optionBtn:not(:disabled):hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-accent-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.optionBtn:not(:disabled):active {
+  background: var(--color-surface-active);
+  transform: translateY(0);
+}
+
+.optionBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.text {
+  line-height: 1.4;
+}
+
+/* Selected State */
+.selected {
+  border-color: var(--color-accent-primary);
+  background: rgba(99, 102, 241, 0.05);
+}
+
+[data-theme="dark"] .selected {
+  background: rgba(129, 140, 248, 0.08);
+}
+
+.selected .badge {
+  background: var(--color-accent-primary);
+  color: #ffffff;
+}
+
+/* Correct State */
+.correct {
+  border-color: var(--color-accent-success);
+  background: rgba(16, 185, 129, 0.08);
+  box-shadow: var(--shadow-glow-success);
+}
+
+.correct .badge {
+  background: var(--color-accent-success);
+  color: #ffffff;
+}
+
+/* Incorrect State */
+.incorrect {
+  border-color: var(--color-accent-error);
+  background: rgba(239, 68, 68, 0.08);
+  box-shadow: var(--shadow-glow-error);
+}
+
+.incorrect .badge {
+  background: var(--color-accent-error);
+  color: #ffffff;
+}

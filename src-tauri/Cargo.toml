@@ -1,0 +1,27 @@
+[package]
+name = "qizz"
+version = "0.1.0"
+description = "QIZZ desktop quiz and flashcard app"
+authors = ["QIZZ"]
+edition = "2021"
+
+[lib]
+name = "qizz_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.2", features = [] }
+
+[dependencies]
+tauri = { version = "2.2", features = [] }
+tauri-plugin-deep-link = "2.2"
+tauri-plugin-opener = "2.2"
+tauri-plugin-sql = { version = "2.2", features = ["sqlite"] }
+tauri-plugin-store = "2.2"
+rfd = "0.16.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-single-instance = { version = "2.2", features = ["deep-link"] }
+tauri-plugin-updater = "2"

@@ -1,0 +1,81 @@
+.container {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.ratingBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 4.5rem;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--color-bg-secondary);
+  font-family: var(--font-family-sans);
+  transition: all var(--transition-fast);
+  outline: none;
+  cursor: pointer;
+  background: var(--color-bg-elevated);
+}
+
+.ratingBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.ratingBtn:active {
+  transform: translateY(0);
+}
+
+.label {
+  font-weight: 700;
+  font-size: var(--font-size-base);
+}
+
+.interval {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+/* Colors styling for each button */
+.again {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: var(--color-accent-error);
+}
+.again:hover {
+  background: rgba(239, 68, 68, 0.05);
+  border-color: var(--color-accent-error);
+}
+
+.hard {
+  border-color: rgba(245, 158, 11, 0.4);
+  color: var(--color-accent-warning);
+}
+.hard:hover {
+  background: rgba(245, 158, 11, 0.05);
+  border-color: var(--color-accent-warning);
+}
+
+.good {
+  border-color: rgba(16, 185, 129, 0.4);
+  color: var(--color-accent-success);
+}
+.good:hover {
+  background: rgba(16, 185, 129, 0.05);
+  border-color: var(--color-accent-success);
+}
+
+.easy {
+  border-color: rgba(99, 102, 241, 0.4);
+  color: var(--color-accent-primary);
+}
+.easy:hover {
+  background: rgba(99, 102, 241, 0.05);
+  border-color: var(--color-accent-primary);
+}
