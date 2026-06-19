@@ -1,0 +1,115 @@
+.container {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-family: var(--font-family-sans);
+}
+
+.segmentedControl {
+  display: flex;
+  background-color: var(--color-bg-secondary);
+  border: 1px solid rgba(128, 128, 128, 0.1);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast);
+  gap: 4px; /* Spacing between options */
+}
+
+.segmentedControl:hover {
+  border-color: rgba(128, 128, 128, 0.2);
+}
+
+.controlBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: var(--space-2) var(--space-3);
+  border-radius: calc(var(--radius-md) - 2px);
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition: color var(--transition-fast);
+  outline: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+.controlBtn:hover:not(.active) {
+  color: var(--color-text-primary);
+  background-color: var(--color-surface-hover);
+}
+
+.controlBtn.active {
+  color: var(--color-bg-elevated);
+}
+
+.activeBg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--color-accent-primary);
+  border-radius: inherit;
+  z-index: 0;
+}
+
+.label {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.loadingSpinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.spinner {
+  animation: rotate 2s linear infinite;
+  width: 100%;
+  height: 100%;
+}
+
+.spinner circle {
+  stroke: var(--color-accent-primary);
+  stroke-linecap: round;
+  animation: dash 1.5s ease-in-out infinite;
+}
+
+@keyframes rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dash {
+  0% {
+    stroke-dasharray: 1, 150;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -35;
+  }
+  100% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -124;
+  }
+}
+
+/* Responsive adjustment */
+@media (max-width: 576px) {
+  .controlBtn {
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--font-size-xs);
+  }
+}

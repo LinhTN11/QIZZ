@@ -140,3 +140,21 @@
     text-align: left;
   }
 }
+
+.translationText {
+  color: inherit;
+  font-weight: inherit;
+  transition: all var(--transition-fast);
+}
+
+.translationText.bilingual {
+  font-size: 0.85em;
+  color: var(--color-text-secondary);
+  font-weight: 400;
+  font-style: italic;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px dashed rgba(128, 128, 128, 0.15);
+  text-align: inherit;
+}
+

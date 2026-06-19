@@ -10,6 +10,8 @@ import { OpenEndedInput } from '@/components/quiz/OpenEndedInput';
 import { SRSRatingButtons } from '@/components/quiz/SRSRatingButtons';
 import { scoreAnswer } from '@/engines/scoringEngine';
 import { Question, AnswerOption as OptionType, FillInBlankAnswer, QuestionType, SRSRating } from '@/types/models';
+import { useQuestionTranslator } from '@/hooks/useQuestionTranslator';
+import { TranslationControl } from '@/components/quiz/TranslationControl';
 import styles from './SRSReviewPage.module.css';
 
 export function SRSReviewPage() {
@@ -26,11 +28,21 @@ export function SRSReviewPage() {
   const [options, setOptions] = useState<OptionType[]>([]);
   const [fibAnswer, setFibAnswer] = useState<FillInBlankAnswer | null>(null);
 
-  // Form states
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
   const [textAnswer, setTextAnswer] = useState('');
   const [isAnswerRevealed, setIsAnswerRevealed] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+
+  const {
+    mode: translationMode,
+    setMode: setTranslationMode,
+    getTranslationOnly,
+    isLoading: isTranslating,
+  } = useQuestionTranslator(
+    activeQuestion?.question_text || '',
+    activeQuestion?.explanation || null,
+    options
+  );
 
   // Fetch due cards on mount
   useEffect(() => {
@@ -159,12 +171,16 @@ export function SRSReviewPage() {
         <span className={styles.progressLabel}>
           Card {cardIndex + 1} of {dueCards.length}
         </span>
-        <div style={{ width: '4rem' }} /> {/* Spacer */}
+        <TranslationControl mode={translationMode} onChange={setTranslationMode} isLoading={isTranslating} />
       </header>
 
       <main className={styles.body}>
         {activeQuestion && (
-          <QuestionDisplay question={activeQuestion}>
+          <QuestionDisplay
+            question={activeQuestion}
+            translatedText={getTranslationOnly(activeQuestion.question_text)}
+            translationMode={translationMode}
+          >
             <div className={styles.answerArea}>
               {/* Choices */}
               {(activeQuestion.type === QuestionType.SINGLE_CHOICE ||
@@ -193,6 +209,8 @@ export function SRSReviewPage() {
                         isIncorrectFeedback={isIncorrectFeedback}
                         isDisabled={isAnswerRevealed}
                         onClick={() => handleChoiceSelect(opt.id)}
+                        translatedText={getTranslationOnly(opt.option_text)}
+                        translationMode={translationMode}
                       />
                     );
                   })}
@@ -261,9 +279,21 @@ export function SRSReviewPage() {
                         </span>
                       )}
                     </div>
-                    {activeQuestion.explanation && (
+                     {activeQuestion.explanation && (
                       <div className={styles.explanation}>
-                        <strong>Explanation:</strong> {activeQuestion.explanation}
+                        <strong>Explanation:</strong>
+                        {translationMode !== 'translated' && <div>{activeQuestion.explanation}</div>}
+                        {translationMode !== 'off' && getTranslationOnly(activeQuestion.explanation) && (
+                          <div style={{
+                            marginTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
+                            paddingTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
+                            borderTop: translationMode === 'bilingual' ? '1px dashed rgba(128, 128, 128, 0.15)' : 'none',
+                            color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
+                            fontStyle: translationMode === 'bilingual' ? 'italic' : 'normal'
+                          }}>
+                            {getTranslationOnly(activeQuestion.explanation)}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -274,7 +304,20 @@ export function SRSReviewPage() {
                     <div className={styles.feedbackTitle} style={{ color: 'var(--color-text-primary)' }}>
                       Reference Answer & Explanation:
                     </div>
-                    <div className={styles.explanation}>{activeQuestion.explanation}</div>
+                    <div className={styles.explanation}>
+                      {translationMode !== 'translated' && <div>{activeQuestion.explanation}</div>}
+                      {translationMode !== 'off' && getTranslationOnly(activeQuestion.explanation) && (
+                        <div style={{
+                          marginTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
+                          paddingTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
+                          borderTop: translationMode === 'bilingual' ? '1px dashed rgba(128, 128, 128, 0.15)' : 'none',
+                          color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
+                          fontStyle: translationMode === 'bilingual' ? 'italic' : 'normal'
+                        }}>
+                          {getTranslationOnly(activeQuestion.explanation)}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 

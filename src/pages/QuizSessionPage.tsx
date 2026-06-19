@@ -8,6 +8,8 @@ import { OpenEndedInput } from '@/components/quiz/OpenEndedInput';
 import { TimerDisplay } from '@/components/quiz/TimerDisplay';
 import { ProgressBar } from '@/components/quiz/ProgressBar';
 import { QuestionType, TimerMode } from '@/types/models';
+import { useQuestionTranslator } from '@/hooks/useQuestionTranslator';
+import { TranslationControl } from '@/components/quiz/TranslationControl';
 import styles from './QuizSessionPage.module.css';
 
 export function QuizSessionPage() {
@@ -139,6 +141,17 @@ export function QuizSessionPage() {
   const activeQuestionId = questionQueue[currentIndex];
   const activeQuestion = questions.find((q) => q.id === activeQuestionId);
   const options = useQuizSessionStore.getState().answerOptionsMap[activeQuestionId] || [];
+
+  const {
+    mode: translationMode,
+    setMode: setTranslationMode,
+    getTranslationOnly,
+    isLoading: isTranslating,
+  } = useQuestionTranslator(
+    activeQuestion?.question_text || '',
+    activeQuestion?.explanation || null,
+    options
+  );
 
   const handleChoiceSelect = (optionId: string) => {
     if (feedbackState !== 'none' || isSubmitting) return;
@@ -475,6 +488,7 @@ export function QuizSessionPage() {
             Quit
           </button>
           <span>Score: {correctCount} / {totalAnswered}</span>
+          <TranslationControl mode={translationMode} onChange={setTranslationMode} isLoading={isTranslating} />
         </div>
         <div className={styles.headerCenter}>
           <ProgressBar current={currentIndex} total={questionQueue.length} answeredCount={Object.keys(answeredMap).length} />
@@ -504,7 +518,12 @@ export function QuizSessionPage() {
       {/* Main Body */}
       <main className={styles.body}>
         <div className={`${styles.contentLayout} ${activeQuestion.image_url ? styles.hasImageContainer : ''} ${isDrawerOpen ? styles.drawerOpenContainer : ''}`}>
-          <QuestionDisplay question={activeQuestion} isDrawerOpen={isDrawerOpen}>
+          <QuestionDisplay
+            question={activeQuestion}
+            isDrawerOpen={isDrawerOpen}
+            translatedText={getTranslationOnly(activeQuestion.question_text)}
+            translationMode={translationMode}
+          >
             <div className={styles.answerArea}>
               {/* 1. Choice Based Questions */}
               {(activeQuestion.type === QuestionType.SINGLE_CHOICE ||
@@ -533,6 +552,8 @@ export function QuizSessionPage() {
                         isIncorrectFeedback={isIncorrectFeedback}
                         isDisabled={isFeedbackMode || isSubmitting}
                         onClick={() => handleChoiceSelect(opt.id)}
+                        translatedText={getTranslationOnly(opt.option_text)}
+                        translationMode={translationMode}
                       />
                     );
                   })}
@@ -672,7 +693,18 @@ export function QuizSessionPage() {
               </div>
               <div className={styles.explanation}>
                 <strong>Explanation: </strong>
-                {activeQuestion.explanation}
+                {translationMode !== 'translated' && <div>{activeQuestion.explanation}</div>}
+                {translationMode !== 'off' && getTranslationOnly(activeQuestion.explanation) && (
+                  <div style={{
+                    marginTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
+                    paddingTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
+                    borderTop: translationMode === 'bilingual' ? '1px dashed rgba(128, 128, 128, 0.15)' : 'none',
+                    color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
+                    fontStyle: translationMode === 'bilingual' ? 'italic' : 'normal'
+                  }}>
+                    {getTranslationOnly(activeQuestion.explanation)}
+                  </div>
+                )}
               </div>
             </div>
           )}

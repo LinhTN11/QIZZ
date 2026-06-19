@@ -1,3 +1,4 @@
+import { TranslationMode } from '@/hooks/useQuestionTranslator';
 import styles from './AnswerOption.module.css';
 
 interface AnswerOptionProps {
@@ -8,6 +9,8 @@ interface AnswerOptionProps {
   isIncorrectFeedback?: boolean;
   isDisabled?: boolean;
   onClick: () => void;
+  translatedText?: string;
+  translationMode?: TranslationMode;
 }
 
 export function AnswerOption({
@@ -18,6 +21,8 @@ export function AnswerOption({
   isIncorrectFeedback,
   isDisabled = false,
   onClick,
+  translatedText,
+  translationMode = 'off',
 }: AnswerOptionProps) {
   const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const labelLetter = letters[labelIndex] ?? String(labelIndex + 1);
@@ -31,6 +36,9 @@ export function AnswerOption({
     statusClass = styles.selected;
   }
 
+  const showOriginal = translationMode !== 'translated';
+  const showTranslation = translationMode !== 'off' && !!translatedText;
+
   return (
     <button
       type="button"
@@ -39,7 +47,15 @@ export function AnswerOption({
       disabled={isDisabled}
     >
       <span className={styles.badge}>{labelLetter}</span>
-      <span className={styles.text}>{optionText}</span>
+      <span className={styles.text}>
+        {showOriginal && <div>{optionText}</div>}
+        {showTranslation && (
+          <div className={`${styles.translationText} ${showOriginal ? styles.bilingual : ''}`}>
+            {translatedText}
+          </div>
+        )}
+      </span>
     </button>
   );
 }
+

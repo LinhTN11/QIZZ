@@ -9,6 +9,8 @@ import { generateShareCode } from '@/engines/shareEngine';
 import { questionRepository } from '@/data/repositories/questionRepository';
 import { StartSessionModal } from '@/components/quiz/StartSessionModal';
 import { QuizAttempt } from '@/types/models';
+import { useQuizDetailTranslator } from '@/hooks/useQuizDetailTranslator';
+import { TranslationControl } from '@/components/quiz/TranslationControl';
 import styles from './QuizDetailPage.module.css';
 
 interface ParticipantAttempt extends QuizAttempt {
@@ -58,6 +60,17 @@ export function QuizDetailPage() {
   const paginatedQuestions = questions.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
+  );
+
+  const {
+    mode: translationMode,
+    setMode: setTranslationMode,
+    getTranslationOnly,
+    isLoading: isTranslating,
+  } = useQuizDetailTranslator(
+    selectedQuizSet?.title || '',
+    selectedQuizSet?.description || null,
+    paginatedQuestions
   );
 
   const handlePageChange = (page: number) => {
@@ -306,10 +319,35 @@ export function QuizDetailPage() {
             )}
           </div>
           <div className={styles.body}>
-            <h1 className={styles.title}>{selectedQuizSet.title}</h1>
-            <p className={styles.desc}>
-              {selectedQuizSet.description || 'No description provided.'}
-            </p>
+            <div style={{ marginBottom: 'var(--space-4)' }}>
+              <TranslationControl mode={translationMode} onChange={setTranslationMode} isLoading={isTranslating} />
+            </div>
+            <h1 className={styles.title}>
+              {translationMode !== 'translated' && <div>{selectedQuizSet.title}</div>}
+              {translationMode !== 'off' && getTranslationOnly(selectedQuizSet.title) && (
+                <div style={{
+                  fontSize: translationMode === 'bilingual' ? 'var(--font-size-lg)' : 'inherit',
+                  color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
+                  marginTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
+                  fontWeight: 550
+                }}>
+                  {getTranslationOnly(selectedQuizSet.title)}
+                </div>
+              )}
+            </h1>
+            <div className={styles.desc}>
+              {translationMode !== 'translated' && <div>{selectedQuizSet.description || 'No description provided.'}</div>}
+              {translationMode !== 'off' && getTranslationOnly(selectedQuizSet.description) && (
+                <div style={{
+                  fontSize: translationMode === 'bilingual' ? 'var(--font-size-sm)' : 'inherit',
+                  color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
+                  marginTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
+                  fontStyle: translationMode === 'bilingual' ? 'italic' : 'normal'
+                }}>
+                  {getTranslationOnly(selectedQuizSet.description)}
+                </div>
+              )}
+            </div>
 
             <div>
               <h3 className={styles.sectionTitle}>Settings</h3>
@@ -451,7 +489,19 @@ export function QuizDetailPage() {
                     <div key={q.id} className={styles.qRow}>
                       <div className={styles.qIndex}>{globalIdx}</div>
                       <div className={styles.qInfo}>
-                        <div className={styles.qText}>{q.question_text}</div>
+                        <div className={styles.qText}>
+                          {translationMode !== 'translated' && <div>{q.question_text}</div>}
+                          {translationMode !== 'off' && getTranslationOnly(q.question_text) && (
+                            <div style={{
+                              fontSize: translationMode === 'bilingual' ? 'var(--font-size-sm)' : 'inherit',
+                              color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
+                              marginTop: translationMode === 'bilingual' ? 'var(--space-1)' : '0',
+                              fontWeight: translationMode === 'bilingual' ? 500 : 'inherit'
+                            }}>
+                              {getTranslationOnly(q.question_text)}
+                            </div>
+                          )}
+                        </div>
                         <div className={styles.qMeta}>
                           <span>Type: {q.type.replace('_', ' ')}</span>
                           {q.type === 'single_choice' || q.type === 'multiple_choice' ? (
