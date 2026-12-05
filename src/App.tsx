@@ -45,29 +45,27 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
 function AppShell() {
   useSyncScheduler();
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
   const fetchDueCards = useSRSStore((state) => state.fetchDueCards);
 
   useEffect(() => {
-    if (user) {
-      if (navigator.onLine) {
-        void useSyncStore.getState().triggerSync();
-      }
-      void fetchDueCards(user.id);
-      void checkAndNotifyDueCards(user.id);
+    if (!userId) return;
 
-      const handleFocus = () => {
-        if (user) {
-          void checkAndNotifyDueCards(user.id);
-        }
-      };
-
-      window.addEventListener('focus', handleFocus);
-      return () => {
-        window.removeEventListener('focus', handleFocus);
-      };
+    if (navigator.onLine) {
+      void useSyncStore.getState().triggerSync();
     }
-  }, [user, fetchDueCards]);
+    void fetchDueCards(userId);
+    void checkAndNotifyDueCards(userId);
+
+    const handleFocus = () => {
+      void checkAndNotifyDueCards(userId);
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [userId, fetchDueCards]);
 
   return (
     <div className={styles.shell}>

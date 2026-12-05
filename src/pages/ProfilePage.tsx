@@ -25,6 +25,7 @@ const PRESET_AVATARS = [
 export function ProfilePage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const userId = user?.id;
   const signOut = useAuthStore((state) => state.signOut);
   const updateProfile = useAuthStore((state) => state.updateProfile);
   const authError = useAuthStore((state) => state.error);
@@ -39,44 +40,54 @@ export function ProfilePage() {
   const [stats, setStats] = useState({
     quizzesCount: 0,
     attemptsCount: 0,
-    pkWins: 0,
-    pkDraws: 0,
-    pkLosses: 0,
+    histWins: 0,
+    histDraws: 0,
+    histLosses: 0,
   });
 
   useEffect(() => {
-    if (!user) return;
-    setDisplayName(user.display_name || '');
-    setAvatarUrl(user.avatar_url || '');
+    if (!isEditing) {
+      setDisplayName(user?.display_name || '');
+      setAvatarUrl(user?.avatar_url || '');
+    }
+  }, [user?.display_name, user?.avatar_url, isEditing]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
 
     const loadStats = async () => {
       try {
-        void useAuthStore.getState().refreshProfile();
         const [quizzes, attempts, pkHistory] = await Promise.all([
-          quizRepository.listByUser(user.id),
-          attemptRepository.listAllAttempts(user.id),
-          pkHistoryRepository.listByUser(user.id, 50),
+          quizRepository.listByUser(userId),
+          attemptRepository.listAllAttempts(userId),
+          pkHistoryRepository.listByUser(userId, 50),
         ]);
+        if (!active) return;
         const histWins = pkHistory.filter((m) => m.outcome === 'win').length;
         const histDraws = pkHistory.filter((m) => m.outcome === 'draw').length;
         const histLosses = pkHistory.filter((m) => m.outcome === 'loss').length;
         setStats({
           quizzesCount: quizzes.length,
           attemptsCount: attempts.length,
-          pkWins: Math.max(user.pk_wins ?? 0, histWins),
-          pkDraws: Math.max(user.pk_draws ?? 0, histDraws),
-          pkLosses: Math.max(user.pk_losses ?? 0, histLosses),
+          histWins,
+          histDraws,
+          histLosses,
         });
       } catch (err) {
         console.error('Failed to load user profile stats:', err);
       }
     };
 
+    void useAuthStore.getState().refreshProfile();
     void loadStats();
     const handleSynced = () => void loadStats();
     window.addEventListener('qizz:data-synced', handleSynced);
-    return () => window.removeEventListener('qizz:data-synced', handleSynced);
-  }, [user]);
+    return () => {
+      active = false;
+      window.removeEventListener('qizz:data-synced', handleSynced);
+    };
+  }, [userId]);
 
   if (!user) {
     return (
@@ -89,6 +100,10 @@ export function ProfilePage() {
       </ContentLayout>
     );
   }
+
+  const pkWins = Math.max(user.pk_wins ?? 0, stats.histWins);
+  const pkDraws = Math.max(user.pk_draws ?? 0, stats.histDraws);
+  const pkLosses = Math.max(user.pk_losses ?? 0, stats.histLosses);
 
   const handleEditToggle = () => {
     if (isEditing) {
@@ -181,7 +196,7 @@ export function ProfilePage() {
                 <div className={styles.detailItem}>
                   <span className={styles.detailLabel}>Thành tích PK (T/H/B)</span>
                   <span className={styles.detailValue}>
-                    {stats.pkWins}T / {stats.pkDraws}H / {stats.pkLosses}B
+                    {pkWins}T / {pkDraws}H / {pkLosses}B
                   </span>
                 </div>
                 <div className={styles.detailItem}>

@@ -22,7 +22,7 @@ import styles from './QuizzesPage.module.css';
 
 export function QuizzesPage() {
   const navigate = useNavigate();
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
 
   const quizSets = useQuizStore((state) => state.quizSets);
   const isLoading = useQuizStore((state) => state.isLoading);
@@ -43,15 +43,14 @@ export function QuizzesPage() {
   }, [searchParams]);
 
   useEffect(() => {
-    if (user) {
-      void fetchMyQuizSets(user.id);
-    }
+    if (!userId) return;
+    void fetchMyQuizSets(userId);
     const handleSynced = () => {
-      if (user) void fetchMyQuizSets(user.id);
+      void fetchMyQuizSets(userId, { silent: true });
     };
     window.addEventListener('qizz:data-synced', handleSynced);
     return () => window.removeEventListener('qizz:data-synced', handleSynced);
-  }, [user, fetchMyQuizSets]);
+  }, [userId, fetchMyQuizSets]);
 
   const filteredQuizzes = quizSets.filter((quiz) => {
     const query = searchQuery.toLowerCase().trim();

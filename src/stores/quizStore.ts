@@ -20,7 +20,7 @@ interface QuizState {
   isDetailLoading: boolean;
   error: string | null;
 
-  fetchMyQuizSets: (userId: string) => Promise<void>;
+  fetchMyQuizSets: (userId: string, options?: { silent?: boolean }) => Promise<void>;
   fetchQuizSetById: (quizSetId: string) => Promise<{
     quizSet: QuizSet;
     questions: Question[];
@@ -65,13 +65,22 @@ export const useQuizStore = create<QuizState>((set, get) => ({
   isDetailLoading: false,
   error: null,
 
-  async fetchMyQuizSets(userId: string) {
-    set({ isLoading: true, error: null });
+  async fetchMyQuizSets(userId: string, options?: { silent?: boolean }) {
+    const silent = Boolean(options?.silent);
+    if (!silent) {
+      set({ isLoading: true, error: null });
+    }
     try {
       const quizSets = await quizRepository.listByUser(userId);
-      set({ quizSets, isLoading: false });
+      set((state) => ({
+        quizSets,
+        isLoading: silent ? state.isLoading : false,
+      }));
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : 'Failed to fetch quizzes', isLoading: false });
+      set((state) => ({
+        error: err instanceof Error ? err.message : 'Failed to fetch quizzes',
+        isLoading: silent ? state.isLoading : false,
+      }));
     }
   },
 

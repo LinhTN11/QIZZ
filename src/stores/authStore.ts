@@ -178,6 +178,7 @@ async function syncAuthenticatedUser(fbUser: FirebaseUser, overrideDisplayName?:
 }
 
 let authUnsubscribe: (() => void) | null = null;
+let refreshProfileInFlight: Promise<void> | null = null;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -393,28 +394,55 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   async refreshProfile() {
-    const currentUser = get().user;
-    const fbUid = firebaseAuth.currentUser?.uid ?? currentUser?.id;
-    if (!fbUid || !navigator.onLine) return;
+    if (refreshProfileInFlight) {
+      return refreshProfileInFlight;
+    }
 
-    const dbProfile = await fetchProfileFromFirestore(fbUid);
-    if (!dbProfile) return;
+    refreshProfileInFlight = (async () => {
+      const currentUser = get().user;
+      const fbUid = firebaseAuth.currentUser?.uid ?? currentUser?.id;
+      if (!fbUid || !navigator.onLine) return;
 
-    const latestUser = get().user;
-    if (!latestUser || latestUser.id !== fbUid) return;
+      const dbProfile = await fetchProfileFromFirestore(fbUid);
+      if (!dbProfile) return;
 
-    const mergedUser: User = {
-      ...latestUser,
-      display_name: dbProfile.display_name || latestUser.display_name,
-      avatar_url: dbProfile.avatar_url ?? latestUser.avatar_url,
-      pk_wins: Math.max(latestUser.pk_wins ?? 0, dbProfile.pk_wins ?? 0),
-      pk_losses: Math.max(latestUser.pk_losses ?? 0, dbProfile.pk_losses ?? 0),
-      pk_draws: Math.max(latestUser.pk_draws ?? 0, dbProfile.pk_draws ?? 0),
-      updated_at:
-        dbProfile.updated_at > latestUser.updated_at ? dbProfile.updated_at : latestUser.updated_at,
-    };
+      const latestUser = get().user;
+      if (!latestUser || latestUser.id !== fbUid) return;
 
-    set({ user: mergedUser });
-    await secureStore.saveCachedUser(mergedUser);
+      const nextDisplayName = dbProfile.display_name || latestUser.display_name;
+      const nextAvatarUrl = dbProfile.avatar_url ?? latestUser.avatar_url;
+      const nextPkWins = Math.max(latestUser.pk_wins ?? 0, dbProfile.pk_wins ?? 0);
+      const nextPkLosses = Math.max(latestUser.pk_losses ?? 0, dbProfile.pk_losses ?? 0);
+      const nextPkDraws = Math.max(latestUser.pk_draws ?? 0, dbProfile.pk_draws ?? 0);
+      const nextUpdatedAt =
+        dbProfile.updated_at > latestUser.updated_at ? dbProfile.updated_at : latestUser.updated_at;
+
+      const hasChanged =
+        nextDisplayName !== latestUser.display_name ||
+        nextAvatarUrl !== latestUser.avatar_url ||
+        nextPkWins !== (latestUser.pk_wins ?? 0) ||
+        nextPkLosses !== (latestUser.pk_losses ?? 0) ||
+        nextPkDraws !== (latestUser.pk_draws ?? 0) ||
+        nextUpdatedAt !== latestUser.updated_at;
+
+      if (!hasChanged) return;
+
+      const mergedUser: User = {
+        ...latestUser,
+        display_name: nextDisplayName,
+        avatar_url: nextAvatarUrl,
+        pk_wins: nextPkWins,
+        pk_losses: nextPkLosses,
+        pk_draws: nextPkDraws,
+        updated_at: nextUpdatedAt,
+      };
+
+      set({ user: mergedUser });
+      await secureStore.saveCachedUser(mergedUser);
+    })().finally(() => {
+      refreshProfileInFlight = null;
+    });
+
+    return refreshProfileInFlight;
   },
 }));

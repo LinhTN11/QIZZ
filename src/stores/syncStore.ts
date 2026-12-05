@@ -17,8 +17,26 @@ interface SyncState {
   retryFailed: () => Promise<void>;
 }
 
+const SYNC_TIMEOUT_MS = 60_000;
+
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Sync failed.';
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error(message)), ms);
+      }),
+    ]);
+  } finally {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+    }
+  }
 }
 
 export const useSyncStore = create<SyncState>((set, get) => ({
@@ -43,27 +61,41 @@ export const useSyncStore = create<SyncState>((set, get) => ({
   },
 
   async triggerSync() {
-    if (!get().isOnline || get().status === 'syncing') {
-      await get().refreshStatus();
+    if (get().status === 'syncing') {
+      return;
+    }
+
+    if (!get().isOnline) {
+      await get().refreshStatus().catch(() => undefined);
       return;
     }
 
     set({ status: 'syncing', lastError: null });
 
     try {
-      await syncEngine.processQueue();
-      await syncEngine.pullRemoteChanges();
-      await useAuthStore.getState().refreshProfile();
+      await withTimeout(
+        (async () => {
+          await syncEngine.processQueue();
+          await syncEngine.pullRemoteChanges();
+          await useAuthStore.getState().refreshProfile();
 
-      const uid = useAuthStore.getState().user?.id;
-      if (uid) {
-        await Promise.all([
-          useSRSStore.getState().fetchDueCards(uid),
-          useSRSStore.getState().fetchAllCards(uid),
-        ]).catch(() => undefined);
-      }
+          const uid = useAuthStore.getState().user?.id;
+          if (uid) {
+            await Promise.all([
+              useSRSStore.getState().fetchDueCards(uid, { silent: true }),
+              useSRSStore.getState().fetchAllCards(uid, { silent: true }),
+            ]).catch(() => undefined);
+          }
+        })(),
+        SYNC_TIMEOUT_MS,
+        'Đồng bộ quá thời gian chờ.',
+      );
 
-      const status = await syncEngine.getSyncStatus();
+      const status = await syncEngine.getSyncStatus().catch(() => ({
+        pendingCount: get().pendingCount,
+        failedCount: get().failedCount,
+        lastSyncAt: get().lastSyncAt,
+      }));
       set({
         status: 'idle',
         pendingCount: status.pendingCount,
@@ -75,7 +107,11 @@ export const useSyncStore = create<SyncState>((set, get) => ({
         window.dispatchEvent(new CustomEvent('qizz:data-synced'));
       }
     } catch (error) {
-      const status = await syncEngine.getSyncStatus();
+      const status = await syncEngine.getSyncStatus().catch(() => ({
+        pendingCount: get().pendingCount,
+        failedCount: get().failedCount,
+        lastSyncAt: get().lastSyncAt,
+      }));
       set({
         status: 'error',
         pendingCount: status.pendingCount,

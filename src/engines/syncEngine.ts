@@ -406,7 +406,7 @@ export const syncEngine = {
         ? []
         : await questionRepository.listByQuizSet(quizId);
 
-      if (!isParentContainer && (shouldPullQuiz || localQuestions.length === 0)) {
+      if (!isParentContainer && (shouldPullQuiz || (localQuestions.length === 0 && Number(data.question_count || 0) > 0))) {
         const bundleSnap = await getDoc(
           doc(firestoreDb, 'qizz_quiz_sets', quizId, 'data', 'bundle'),
         ).catch(() => null);
@@ -674,10 +674,6 @@ export const syncEngine = {
     }
 
     await syncRepository.setMetadata(LAST_SYNC_KEY, new Date().toISOString());
-
-    if (pulledAny && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('qizz:data-synced'));
-    }
   },
 
   async getSyncStatus(): Promise<{ pendingCount: number; failedCount: number; lastSyncAt: string | null }> {

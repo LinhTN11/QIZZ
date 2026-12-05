@@ -21,6 +21,7 @@ type AttemptWithTitle = QuizAttempt & { quiz_title: string };
 export function StatisticsPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const userId = user?.id;
 
   const [isLoading, setIsLoading] = useState(true);
   const [quizSets, setQuizSets] = useState<QuizSet[]>([]);
@@ -30,19 +31,18 @@ export function StatisticsPage() {
   const [pkHistory, setPkHistory] = useState<PKMatchHistoryItem[]>([]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     let active = true;
 
-    const load = async () => {
+    const load = async (silent = false) => {
       try {
-        setIsLoading(true);
-        void useAuthStore.getState().refreshProfile();
+        if (!silent) setIsLoading(true);
         const [quizzesRes, attemptsRes, recentRes, cardsRes, pkRes] = await Promise.allSettled([
-          quizRepository.listByUser(user.id),
-          attemptRepository.listAllAttempts(user.id),
-          attemptRepository.listRecentAttemptsWithQuizTitle(user.id, 8, true),
-          srsRepository.listAll(user.id),
-          pkHistoryRepository.listByUser(user.id, 30),
+          quizRepository.listByUser(userId),
+          attemptRepository.listAllAttempts(userId),
+          attemptRepository.listRecentAttemptsWithQuizTitle(userId, 8, true),
+          srsRepository.listAll(userId),
+          pkHistoryRepository.listByUser(userId, 30),
         ]);
 
         if (!active) return;
@@ -65,13 +65,13 @@ export function StatisticsPage() {
         if (resolvedCards.length === 0 && isFirebaseConfigured() && navigator.onLine) {
           try {
             const snap = await getDocs(
-              query(collection(firestoreDb, 'qizz_srs_cards'), where('user_id', '==', user.id)),
+              query(collection(firestoreDb, 'qizz_srs_cards'), where('user_id', '==', userId)),
             );
             resolvedCards = snap.docs.map((d) => {
               const sd = d.data();
               return {
                 id: d.id,
-                user_id: String(sd.user_id || user.id),
+                user_id: String(sd.user_id || userId),
                 question_id: String(sd.question_id || ''),
                 quiz_set_id: String(sd.quiz_set_id || ''),
                 stability: Number(sd.stability || 0),
@@ -102,14 +102,15 @@ export function StatisticsPage() {
       }
     };
 
-    void load();
-    const handleSynced = () => void load();
+    void useAuthStore.getState().refreshProfile();
+    void load(false);
+    const handleSynced = () => void load(true);
     window.addEventListener('qizz:data-synced', handleSynced);
     return () => {
       active = false;
       window.removeEventListener('qizz:data-synced', handleSynced);
     };
-  }, [user]);
+  }, [userId]);
 
   const metrics = useMemo(() => {
     const completed = attempts.filter((a) => a.completed_at !== null);

@@ -29,6 +29,7 @@ import styles from './SRSReviewPage.module.css';
 export function SRSReviewPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const userId = user?.id;
 
   const dueCards = useSRSStore((state) => state.dueCards);
   const fetchDueCards = useSRSStore((state) => state.fetchDueCards);
@@ -59,10 +60,10 @@ export function SRSReviewPage() {
   );
 
   useEffect(() => {
-    if (user) {
-      void fetchDueCards(user.id);
+    if (userId) {
+      void fetchDueCards(userId);
     }
-  }, [user, fetchDueCards]);
+  }, [userId, fetchDueCards]);
 
   useEffect(() => {
     if (cardIndex >= dueCards.length) return;

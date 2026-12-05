@@ -61,7 +61,6 @@ export function PKArenaPage() {
     const handleSynced = () => {
       if (user?.id) {
         void loadMatchHistory(user.id);
-        void refreshProfile();
       }
     };
     window.addEventListener('qizz:data-synced', handleSynced);

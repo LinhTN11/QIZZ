@@ -22,6 +22,7 @@ const THEME_OPTIONS: { value: 'system' | 'light' | 'dark'; label: string }[] = [
 export function SettingsPage() {
   const { theme, resolvedTheme, setTheme } = useTheme();
   const user = useAuthStore((state) => state.user);
+  const userId = user?.id;
   const navigate = useNavigate();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -34,10 +35,10 @@ export function SettingsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     const loadQuizzes = async () => {
       try {
-        const list = await quizRepository.listByUser(user.id);
+        const list = await quizRepository.listByUser(userId);
         setQuizzes(list);
         if (list.length > 0) {
           setSelectedQuizId(list[0].id);
@@ -47,7 +48,7 @@ export function SettingsPage() {
       }
     };
     void loadQuizzes();
-  }, [user]);
+  }, [userId]);
 
   const handleExport = async (format: 'json' | 'csv') => {
     if (!selectedQuizId) return;

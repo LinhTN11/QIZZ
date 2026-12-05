@@ -11,7 +11,7 @@ import styles from './ReviewPage.module.css';
 
 export function ReviewPage() {
   const navigate = useNavigate();
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
 
   const dueCount = useSRSStore((state) => state.dueCount);
   const allCards = useSRSStore((state) => state.allCards);
@@ -20,15 +20,16 @@ export function ReviewPage() {
   const isLoading = useSRSStore((state) => state.isLoading);
 
   useEffect(() => {
-    if (!user) return;
-    const loadReviewData = () => {
-      void fetchDueCards(user.id);
-      void fetchAllCards(user.id);
+    if (!userId) return;
+    void fetchDueCards(userId);
+    void fetchAllCards(userId);
+    const handleSynced = () => {
+      void fetchDueCards(userId, { silent: true });
+      void fetchAllCards(userId, { silent: true });
     };
-    loadReviewData();
-    window.addEventListener('qizz:data-synced', loadReviewData);
-    return () => window.removeEventListener('qizz:data-synced', loadReviewData);
-  }, [user, fetchDueCards, fetchAllCards]);
+    window.addEventListener('qizz:data-synced', handleSynced);
+    return () => window.removeEventListener('qizz:data-synced', handleSynced);
+  }, [userId, fetchDueCards, fetchAllCards]);
 
   const handleStartReview = () => {
     navigate('/review/session');

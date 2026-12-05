@@ -39,6 +39,7 @@ type AttemptWithTitle = QuizAttempt & { quiz_title: string };
 export function DashboardPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const userId = user?.id;
 
   const dueCount = useSRSStore((state) => state.dueCount);
   const fetchDueCards = useSRSStore((state) => state.fetchDueCards);
@@ -56,18 +57,22 @@ export function DashboardPage() {
   const [weekStatus, setWeekStatus] = useState<WeekDayItem[]>([]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
+    let active = true;
 
-    const loadDashboardData = async () => {
+    const loadDashboardData = async (silent = false) => {
       try {
-        setIsLoading(true);
-        void fetchDueCards(user.id);
-        void useAuthStore.getState().refreshProfile();
+        if (!silent) {
+          setIsLoading(true);
+          void fetchDueCards(userId);
+        }
 
-        const loadedQuizSets = await quizRepository.listByUser(user.id);
+        const loadedQuizSets = await quizRepository.listByUser(userId);
+        if (!active) return;
         setQuizSets(loadedQuizSets.filter((q) => !q.parent_quiz_id));
 
-        const allAttempts = await attemptRepository.listAllAttempts(user.id);
+        const allAttempts = await attemptRepository.listAllAttempts(userId);
+        if (!active) return;
         const completedAttempts = allAttempts.filter((a) => a.completed_at !== null);
 
         let averageScore = 0;
@@ -88,8 +93,9 @@ export function DashboardPage() {
           averageTimeSpent,
         });
 
-        const recent = await attemptRepository.listRecentAttemptsWithQuizTitle(user.id, 8, true);
+        const recent = await attemptRepository.listRecentAttemptsWithQuizTitle(userId, 8, true);
         const resolvedRecent = await resolveAttemptQuizTitles(recent);
+        if (!active) return;
         setRecentAttempts(resolvedRecent.filter((a) => a.completed_at !== null));
 
         const getLocalDateStr = (date: Date) => {
@@ -150,15 +156,19 @@ export function DashboardPage() {
       } catch (err) {
         console.error('Failed to load dashboard data:', err);
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
 
-    void loadDashboardData();
-    const handleSynced = () => void loadDashboardData();
+    void useAuthStore.getState().refreshProfile();
+    void loadDashboardData(false);
+    const handleSynced = () => void loadDashboardData(true);
     window.addEventListener('qizz:data-synced', handleSynced);
-    return () => window.removeEventListener('qizz:data-synced', handleSynced);
-  }, [user, fetchDueCards]);
+    return () => {
+      active = false;
+      window.removeEventListener('qizz:data-synced', handleSynced);
+    };
+  }, [userId, fetchDueCards]);
 
   const dateReadout = useMemo(() => {
     const now = new Date();

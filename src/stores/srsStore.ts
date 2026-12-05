@@ -11,8 +11,8 @@ interface SRSState {
   isLoading: boolean;
   error: string | null;
 
-  fetchDueCards: (userId: string) => Promise<void>;
-  fetchAllCards: (userId: string) => Promise<void>;
+  fetchDueCards: (userId: string, options?: { silent?: boolean }) => Promise<void>;
+  fetchAllCards: (userId: string, options?: { silent?: boolean }) => Promise<void>;
   submitReview: (userId: string, card: SRSCard, rating: SRSRating) => Promise<void>;
 }
 
@@ -23,24 +23,43 @@ export const useSRSStore = create<SRSState>((set, get) => ({
   isLoading: false,
   error: null,
 
-  async fetchDueCards(userId: string) {
-    set({ isLoading: true, error: null });
+  async fetchDueCards(userId: string, options?: { silent?: boolean }) {
+    const silent = Boolean(options?.silent);
+    if (!silent) {
+      set({ isLoading: true, error: null });
+    }
     try {
       const nowIso = new Date().toISOString();
       const dueCards = await srsRepository.listDue(userId, nowIso);
-      set({ dueCards, dueCount: dueCards.length, isLoading: false });
+      set((state) => ({
+        dueCards,
+        dueCount: dueCards.length,
+        isLoading: silent ? state.isLoading : false,
+      }));
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : 'Failed to fetch due cards', isLoading: false });
+      set((state) => ({
+        error: err instanceof Error ? err.message : 'Failed to fetch due cards',
+        isLoading: silent ? state.isLoading : false,
+      }));
     }
   },
 
-  async fetchAllCards(userId: string) {
-    set({ isLoading: true, error: null });
+  async fetchAllCards(userId: string, options?: { silent?: boolean }) {
+    const silent = Boolean(options?.silent);
+    if (!silent) {
+      set({ isLoading: true, error: null });
+    }
     try {
       const allCards = await srsRepository.listAll(userId);
-      set({ allCards, isLoading: false });
+      set((state) => ({
+        allCards,
+        isLoading: silent ? state.isLoading : false,
+      }));
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : 'Failed to fetch all cards', isLoading: false });
+      set((state) => ({
+        error: err instanceof Error ? err.message : 'Failed to fetch all cards',
+        isLoading: silent ? state.isLoading : false,
+      }));
     }
   },
 
