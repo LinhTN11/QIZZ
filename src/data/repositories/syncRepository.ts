@@ -1,4 +1,6 @@
+import { isTauri } from '@tauri-apps/api/core';
 import { encodeJson, execute, getNullableString, getNumber, getString, queryRows } from '@/data/localDb';
+import { readWebDb, updateWebDb } from '@/data/webLocalStore';
 import { SyncQueueItem } from '@/types/models';
 
 type SyncQueueRow = Record<string, unknown>;
@@ -27,6 +29,12 @@ function mapSyncQueueItem(row: SyncQueueRow): SyncQueueItem {
 
 export const syncRepository = {
   async listPending(): Promise<SyncQueueItem[]> {
+    if (!isTauri()) {
+      return Object.values(readWebDb().sync_queue)
+        .filter((item) => item.retry_count < 5)
+        .sort((a, b) => a.created_at.localeCompare(b.created_at));
+    }
+
     const rows = await queryRows<SyncQueueRow>(
       `SELECT * FROM sync_queue
        WHERE retry_count < 5
@@ -36,6 +44,12 @@ export const syncRepository = {
   },
 
   async listFailed(): Promise<SyncQueueItem[]> {
+    if (!isTauri()) {
+      return Object.values(readWebDb().sync_queue)
+        .filter((item) => item.retry_count >= 5)
+        .sort((a, b) => a.created_at.localeCompare(b.created_at));
+    }
+
     const rows = await queryRows<SyncQueueRow>(
       `SELECT * FROM sync_queue
        WHERE retry_count >= 5
@@ -45,6 +59,10 @@ export const syncRepository = {
   },
 
   async getPendingCount(): Promise<number> {
+    if (!isTauri()) {
+      return Object.values(readWebDb().sync_queue).filter((i) => i.retry_count < 5).length;
+    }
+
     const rows = await queryRows<{ count: number }>(
       'SELECT COUNT(*) as count FROM sync_queue WHERE retry_count < 5',
     );
@@ -52,6 +70,10 @@ export const syncRepository = {
   },
 
   async getFailedCount(): Promise<number> {
+    if (!isTauri()) {
+      return Object.values(readWebDb().sync_queue).filter((i) => i.retry_count >= 5).length;
+    }
+
     const rows = await queryRows<{ count: number }>(
       'SELECT COUNT(*) as count FROM sync_queue WHERE retry_count >= 5',
     );
@@ -59,12 +81,31 @@ export const syncRepository = {
   },
 
   async resetFailed(): Promise<void> {
+    if (!isTauri()) {
+      updateWebDb((db) => {
+        for (const item of Object.values(db.sync_queue)) {
+          if (item.retry_count >= 5) {
+            item.retry_count = 0;
+            item.last_error = null;
+          }
+        }
+      });
+      return;
+    }
+
     await execute(
       'UPDATE sync_queue SET retry_count = 0, last_error = null WHERE retry_count >= 5'
     );
   },
 
   async enqueue(item: SyncQueueItem): Promise<void> {
+    if (!isTauri()) {
+      updateWebDb((db) => {
+        db.sync_queue[item.id] = item;
+      });
+      return;
+    }
+
     await execute(
       `INSERT INTO sync_queue
        (id, table_name, record_id, operation, payload, created_at, retry_count, last_error)
@@ -83,10 +124,28 @@ export const syncRepository = {
   },
 
   async remove(id: string): Promise<void> {
+    if (!isTauri()) {
+      updateWebDb((db) => {
+        delete db.sync_queue[id];
+      });
+      return;
+    }
+
     await execute('DELETE FROM sync_queue WHERE id = ?', [id]);
   },
 
   async markFailed(id: string, message: string): Promise<void> {
+    if (!isTauri()) {
+      updateWebDb((db) => {
+        const existing = db.sync_queue[id];
+        if (existing) {
+          existing.retry_count += 1;
+          existing.last_error = message;
+        }
+      });
+      return;
+    }
+
     await execute(
       `UPDATE sync_queue
        SET retry_count = retry_count + 1,
@@ -97,11 +156,22 @@ export const syncRepository = {
   },
 
   async getMetadata(key: string): Promise<string | null> {
+    if (!isTauri()) {
+      return readWebDb().sync_metadata[key] ?? null;
+    }
+
     const rows = await queryRows<{ value: string }>('SELECT value FROM sync_metadata WHERE key = ?', [key]);
     return rows.at(0)?.value ?? null;
   },
 
   async setMetadata(key: string, value: string): Promise<void> {
+    if (!isTauri()) {
+      updateWebDb((db) => {
+        db.sync_metadata[key] = value;
+      });
+      return;
+    }
+
     await execute(
       `INSERT INTO sync_metadata (key, value)
        VALUES (?, ?)

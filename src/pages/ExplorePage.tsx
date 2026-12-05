@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useQuizSessionStore } from '@/stores/quizSessionStore';
 import { ShareCodeInput } from '@/components/quiz/ShareCodeInput';
 import { StartSessionModal } from '@/components/quiz/StartSessionModal';
+import { PKSetupModal } from '@/components/pk/PKSetupModal';
 import { searchPublicQuizSets } from '@/engines/searchEngine';
 import { cloneQuizSet, redeemShareCode, fetchRemoteQuizData } from '@/engines/shareEngine';
 import { QuizSet } from '@/types/models';
@@ -87,6 +88,7 @@ export function ExplorePage() {
   const [remotePlayQuiz, setRemotePlayQuiz] = useState<QuizSet | null>(null);
   const [remoteQuizData, setRemoteQuizData] = useState<Awaited<ReturnType<typeof fetchRemoteQuizData>> | null>(null);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [pkQuiz, setPkQuiz] = useState<QuizSet | null>(null);
 
   // 4. Handle direct play from feed - open config modal first
   const handleDirectPlay = async (quiz: QuizSet) => {
@@ -268,6 +270,13 @@ export function ExplorePage() {
                             </button>
                             <button
                               type="button"
+                              className={styles.pkBtn}
+                              onClick={() => setPkQuiz(quiz)}
+                            >
+                              ⚔️ PK
+                            </button>
+                            <button
+                              type="button"
                               className={styles.cloneBtn}
                               onClick={() => handleCloneQuiz(quiz)}
                               disabled={cloningQuizId === quiz.id}
@@ -339,6 +348,14 @@ export function ExplorePage() {
           hideMerge
         />
       )}
+
+      <PKSetupModal
+        isOpen={pkQuiz !== null}
+        onClose={() => setPkQuiz(null)}
+        initialQuizSet={pkQuiz}
+        initialSource="public"
+        hideMerge
+      />
     </div>
   );
 }

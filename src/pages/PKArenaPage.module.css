@@ -1,0 +1,277 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--color-accent-primary) 0%, #4f46e5 100%);
+  color: #ffffff;
+  box-shadow: var(--shadow-lg);
+}
+
+.heroText {
+  max-width: 36rem;
+}
+
+.heroBadge {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.18);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+}
+
+.heroTitle {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--font-size-2xl);
+  font-weight: 900;
+}
+
+.heroSub {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  opacity: 0.92;
+  line-height: 1.5;
+}
+
+.heroStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.primaryBtn,
+.quickBtn {
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.primaryBtn {
+  background: #ffffff;
+  color: var(--color-accent-primary);
+}
+
+.quickBtn {
+  background: rgb(255 255 255 / 0.18);
+  color: #ffffff;
+  border: 0.0625rem solid rgb(255 255 255 / 0.35);
+}
+
+.codeSection {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  border: 0.0625rem solid var(--color-bg-secondary);
+}
+
+.codeForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.codeLabel {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.codeInput {
+  width: 10rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 0.0625rem solid var(--color-bg-secondary);
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-base);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.codeInput:focus {
+  border-color: var(--color-accent-primary);
+}
+
+.joinCodeBtn {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-primary);
+  color: #ffffff;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.joinCodeBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.errorBox {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: rgb(239 68 68 / 0.12);
+  color: var(--color-accent-error);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.emptyCard {
+  padding: var(--space-6);
+  text-align: center;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  border: 0.0625rem dashed var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.roomsGrid,
+.quickQuizGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  gap: var(--space-4);
+}
+
+.roomCard,
+.quickQuizCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  border: 0.0625rem solid var(--color-bg-secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.quickQuizCard {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quickQuizInfo {
+  min-width: 0;
+}
+
+.quickQuizTitle {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quickQuizMeta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.roomTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.roomMode {
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-full);
+  background: rgb(99 102 241 / 0.12);
+  color: var(--color-accent-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+}
+
+.roomCount {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-accent-success);
+}
+
+.roomTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.roomMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.roomFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 0.0625rem solid var(--color-bg-secondary);
+}
+
+.hostName {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.joinBtn,
+.challengeBtn {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-primary);
+  color: #ffffff;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.joinBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

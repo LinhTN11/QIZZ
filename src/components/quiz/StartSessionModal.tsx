@@ -12,13 +12,17 @@ interface StartSessionModalProps {
     shuffleAnswers: boolean;
     questionLimit: number | null;
     mergeQuizIds: string[];
+    selectedChildIds?: string[];
   }) => void;
   currentQuizSet: QuizSet;
   currentQuestionsCount: number;
   otherQuizSets: QuizSet[];
+  childQuizSets?: QuizSet[];
   /** When true, hides the merge section entirely and forces mergeQuizIds to [] */
   hideMerge?: boolean;
 }
+
+const EMPTY_QUIZ_SETS: QuizSet[] = [];
 
 export function StartSessionModal({
   isOpen,
@@ -27,6 +31,7 @@ export function StartSessionModal({
   currentQuizSet,
   currentQuestionsCount,
   otherQuizSets,
+  childQuizSets = EMPTY_QUIZ_SETS,
   hideMerge = false,
 }: StartSessionModalProps) {
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
@@ -34,11 +39,14 @@ export function StartSessionModal({
   const [limitType, setLimitType] = useState<string>('all');
   const [customLimit, setCustomLimit] = useState<number>(10);
   const [selectedMergeIds, setSelectedMergeIds] = useState<string[]>([]);
+  const [selectedChildIds, setSelectedChildIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Filter out the current quiz set from other quiz sets
+  const childIdSet = new Set(childQuizSets.map((c) => c.id));
+
+  // Filter out the current quiz set, child sets, and other parent containers without direct questions
   const availableOtherQuizzes = otherQuizSets.filter(
-    (q) => q.id !== currentQuizSet.id
+    (q) => q.id !== currentQuizSet.id && !childIdSet.has(q.id) && q.question_count > 0
   );
 
   // Filter quizzes by search query
@@ -46,7 +54,9 @@ export function StartSessionModal({
     q.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Reset states when modal opens
+  const childIdsKey = childQuizSets.map((c) => c.id).join(',');
+
+  // Reset form states when modal opens or switches quiz set
   useEffect(() => {
     if (isOpen) {
       setShuffleQuestions(false);
@@ -56,11 +66,24 @@ export function StartSessionModal({
       setSelectedMergeIds([]);
       setSearchQuery('');
     }
-  }, [isOpen]);
+  }, [isOpen, currentQuizSet.id]);
+
+  // Initialize selected sub-decks when modal opens or sub-deck list changes
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedChildIds(childIdsKey ? childIdsKey.split(',') : []);
+    }
+  }, [isOpen, childIdsKey]);
 
   if (!isOpen) return null;
 
   // Calculate total questions in current selection
+  const selectedChildrenCount = childQuizSets
+    .filter((c) => selectedChildIds.includes(c.id))
+    .reduce((sum, c) => sum + c.question_count, 0);
+  const baseQuestionsCount =
+    childQuizSets.length > 0 ? selectedChildrenCount : currentQuestionsCount;
+
   const selectedQuizzes = availableOtherQuizzes.filter((q) =>
     selectedMergeIds.includes(q.id)
   );
@@ -68,7 +91,7 @@ export function StartSessionModal({
     (sum, q) => sum + q.question_count,
     0
   );
-  const totalAvailableQuestions = currentQuestionsCount + additionalQuestionsCount;
+  const totalAvailableQuestions = baseQuestionsCount + additionalQuestionsCount;
 
   // Determine final limit
   let finalLimit: number | null = null;
@@ -89,7 +112,14 @@ export function StartSessionModal({
       shuffleAnswers,
       questionLimit: finalLimit,
       mergeQuizIds: hideMerge ? [] : selectedMergeIds,
+      selectedChildIds: childQuizSets.length > 0 ? selectedChildIds : undefined,
     });
+  };
+
+  const toggleChildQuiz = (quizId: string) => {
+    setSelectedChildIds((prev) =>
+      prev.includes(quizId) ? prev.filter((id) => id !== quizId) : [...prev, quizId]
+    );
   };
 
   const toggleMergeQuiz = (quizId: string) => {
@@ -117,7 +147,7 @@ export function StartSessionModal({
             <div className={styles.summaryLabel}>Bộ đề chính:</div>
             <div className={styles.summaryTitle}>{currentQuizSet.title}</div>
             <div className={styles.summaryInfo}>
-              <span>{currentQuestionsCount} câu hỏi</span>
+              <span>{baseQuestionsCount} câu hỏi</span>
               {selectedMergeIds.length > 0 && (
                 <span className={styles.mergedCount}>
                   + gộp {selectedMergeIds.length} bộ đề ({additionalQuestionsCount} câu)
@@ -126,39 +156,85 @@ export function StartSessionModal({
             </div>
           </div>
 
+          {/* Child Sub-Decks Selector (when currentQuizSet is a parent container) */}
+          {childQuizSets.length > 0 && (
+            <div className={styles.section}>
+              <div className={styles.subDeckHeader}>
+                <h3 className={styles.sectionTitle}>Chọn bộ đề con ({selectedChildIds.length}/{childQuizSets.length})</h3>
+                <button
+                  type="button"
+                  className={styles.selectAllBtn}
+                  onClick={() =>
+                    setSelectedChildIds(
+                      selectedChildIds.length === childQuizSets.length
+                        ? []
+                        : childQuizSets.map((c) => c.id)
+                    )
+                  }
+                >
+                  {selectedChildIds.length === childQuizSets.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                </button>
+              </div>
+              <div className={styles.quizList}>
+                {childQuizSets.map((child) => {
+                  const isSelected = selectedChildIds.includes(child.id);
+                  return (
+                    <div
+                      key={child.id}
+                      className={`${styles.quizRow} ${isSelected ? styles.quizRowSelected : ''}`}
+                      onClick={() => toggleChildQuiz(child.id)}
+                    >
+                      <div className={styles.quizCheckbox}>
+                        {isSelected && (
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                          </svg>
+                        )}
+                      </div>
+                      <div className={styles.quizInfo}>
+                        <div className={styles.quizTitle}>{child.title}</div>
+                        <div className={styles.quizMeta}>{child.question_count} câu hỏi</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Shuffling Options */}
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Xáo trộn câu hỏi & đáp án</h3>
             <div className={styles.toggleGrid}>
-              <div className={styles.toggleRow}>
+              <label className={styles.toggleRow}>
                 <div className={styles.toggleLabel}>
                   <div className={styles.toggleTitle}>Xáo trộn câu hỏi</div>
                   <div className={styles.toggleDesc}>Hiển thị câu hỏi theo thứ tự ngẫu nhiên</div>
                 </div>
-                <label className={styles.switch}>
+                <span className={styles.switch}>
                   <input
                     type="checkbox"
                     checked={shuffleQuestions}
                     onChange={(e) => setShuffleQuestions(e.target.checked)}
                   />
                   <span className={styles.slider} />
-                </label>
-              </div>
+                </span>
+              </label>
 
-              <div className={styles.toggleRow}>
+              <label className={styles.toggleRow}>
                 <div className={styles.toggleLabel}>
                   <div className={styles.toggleTitle}>Xáo trộn đáp án</div>
                   <div className={styles.toggleDesc}>Thứ tự các lựa chọn A, B, C, D sẽ thay đổi ngẫu nhiên</div>
                 </div>
-                <label className={styles.switch}>
+                <span className={styles.switch}>
                   <input
                     type="checkbox"
                     checked={shuffleAnswers}
                     onChange={(e) => setShuffleAnswers(e.target.checked)}
                   />
                   <span className={styles.slider} />
-                </label>
-              </div>
+                </span>
+              </label>
             </div>
           </div>
 
@@ -257,7 +333,12 @@ export function StartSessionModal({
             <button type="button" className={styles.cancelBtn} onClick={onClose}>
               Hủy
             </button>
-            <button type="button" className={styles.startBtn} onClick={handleStart}>
+            <button
+              type="button"
+              className={styles.startBtn}
+              onClick={handleStart}
+              disabled={totalAvailableQuestions === 0}
+            >
               Bắt đầu học
             </button>
           </div>

@@ -140,6 +140,9 @@ export function DashboardPage() {
     };
 
     void loadDashboardData();
+    const handleSynced = () => void loadDashboardData();
+    window.addEventListener('qizz:data-synced', handleSynced);
+    return () => window.removeEventListener('qizz:data-synced', handleSynced);
   }, [user, fetchDueCards]);
 
   const getGreeting = () => {
@@ -538,6 +541,26 @@ export function DashboardPage() {
                   <div style={{ fontWeight: 700 }}>Khám phá bộ đề</div>
                   <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', fontWeight: 400 }}>
                     Sao chép các bộ đề công khai
+                  </div>
+                </div>
+              </button>
+              <button
+                type="button"
+                className={styles.actionBtn}
+                onClick={() => navigate('/pk')}
+              >
+                <span className={styles.actionIcon}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14.5 17.5 3 6V3h3l11.5 11.5"></path>
+                    <path d="m13 19 6-6"></path>
+                    <path d="m16 16 4 4"></path>
+                    <path d="m19 21 2-2"></path>
+                  </svg>
+                </span>
+                <div>
+                  <div style={{ fontWeight: 700 }}>Đấu PK 1v1 & Nhóm</div>
+                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', fontWeight: 400 }}>
+                    Thách đấu thời gian thực với người khác
                   </div>
                 </div>
               </button>

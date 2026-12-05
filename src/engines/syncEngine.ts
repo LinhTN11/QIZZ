@@ -1,11 +1,44 @@
-import { PostgrestError } from '@supabase/supabase-js';
-import { assertSupabaseConfigured, supabase } from '@/data/supabaseClient';
+import { isTauri } from '@tauri-apps/api/core';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  DocumentReference,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  assertFirebaseConfigured,
+  firebaseAuth,
+  firestoreDb,
+  stripUndefined,
+} from '@/data/firebaseClient';
+import { attemptRepository } from '@/data/repositories/attemptRepository';
+import { questionRepository } from '@/data/repositories/questionRepository';
+import { quizRepository } from '@/data/repositories/quizRepository';
+import { srsRepository } from '@/data/repositories/srsRepository';
 import { syncRepository } from '@/data/repositories/syncRepository';
 import { queueSyncOperation, SyncTableName } from '@/data/syncQueue';
-import { SyncQueueItem } from '@/types/models';
+import { updateWebDb } from '@/data/webLocalStore';
+import {
+  AnswerOption,
+  AttemptAnswer,
+  FillInBlankAnswer,
+  Question,
+  QuizAttempt,
+  QuizSet,
+  SRSCard,
+  SyncQueueItem,
+  SyncStatus,
+} from '@/types/models';
 
 const LOCAL_ONLY_FIELDS = new Set(['sync_status', 'local_updated_at']);
 const LAST_SYNC_KEY = 'last_sync_at';
+const FIRESTORE_BATCH_LIMIT = 400;
 
 export interface ConflictRecord {
   table: string;
@@ -30,21 +63,17 @@ interface SyncOperation {
 }
 
 function sanitizeRemotePayload(payload: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(payload).filter((entry) => {
-      const [key, value] = entry;
-      return !LOCAL_ONLY_FIELDS.has(key) && value !== undefined;
-    }),
+  const filtered = Object.fromEntries(
+    Object.entries(payload).filter(([key, value]) => !LOCAL_ONLY_FIELDS.has(key) && value !== undefined),
   );
+  return stripUndefined(filtered);
 }
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
   }
-
-  const postgrestError = error as Partial<PostgrestError>;
-  return postgrestError.message ?? 'Sync failed.';
+  return 'Sync failed.';
 }
 
 export function fieldLevelMerge<T extends Record<string, unknown>>(
@@ -68,7 +97,7 @@ export function fieldLevelMerge<T extends Record<string, unknown>>(
     const serverChanged = JSON.stringify(baseValue) !== JSON.stringify(serverValue);
 
     if (key === 'updated_at') {
-      merged[key as keyof T] = String(localValue) > String(serverValue) ? localValue as T[keyof T] : serverValue as T[keyof T];
+      merged[key as keyof T] = String(localValue) > String(serverValue) ? (localValue as T[keyof T]) : (serverValue as T[keyof T]);
     } else if (localChanged && serverChanged) {
       merged[key as keyof T] = localValue as T[keyof T];
       conflicts.push(key);
@@ -80,10 +109,94 @@ export function fieldLevelMerge<T extends Record<string, unknown>>(
   return { merged, conflicts };
 }
 
-interface SyncBatch {
-  table_name: SyncTableName;
-  operation: SyncQueueItem['operation'];
-  items: SyncQueueItem[];
+async function resolveDocRef(item: SyncQueueItem): Promise<DocumentReference | null> {
+  const tableName = item.table_name as SyncTableName;
+  const payload = item.payload;
+
+  switch (tableName) {
+    case 'quiz_sets':
+      return doc(firestoreDb, 'qizz_quiz_sets', item.record_id);
+
+    case 'questions': {
+      const quizSetId = typeof payload.quiz_set_id === 'string' ? payload.quiz_set_id : null;
+      if (!quizSetId) return null;
+      return doc(firestoreDb, 'qizz_quiz_sets', quizSetId, 'questions', item.record_id);
+    }
+
+    case 'answer_options': {
+      let quizSetId = typeof payload.quiz_set_id === 'string' ? payload.quiz_set_id : null;
+      if (!quizSetId && typeof payload.question_id === 'string') {
+        const q = await questionRepository.findQuestionById(payload.question_id);
+        quizSetId = q?.quiz_set_id ?? null;
+      }
+      if (!quizSetId) return null;
+      return doc(firestoreDb, 'qizz_quiz_sets', quizSetId, 'answer_options', item.record_id);
+    }
+
+    case 'fill_in_blank_answers': {
+      let quizSetId = typeof payload.quiz_set_id === 'string' ? payload.quiz_set_id : null;
+      if (!quizSetId && typeof payload.question_id === 'string') {
+        const q = await questionRepository.findQuestionById(payload.question_id);
+        quizSetId = q?.quiz_set_id ?? null;
+      }
+      if (!quizSetId) return null;
+      return doc(firestoreDb, 'qizz_quiz_sets', quizSetId, 'fill_in_blank_answers', item.record_id);
+    }
+
+    case 'quiz_attempts':
+      return doc(firestoreDb, 'qizz_attempts', item.record_id);
+
+    case 'attempt_answers':
+      return doc(firestoreDb, 'qizz_attempt_answers', item.record_id);
+
+    case 'srs_cards':
+      return doc(firestoreDb, 'qizz_srs_cards', item.record_id);
+
+    case 'srs_review_logs':
+      return doc(firestoreDb, 'qizz_srs_review_logs', item.record_id);
+
+    default:
+      return null;
+  }
+}
+
+function buildRemotePayload(item: SyncQueueItem, uid: string, displayName: string, avatarUrl: string | null): Record<string, unknown> {
+  const sanitized = sanitizeRemotePayload(item.payload);
+  const tableName = item.table_name as SyncTableName;
+
+  if (tableName === 'quiz_attempts') {
+    return {
+      ...sanitized,
+      user_id: typeof sanitized.user_id === 'string' ? sanitized.user_id : uid,
+      display_name: displayName,
+      avatar_url: avatarUrl,
+    };
+  }
+
+  if (tableName === 'attempt_answers' || tableName === 'srs_review_logs') {
+    return {
+      ...sanitized,
+      user_id: uid,
+    };
+  }
+
+  return sanitized;
+}
+
+async function deleteQuizSubcollections(quizSetId: string): Promise<void> {
+  await deleteDoc(doc(firestoreDb, 'qizz_quiz_sets', quizSetId, 'data', 'bundle')).catch(() => undefined);
+  const subcollections = ['questions', 'answer_options', 'fill_in_blank_answers'];
+  for (const sub of subcollections) {
+    const snap = await getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, sub));
+    if (snap.empty) continue;
+    for (let i = 0; i < snap.docs.length; i += FIRESTORE_BATCH_LIMIT) {
+      const batch = writeBatch(firestoreDb);
+      for (const d of snap.docs.slice(i, i + FIRESTORE_BATCH_LIMIT)) {
+        batch.delete(d.ref);
+      }
+      await batch.commit();
+    }
+  }
 }
 
 export const syncEngine = {
@@ -92,75 +205,101 @@ export const syncEngine = {
   },
 
   async processQueue(): Promise<SyncResult> {
-    assertSupabaseConfigured();
+    assertFirebaseConfigured();
 
-    const items = await syncRepository.listPending();
+    const currentUser = firebaseAuth.currentUser;
     const result: SyncResult = { processed: 0, succeeded: 0, failed: 0, conflicts: [] };
 
+    if (!currentUser || !navigator.onLine) {
+      return result;
+    }
+
+    const items = await syncRepository.listPending();
     if (items.length === 0) {
       return result;
     }
 
-    // Group contiguous queue items by table_name and operation
-    const batches: SyncBatch[] = [];
-    for (const item of items) {
-      const lastBatch = batches[batches.length - 1];
-      if (
-        lastBatch &&
-        lastBatch.table_name === item.table_name &&
-        lastBatch.operation === item.operation
-      ) {
-        lastBatch.items.push(item);
-      } else {
-        batches.push({
-          table_name: item.table_name as SyncTableName,
-          operation: item.operation,
-          items: [item],
-        });
-      }
-    }
+    const displayName = currentUser.displayName || currentUser.email?.split('@')[0] || 'User';
+    const avatarUrl = currentUser.photoURL ?? null;
 
-    for (const batch of batches) {
-      result.processed += batch.items.length;
+    // Order operations so parent quiz_sets are written before subcollections
+    const priorityOrder: Record<string, number> = {
+      quiz_sets: 0,
+      questions: 1,
+      answer_options: 2,
+      fill_in_blank_answers: 3,
+      quiz_attempts: 4,
+      attempt_answers: 5,
+      srs_cards: 6,
+      srs_review_logs: 7,
+    };
+
+    const sortedItems = [...items].sort((a, b) => {
+      const pDiff = (priorityOrder[a.table_name] ?? 9) - (priorityOrder[b.table_name] ?? 9);
+      return pDiff !== 0 ? pDiff : a.created_at.localeCompare(b.created_at);
+    });
+
+    for (let i = 0; i < sortedItems.length; i += FIRESTORE_BATCH_LIMIT) {
+      const chunk = sortedItems.slice(i, i + FIRESTORE_BATCH_LIMIT);
+      result.processed += chunk.length;
 
       try {
-        // Attempt batch operation
-        if (batch.operation === 'DELETE') {
-          const ids = batch.items.map((i) => i.record_id);
-          const { error } = await supabase
-            .from(batch.table_name)
-            .delete()
-            .in('id', ids);
-          if (error) throw error;
-        } else {
-          const payloads = batch.items.map((i) => sanitizeRemotePayload(i.payload));
-          const { error } = await supabase
-            .from(batch.table_name)
-            .upsert(payloads);
-          if (error) throw error;
+        const batch = writeBatch(firestoreDb);
+        const itemsInBatch: SyncQueueItem[] = [];
+        const deletedQuizSetIds: string[] = [];
+
+        for (const item of chunk) {
+          const ref = await resolveDocRef(item);
+          if (!ref) {
+            // Unresolvable orphan item (missing quiz_set_id on legacy delete): remove cleanly
+            await syncRepository.remove(item.id);
+            result.succeeded += 1;
+            continue;
+          }
+
+          if (item.operation === 'DELETE') {
+            if (item.table_name === 'quiz_sets') {
+              deletedQuizSetIds.push(item.record_id);
+            }
+            batch.delete(ref);
+          } else {
+            const payload = buildRemotePayload(item, currentUser.uid, displayName, avatarUrl);
+            batch.set(ref, payload, { merge: true });
+          }
+          itemsInBatch.push(item);
         }
 
-        // Batch succeeded: remove all items in the batch
-        for (const item of batch.items) {
+        if (itemsInBatch.length > 0) {
+          await batch.commit();
+        }
+
+        for (const quizSetId of deletedQuizSetIds) {
+          await deleteQuizSubcollections(quizSetId).catch(() => undefined);
+        }
+
+        for (const item of itemsInBatch) {
           await syncRepository.remove(item.id);
           result.succeeded += 1;
         }
-      } catch (batchError) {
-        // Fallback: process sequentially to isolate any bad items
-        for (const item of batch.items) {
+      } catch {
+        // Sequential fallback to isolate individual item errors
+        for (const item of chunk) {
           try {
+            const ref = await resolveDocRef(item);
+            if (!ref) {
+              await syncRepository.remove(item.id);
+              result.succeeded += 1;
+              continue;
+            }
+
             if (item.operation === 'DELETE') {
-              const { error } = await supabase
-                .from(item.table_name)
-                .delete()
-                .eq('id', item.record_id);
-              if (error) throw error;
+              if (item.table_name === 'quiz_sets') {
+                await deleteQuizSubcollections(item.record_id).catch(() => undefined);
+              }
+              await deleteDoc(ref);
             } else {
-              const payload = sanitizeRemotePayload(item.payload);
-              const { error } = await supabase
-                .from(item.table_name)
-                .upsert(payload);
-              if (error) throw error;
+              const payload = buildRemotePayload(item, currentUser.uid, displayName, avatarUrl);
+              await setDoc(ref, payload, { merge: true });
             }
 
             await syncRepository.remove(item.id);
@@ -178,8 +317,265 @@ export const syncEngine = {
   },
 
   async pullRemoteChanges(): Promise<void> {
-    assertSupabaseConfigured();
+    assertFirebaseConfigured();
+
+    const currentUser = firebaseAuth.currentUser;
+    if (!currentUser || !navigator.onLine) {
+      return;
+    }
+
+    const pendingItems = await syncRepository.listPending();
+    const pendingRecordIds = new Set(pendingItems.map((i) => i.record_id));
+    const pendingDeletedQuizIds = new Set(
+      pendingItems
+        .filter((i) => i.table_name === 'quiz_sets' && i.operation === 'DELETE')
+        .map((i) => i.record_id),
+    );
+
+    const uid = currentUser.uid;
+    let pulledAny = false;
+
+    // 1. Pull user's quiz_sets & their bundles / subcollections
+    const quizzesSnap = await getDocs(
+      query(collection(firestoreDb, 'qizz_quiz_sets'), where('user_id', '==', uid)),
+    );
+
+    const sortedQuizDocs = [...quizzesSnap.docs].sort((a, b) => {
+      const aParent = a.data().parent_quiz_id ? 1 : 0;
+      const bParent = b.data().parent_quiz_id ? 1 : 0;
+      return aParent - bParent;
+    });
+
+    // If cloud Lịch sử Đảng exists, remove any legacy local-only builtin copy to avoid duplicates
+    if (sortedQuizDocs.some((d) => d.id === 'lsd-subject-root')) {
+      const existingLocal = await quizRepository.listByUser(uid);
+      const legacyBuiltin = existingLocal.filter(
+        (q) => !q.parent_quiz_id && q.source_quiz_id === 'builtin:lich-su-dang',
+      );
+      for (const old of legacyBuiltin) {
+        await quizRepository.remove(old.id, { skipSync: true });
+        pulledAny = true;
+      }
+    }
+
+    for (const qDoc of sortedQuizDocs) {
+      const data = qDoc.data();
+      const quizId = qDoc.id;
+      if (pendingDeletedQuizIds.has(quizId)) continue;
+
+      const localQuiz = await quizRepository.findById(quizId);
+      const remoteUpdatedAt = String(data.updated_at || '');
+
+      const shouldPullQuiz =
+        !pendingRecordIds.has(quizId) &&
+        (!localQuiz || remoteUpdatedAt > localQuiz.updated_at);
+
+      if (shouldPullQuiz) {
+        const quizSet: QuizSet = {
+          id: quizId,
+          user_id: String(data.user_id || uid),
+          title: String(data.title || 'Untitled Quiz'),
+          description: typeof data.description === 'string' ? data.description : null,
+          visibility: data.visibility,
+          timer_mode: data.timer_mode,
+          timer_seconds: typeof data.timer_seconds === 'number' ? data.timer_seconds : null,
+          timer_expiry_action: data.timer_expiry_action,
+          requeue_strategy: data.requeue_strategy,
+          tags: Array.isArray(data.tags) ? data.tags : [],
+          question_count: Number(data.question_count || 0),
+          attempt_count: Number(data.attempt_count || 0),
+          cover_image_url: typeof data.cover_image_url === 'string' ? data.cover_image_url : null,
+          is_cloned: Boolean(data.is_cloned),
+          source_quiz_id: typeof data.source_quiz_id === 'string' ? data.source_quiz_id : null,
+          parent_quiz_id: typeof data.parent_quiz_id === 'string' ? data.parent_quiz_id : null,
+          sync_status: SyncStatus.SYNCED,
+          local_updated_at: String(data.updated_at || new Date().toISOString()),
+          created_at: String(data.created_at || new Date().toISOString()),
+          updated_at: String(data.updated_at || new Date().toISOString()),
+        };
+        await quizRepository.upsert(quizSet, { skipSync: true });
+        pulledAny = true;
+      }
+
+      const isParentContainer = sortedQuizDocs.some(
+        (other) => other.data().parent_quiz_id === quizId,
+      );
+      const localQuestions = isParentContainer
+        ? []
+        : await questionRepository.listByQuizSet(quizId);
+
+      if (!isParentContainer && (shouldPullQuiz || localQuestions.length === 0)) {
+        const bundleSnap = await getDoc(
+          doc(firestoreDb, 'qizz_quiz_sets', quizId, 'data', 'bundle'),
+        ).catch(() => null);
+
+        if (bundleSnap?.exists() && typeof bundleSnap.data()?.payload_json === 'string') {
+          const parsed = JSON.parse(bundleSnap.data().payload_json as string) as {
+            questions?: Question[];
+            answer_options?: AnswerOption[];
+            fill_in_blank_answers?: FillInBlankAnswer[];
+          };
+          const bQuestions = Array.isArray(parsed.questions) ? parsed.questions : [];
+          const bOptions = Array.isArray(parsed.answer_options) ? parsed.answer_options : [];
+          const bFibs = Array.isArray(parsed.fill_in_blank_answers) ? parsed.fill_in_blank_answers : [];
+
+          if (!isTauri()) {
+            updateWebDb((db) => {
+              for (const q of bQuestions) {
+                if (!pendingRecordIds.has(q.id)) db.questions[q.id] = q;
+              }
+              for (const opt of bOptions) {
+                if (!pendingRecordIds.has(opt.id)) db.answer_options[opt.id] = opt;
+              }
+              for (const fib of bFibs) {
+                if (!pendingRecordIds.has(fib.id)) db.fill_in_blank_answers[fib.id] = fib;
+              }
+            });
+          } else {
+            for (const q of bQuestions) {
+              if (!pendingRecordIds.has(q.id)) {
+                await questionRepository.upsertQuestion(q, { skipSync: true });
+              }
+            }
+            for (const opt of bOptions) {
+              if (!pendingRecordIds.has(opt.id)) {
+                await questionRepository.upsertAnswerOption(opt, { skipSync: true });
+              }
+            }
+            for (const fib of bFibs) {
+              if (!pendingRecordIds.has(fib.id)) {
+                await questionRepository.upsertFillInBlankAnswer(fib, { skipSync: true });
+              }
+            }
+          }
+          if (bQuestions.length > 0) pulledAny = true;
+        } else {
+          const [qSnap, optSnap, fibSnap] = await Promise.all([
+            getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizId, 'questions')),
+            getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizId, 'answer_options')),
+            getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizId, 'fill_in_blank_answers')),
+          ]);
+
+          for (const docItem of qSnap.docs) {
+            if (pendingRecordIds.has(docItem.id)) continue;
+            const qd = docItem.data();
+            const question: Question = {
+              id: docItem.id,
+              quiz_set_id: quizId,
+              type: qd.type,
+              order_index: Number(qd.order_index || 0),
+              question_text: String(qd.question_text || ''),
+              explanation: typeof qd.explanation === 'string' ? qd.explanation : null,
+              image_url: typeof qd.image_url === 'string' ? qd.image_url : null,
+              created_at: String(qd.created_at || new Date().toISOString()),
+              updated_at: String(qd.updated_at || new Date().toISOString()),
+            };
+            await questionRepository.upsertQuestion(question, { skipSync: true });
+            pulledAny = true;
+          }
+
+          for (const docItem of optSnap.docs) {
+            if (pendingRecordIds.has(docItem.id)) continue;
+            const od = docItem.data();
+            const option: AnswerOption = {
+              id: docItem.id,
+              question_id: String(od.question_id),
+              option_text: String(od.option_text || ''),
+              is_correct: Boolean(od.is_correct),
+              order_index: Number(od.order_index || 0),
+            };
+            await questionRepository.upsertAnswerOption(option, { skipSync: true });
+          }
+
+          for (const docItem of fibSnap.docs) {
+            if (pendingRecordIds.has(docItem.id)) continue;
+            const fd = docItem.data();
+            const fib: FillInBlankAnswer = {
+              id: docItem.id,
+              question_id: String(fd.question_id),
+              acceptable_answers: Array.isArray(fd.acceptable_answers) ? fd.acceptable_answers : [],
+              is_case_sensitive: Boolean(fd.is_case_sensitive),
+            };
+            await questionRepository.upsertFillInBlankAnswer(fib, { skipSync: true });
+          }
+        }
+      }
+    }
+
+    // 2. Pull user's attempts
+    const attemptsSnap = await getDocs(
+      query(collection(firestoreDb, 'qizz_attempts'), where('user_id', '==', uid)),
+    );
+    for (const aDoc of attemptsSnap.docs) {
+      if (pendingRecordIds.has(aDoc.id)) continue;
+      const ad = aDoc.data();
+      const attempt: QuizAttempt = {
+        id: aDoc.id,
+        user_id: String(ad.user_id || uid),
+        quiz_set_id: String(ad.quiz_set_id),
+        started_at: String(ad.started_at),
+        completed_at: typeof ad.completed_at === 'string' ? ad.completed_at : null,
+        score: Number(ad.score || 0),
+        correct_count: Number(ad.correct_count || 0),
+        total_count: Number(ad.total_count || 0),
+        time_spent_seconds: Number(ad.time_spent_seconds || 0),
+        requeue_strategy_used: ad.requeue_strategy_used,
+      };
+      await attemptRepository.upsertAttempt(attempt, { skipSync: true });
+    }
+
+    // 3. Pull user's attempt answers
+    const answersSnap = await getDocs(
+      query(collection(firestoreDb, 'qizz_attempt_answers'), where('user_id', '==', uid)),
+    );
+    for (const ansDoc of answersSnap.docs) {
+      if (pendingRecordIds.has(ansDoc.id)) continue;
+      const ansData = ansDoc.data();
+      const answer: AttemptAnswer = {
+        id: ansDoc.id,
+        attempt_id: String(ansData.attempt_id),
+        question_id: String(ansData.question_id),
+        selected_option_ids: Array.isArray(ansData.selected_option_ids) ? ansData.selected_option_ids : [],
+        text_answer: typeof ansData.text_answer === 'string' ? ansData.text_answer : null,
+        is_correct: Boolean(ansData.is_correct),
+        time_spent_seconds: Number(ansData.time_spent_seconds || 0),
+        answered_at: String(ansData.answered_at),
+      };
+      await attemptRepository.upsertAttemptAnswer(answer, { skipSync: true });
+    }
+
+    // 4. Pull user's SRS cards
+    const srsSnap = await getDocs(
+      query(collection(firestoreDb, 'qizz_srs_cards'), where('user_id', '==', uid)),
+    );
+    for (const sDoc of srsSnap.docs) {
+      if (pendingRecordIds.has(sDoc.id)) continue;
+      const sd = sDoc.data();
+      const card: SRSCard = {
+        id: sDoc.id,
+        user_id: String(sd.user_id || uid),
+        question_id: String(sd.question_id),
+        quiz_set_id: String(sd.quiz_set_id),
+        stability: Number(sd.stability || 0),
+        difficulty: Number(sd.difficulty || 5),
+        elapsed_days: Number(sd.elapsed_days || 0),
+        scheduled_days: Number(sd.scheduled_days || 0),
+        reps: Number(sd.reps || 0),
+        lapses: Number(sd.lapses || 0),
+        state: Number(sd.state || 0),
+        last_review_at: typeof sd.last_review_at === 'string' ? sd.last_review_at : null,
+        next_review_at: String(sd.next_review_at),
+        created_at: String(sd.created_at),
+        updated_at: String(sd.updated_at),
+      };
+      await srsRepository.upsert(card, { skipSync: true });
+    }
+
     await syncRepository.setMetadata(LAST_SYNC_KEY, new Date().toISOString());
+
+    if (pulledAny) {
+      window.dispatchEvent(new CustomEvent('qizz:data-synced'));
+    }
   },
 
   async getSyncStatus(): Promise<{ pendingCount: number; failedCount: number; lastSyncAt: string | null }> {

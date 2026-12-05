@@ -1,18 +1,14 @@
-import { supabase, isSupabaseConfigured } from '@/data/supabaseClient';
-import { v4 as uuidv4 } from 'uuid';
-
 /**
  * Compresses an image file to WebP format with a maximum width/height.
- * If conversion to WebP fails or is unsupported, it falls back to image/jpeg.
+ * Returns both Blob and compact base64 Data URL so images work offline and sync via Firestore.
  */
 export function compressToWebP(
   file: File,
-  maxWidth = 1024,
-  maxHeight = 1024,
-  quality = 0.75
+  maxWidth = 800,
+  maxHeight = 800,
+  quality = 0.65,
 ): Promise<{ blob: Blob; base64: string }> {
   return new Promise((resolve, reject) => {
-    // Check if the file is an image
     if (!file.type.startsWith('image/')) {
       reject(new Error('File is not an image'));
       return;
@@ -24,7 +20,6 @@ export function compressToWebP(
       const img = new Image();
       img.src = event.target?.result as string;
       img.onload = () => {
-        // Calculate new dimensions keeping aspect ratio
         let width = img.width;
         let height = img.height;
 
@@ -33,14 +28,11 @@ export function compressToWebP(
             height = Math.round((height * maxWidth) / width);
             width = maxWidth;
           }
-        } else {
-          if (height > maxHeight) {
-            width = Math.round((width * maxHeight) / height);
-            height = maxHeight;
-          }
+        } else if (height > maxHeight) {
+          width = Math.round((width * maxHeight) / height);
+          height = maxHeight;
         }
 
-        // Create canvas and resize
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
@@ -50,10 +42,8 @@ export function compressToWebP(
           return;
         }
 
-        // Draw resized image onto canvas
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Convert to WebP blob
         canvas.toBlob(
           (blob) => {
             if (!blob) {
@@ -61,7 +51,6 @@ export function compressToWebP(
               return;
             }
 
-            // Also convert the compressed blob to Base64 to support local/offline mode
             const base64Reader = new FileReader();
             base64Reader.readAsDataURL(blob);
             base64Reader.onloadend = () => {
@@ -73,7 +62,7 @@ export function compressToWebP(
             };
           },
           'image/webp',
-          quality
+          quality,
         );
       };
 
@@ -86,38 +75,4 @@ export function compressToWebP(
       reject(new Error('Failed to read file'));
     };
   });
-}
-
-/**
- * Uploads an image blob to Supabase Storage under the 'question-images' bucket.
- * Returns the public URL of the uploaded image.
- */
-export async function uploadToSupabaseStorage(blob: Blob, userId: string): Promise<string> {
-  if (!isSupabaseConfigured()) {
-    throw new Error('Supabase is not configured. Cannot upload to cloud storage.');
-  }
-
-  // Generate a unique file path: e.g. userId/uuid.webp
-  const fileName = `${userId}/${uuidv4()}.webp`;
-
-  const { error } = await supabase.storage
-    .from('question-images')
-    .upload(fileName, blob, {
-      contentType: 'image/webp',
-      cacheControl: '31536000', // Cache for 1 year since the filenames are unique UUIDs
-      upsert: false,
-    });
-
-  if (error) {
-    throw new Error(`Upload failed: ${error.message}`);
-  }
-
-  // Get the public URL
-  const { data } = supabase.storage.from('question-images').getPublicUrl(fileName);
-
-  if (!data?.publicUrl) {
-    throw new Error('Failed to retrieve public URL from storage.');
-  }
-
-  return data.publicUrl;
 }

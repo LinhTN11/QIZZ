@@ -1,0 +1,81 @@
+.container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6, 1.5rem);
+  background-color: var(--color-bg-primary, #0f1117);
+  color: var(--color-text-primary, #f0f2f5);
+  font-family: var(--font-family-sans, sans-serif);
+}
+
+.card {
+  width: 100%;
+  max-width: 480px;
+  padding: var(--space-8, 2rem);
+  border-radius: var(--radius-xl, 1.5rem);
+  background-color: var(--color-surface-card, #1e2130);
+  border: 1px solid rgba(133, 140, 160, 0.2);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 1rem);
+  text-align: center;
+}
+
+.badge {
+  display: inline-flex;
+  align-self: center;
+  padding: var(--space-1, 0.25rem) var(--space-3, 0.75rem);
+  border-radius: var(--radius-full, 9999px);
+  background-color: rgba(239, 68, 68, 0.14);
+  color: var(--color-accent-error, #ef4444);
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-xl, 1.25rem);
+  font-weight: 700;
+  color: var(--color-text-primary, #f0f2f5);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--font-size-sm, 0.875rem);
+  line-height: 1.5;
+  color: var(--color-text-secondary, #b6bdcb);
+}
+
+.errorBox {
+  margin: 0;
+  padding: var(--space-3, 0.75rem);
+  border-radius: var(--radius-md, 0.625rem);
+  background-color: var(--color-bg-secondary, #1a1d27);
+  color: var(--color-text-secondary, #b6bdcb);
+  font-family: var(--font-family-mono, monospace);
+  font-size: var(--font-size-xs, 0.75rem);
+  text-align: left;
+  word-break: break-word;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.reloadButton {
+  margin-top: var(--space-2, 0.5rem);
+  padding: var(--space-3, 0.75rem) var(--space-5, 1.25rem);
+  border: none;
+  border-radius: var(--radius-md, 0.625rem);
+  background-color: var(--color-accent-primary, #818cf8);
+  color: #ffffff;
+  font-size: var(--font-size-sm, 0.875rem);
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity var(--transition-fast, 150ms ease);
+}
+
+.reloadButton:hover {
+  opacity: 0.9;
+}

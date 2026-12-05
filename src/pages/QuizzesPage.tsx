@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useQuizStore } from '@/stores/quizStore';
 import { useAuthStore } from '@/stores/authStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
+import { PKSetupModal } from '@/components/pk/PKSetupModal';
 import { QuizSet } from '@/types/models';
 import styles from './QuizzesPage.module.css';
 
@@ -16,23 +17,34 @@ export function QuizzesPage() {
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
+  const [pkQuiz, setPkQuiz] = useState<QuizSet | null>(null);
 
   useEffect(() => {
     if (user) {
       void fetchMyQuizSets(user.id);
     }
+    const handleSynced = () => {
+      if (user) void fetchMyQuizSets(user.id);
+    };
+    window.addEventListener('qizz:data-synced', handleSynced);
+    return () => window.removeEventListener('qizz:data-synced', handleSynced);
   }, [user, fetchMyQuizSets]);
 
   const filteredQuizzes = quizSets.filter((quiz) => {
     const query = searchQuery.toLowerCase().trim();
-    if (!query) return true;
-    
+    if (!query) {
+      return !quiz.parent_quiz_id;
+    }
+
     const titleMatch = quiz.title.toLowerCase().includes(query);
     const descMatch = quiz.description?.toLowerCase().includes(query) ?? false;
     const tagMatch = quiz.tags.some((tag) => tag.toLowerCase().includes(query));
-    
+
     return titleMatch || descMatch || tagMatch;
   });
+
+  const getChildQuizzes = (parentId: string) =>
+    quizSets.filter((q) => q.parent_quiz_id === parentId);
 
   const handleCardClick = (id: string) => {
     navigate(`/quizzes/${id}`);
@@ -40,6 +52,11 @@ export function QuizzesPage() {
 
   const renderQuizCard = (quiz: QuizSet) => {
     const isList = viewMode === 'list';
+    const children = getChildQuizzes(quiz.id);
+    const displayQuestionCount =
+      children.length > 0
+        ? children.reduce((sum, c) => sum + c.question_count, 0)
+        : quiz.question_count;
     
     return (
       <div
@@ -84,8 +101,13 @@ export function QuizzesPage() {
                 <line x1="16" y1="17" x2="8" y2="17"></line>
                 <polyline points="10 9 9 9 8 9"></polyline>
               </svg>
-              <span>{quiz.question_count} Qs</span>
+              <span>{displayQuestionCount} Qs</span>
             </div>
+            {children.length > 0 && (
+              <div className={styles.subDeckBadge}>
+                📁 {children.length} bộ đề con
+              </div>
+            )}
             <div className={styles.metaBadge}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={styles.metaIcon}>
                 <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
@@ -101,6 +123,16 @@ export function QuizzesPage() {
                 <span>{quiz.timer_seconds}s ({quiz.timer_mode === 'per_quiz' ? 'Quiz' : 'Q'})</span>
               </div>
             )}
+            <button
+              type="button"
+              className={styles.pkCardBtn}
+              onClick={(e) => {
+                e.stopPropagation();
+                setPkQuiz(quiz);
+              }}
+            >
+              ⚔️ PK
+            </button>
           </div>
         </div>
       </div>
@@ -164,6 +196,13 @@ export function QuizzesPage() {
           </div>
         )}
       </div>
+
+      <PKSetupModal
+        isOpen={pkQuiz !== null}
+        onClose={() => setPkQuiz(null)}
+        initialQuizSet={pkQuiz}
+        initialSource="local"
+      />
     </ContentLayout>
   );
 }

@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { to: '/quizzes', icon: 'Q', label: 'My Quizzes' },
   { to: '/review', icon: 'R', label: 'Review' },
   { to: '/explore', icon: 'E', label: 'Explore' },
+  { to: '/pk', icon: '⚔', label: 'Đấu PK' },
   { to: '/statistics', icon: 'S', label: 'Statistics' },
   { to: '/settings', icon: 'T', label: 'Settings' },
 ];

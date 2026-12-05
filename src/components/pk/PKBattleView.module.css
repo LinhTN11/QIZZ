@@ -1,0 +1,251 @@
+.arena {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--color-bg-primary);
+}
+
+.countdownWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: var(--space-3);
+  text-align: center;
+  padding: var(--space-6);
+}
+
+.countdownNumber {
+  font-size: 6rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--color-accent-primary);
+  text-shadow: var(--shadow-glow-accent);
+}
+
+.countdownText {
+  font-size: var(--font-size-2xl);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.countdownSub {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+}
+
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-6);
+  background: var(--color-surface-card);
+  border-bottom: 0.0625rem solid var(--color-bg-secondary);
+}
+
+.quitBtn {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.vsHud {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 1;
+  max-width: 34rem;
+  justify-content: center;
+}
+
+.vsSide {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.vsSideRight {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.vsName {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vsScoreRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.vsScore {
+  font-size: var(--font-size-xl);
+  font-weight: 900;
+  color: var(--color-accent-primary);
+}
+
+.vsBadge {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-warning);
+  color: #ffffff;
+  font-size: var(--font-size-xs);
+  font-weight: 900;
+}
+
+.multiHud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex: 1;
+  justify-content: center;
+}
+
+.miniPlayer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-secondary);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-primary);
+}
+
+.miniPlayerMe {
+  border: 0.0625rem solid var(--color-accent-primary);
+  background: rgb(99 102 241 / 0.12);
+}
+
+.streakTag {
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  color: var(--color-accent-warning);
+}
+
+.answeredTag {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-success);
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.qCounter {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.timerBarWrap {
+  position: relative;
+  height: 1.5rem;
+  background: var(--color-bg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timerBarFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--color-accent-primary);
+  transition: width 120ms linear;
+}
+
+.timerUrgent {
+  background: var(--color-accent-error);
+}
+
+.timerBadge {
+  position: relative;
+  z-index: 1;
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.4);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+}
+
+.optionsArea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.multiSubmitBtn {
+  align-self: flex-end;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.lockedBanner {
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-align: center;
+}
+
+.revealBanner {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 0.0625rem solid transparent;
+}
+
+.revealCorrect {
+  background: rgb(16 185 129 / 0.12);
+  border-color: var(--color-accent-success);
+  color: var(--color-accent-success);
+}
+
+.revealWrong {
+  background: rgb(239 68 68 / 0.12);
+  border-color: var(--color-accent-error);
+  color: var(--color-accent-error);
+}
+
+.revealHeadline {
+  font-size: var(--font-size-base);
+  font-weight: 800;
+}
+
+.revealSub {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}

@@ -1,6 +1,6 @@
 [package]
 name = "qizz"
-version = "0.1.0"
+version = "0.1.2"
 description = "QIZZ desktop quiz and flashcard app"
 authors = ["QIZZ"]
 edition = "2021"

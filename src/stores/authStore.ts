@@ -1,8 +1,25 @@
 import { create } from 'zustand';
-import { openUrl } from '@tauri-apps/plugin-opener';
-import { isTauri } from '@tauri-apps/api/core';
-import { AuthError, User as SupabaseUser } from '@supabase/supabase-js';
-import { assertSupabaseConfigured, supabase } from '@/data/supabaseClient';
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import {
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithCredential,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  updateProfile as updateFirebaseAuthProfile,
+  User as FirebaseUser,
+} from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  assertFirebaseConfigured,
+  firebaseAuth,
+  firestoreDb,
+  getFirebasePublicConfig,
+  stripUndefined,
+} from '@/data/firebaseClient';
 import { secureStore } from '@/data/secureStore';
 import { User } from '@/types/models';
 
@@ -11,188 +28,173 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  signUpWithEmail: (email: string, password: string, displayName: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   restoreSession: () => Promise<void>;
-  handleAuthCallback: () => Promise<void>;
-  handleAuthCallbackUrl: (url: string) => Promise<void>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
+  clearError: () => void;
 }
 
-function getCallbackUrl(): string {
-  if (isTauri()) {
-    return 'qizz://auth/callback';
-  }
-
-  return `${window.location.origin}/auth/callback`;
-}
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  'auth/invalid-credential': 'Email hoặc mật khẩu không đúng.',
+  'auth/wrong-password': 'Mật khẩu không đúng.',
+  'auth/user-not-found': 'Tài khoản không tồn tại.',
+  'auth/email-already-in-use': 'Email này đã được đăng ký.',
+  'auth/weak-password': 'Mật khẩu phải có ít nhất 6 ký tự.',
+  'auth/invalid-email': 'Địa chỉ email không hợp lệ.',
+  'auth/too-many-requests': 'Quá nhiều lần thử. Vui lòng đợi một lát rồi thử lại.',
+  'auth/popup-closed-by-user': 'Cửa sổ đăng nhập Google đã bị đóng.',
+  'auth/popup-blocked': 'Cửa sổ đăng nhập Google bị chặn trên bản Desktop. Vui lòng dùng đăng nhập bằng Email & Mật khẩu.',
+  'auth/unauthorized-domain': 'Tên miền ứng dụng chưa được cấp phép cho đăng nhập Google. Vui lòng đăng nhập bằng Email & Mật khẩu hoặc thêm tauri.localhost vào Firebase Authorized Domains.',
+  'auth/network-request-failed': 'Lỗi kết nối mạng. Vui lòng kiểm tra Internet.',
+  'auth/operation-not-allowed': 'Phương thức đăng nhập này chưa được bật trên Firebase.',
+};
 
 function getErrorMessage(error: unknown): string {
-  if (error instanceof AuthError || error instanceof Error) {
+  if (typeof error === 'string' && error.trim()) {
+    return error;
+  }
+
+  if (error && typeof error === 'object' && 'code' in error) {
+    const code = String((error as { code: unknown }).code);
+    if (AUTH_ERROR_MESSAGES[code]) {
+      return AUTH_ERROR_MESSAGES[code];
+    }
+  }
+
+  if (error instanceof Error) {
     return error.message;
   }
 
-  if (error && typeof error === 'object' && 'message' in error) {
-    const message = (error as { message: unknown }).message;
-    return typeof message === 'string' ? message : 'Authentication failed.';
-  }
-
-  return 'Authentication failed.';
+  return 'Đăng nhập thất bại. Vui lòng thử lại.';
 }
 
-function mapSupabaseUser(authUser: SupabaseUser): User {
+function mapFirebaseUser(fbUser: FirebaseUser): User {
   const now = new Date().toISOString();
-  const metadata = authUser.user_metadata;
-  const displayName = typeof metadata.full_name === 'string' ? metadata.full_name : '';
-  const avatarUrl = typeof metadata.avatar_url === 'string' ? metadata.avatar_url : null;
-
+  const fallbackName = fbUser.email ? fbUser.email.split('@')[0] : 'Learner';
   return {
-    id: authUser.id,
-    email: authUser.email ?? '',
-    display_name: displayName,
-    avatar_url: avatarUrl,
-    created_at: authUser.created_at,
-    updated_at: authUser.updated_at ?? now,
+    id: fbUser.uid,
+    email: fbUser.email ?? '',
+    display_name: fbUser.displayName?.trim() || fallbackName,
+    avatar_url: fbUser.photoURL ?? null,
+    created_at: fbUser.metadata.creationTime
+      ? new Date(fbUser.metadata.creationTime).toISOString()
+      : now,
+    updated_at: now,
+    pk_wins: 0,
+    pk_losses: 0,
+    pk_draws: 0,
   };
 }
 
-/**
- * Fetch the user's saved profile from the DB.
- * Returns null if no profile row exists yet (first login).
- */
-async function fetchProfileFromDB(userId: string): Promise<User | null> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .single();
-
-  if (error || !data) return null;
-
-  return {
-    id: data.id,
-    email: data.email ?? '',
-    display_name: data.display_name ?? '',
-    avatar_url: data.avatar_url ?? null,
-    created_at: data.created_at,
-    updated_at: data.updated_at,
-  };
-}
-
-async function upsertProfile(user: User): Promise<void> {
-  const { error } = await supabase.from('profiles').upsert({
-    id: user.id,
-    email: user.email,
-    display_name: user.display_name,
-    avatar_url: user.avatar_url,
-    updated_at: new Date().toISOString(),
-  });
-
-  if (error) {
-    throw error;
-  }
-}
-
-async function openExternalUrl(url: string): Promise<void> {
+async function fetchProfileFromFirestore(uid: string): Promise<User | null> {
   try {
-    await openUrl(url);
-  } catch {
-    window.location.assign(url);
-  }
-}
-
-async function persistSupabaseUser(): Promise<User> {
-  const { data, error } = await supabase.auth.getSession();
-
-  if (error || !data.session?.user) {
-    throw error ?? new Error('No Supabase session was returned.');
-  }
-
-  const oauthUser = mapSupabaseUser(data.session.user);
-
-  // Check if user already has a saved profile with custom avatar/name
-  const dbProfile = await fetchProfileFromDB(oauthUser.id);
-
-  let user: User;
-  if (dbProfile) {
-    // Preserve user's saved display_name and avatar_url from DB
-    user = {
-      ...oauthUser,
-      display_name: dbProfile.display_name || oauthUser.display_name,
-      avatar_url: dbProfile.avatar_url ?? oauthUser.avatar_url,
+    const ref = doc(firestoreDb, 'qizz_profiles', uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return {
+      id: uid,
+      email: typeof data.email === 'string' ? data.email : '',
+      display_name: typeof data.display_name === 'string' ? data.display_name : '',
+      avatar_url: typeof data.avatar_url === 'string' ? data.avatar_url : null,
+      created_at: typeof data.created_at === 'string' ? data.created_at : new Date().toISOString(),
+      updated_at: typeof data.updated_at === 'string' ? data.updated_at : new Date().toISOString(),
+      pk_wins: typeof data.pk_wins === 'number' ? data.pk_wins : 0,
+      pk_losses: typeof data.pk_losses === 'number' ? data.pk_losses : 0,
+      pk_draws: typeof data.pk_draws === 'number' ? data.pk_draws : 0,
     };
+  } catch {
+    return null;
+  }
+}
+
+async function upsertProfileToFirestore(user: User): Promise<void> {
+  const ref = doc(firestoreDb, 'qizz_profiles', user.id);
+  await setDoc(
+    ref,
+    stripUndefined({
+      id: user.id,
+      email: user.email,
+      display_name: user.display_name,
+      avatar_url: user.avatar_url,
+      created_at: user.created_at,
+      updated_at: new Date().toISOString(),
+      pk_wins: user.pk_wins ?? 0,
+      pk_losses: user.pk_losses ?? 0,
+      pk_draws: user.pk_draws ?? 0,
+    }),
+    { merge: true },
+  );
+}
+
+async function syncAuthenticatedUser(fbUser: FirebaseUser, overrideDisplayName?: string): Promise<User> {
+  const baseUser = mapFirebaseUser(fbUser);
+  if (overrideDisplayName) {
+    baseUser.display_name = overrideDisplayName;
+  }
+
+  let finalUser = baseUser;
+  if (navigator.onLine) {
+    const dbProfile = await fetchProfileFromFirestore(fbUser.uid);
+    if (dbProfile) {
+      finalUser = {
+        ...baseUser,
+        display_name: overrideDisplayName || dbProfile.display_name || baseUser.display_name,
+        avatar_url: dbProfile.avatar_url ?? baseUser.avatar_url,
+        created_at: dbProfile.created_at || baseUser.created_at,
+        pk_wins: dbProfile.pk_wins ?? 0,
+        pk_losses: dbProfile.pk_losses ?? 0,
+        pk_draws: dbProfile.pk_draws ?? 0,
+      };
+    } else {
+      try {
+        await upsertProfileToFirestore(finalUser);
+      } catch {
+        // Offline or transient Firestore error: keep local user cached
+      }
+    }
   } else {
-    // First login: save OAuth defaults to profiles table
-    user = oauthUser;
-    await upsertProfile(user);
-  }
-
-  await secureStore.saveSession({
-    access_token: data.session.access_token,
-    refresh_token: data.session.refresh_token,
-  });
-
-  return user;
-}
-
-async function exchangeCallbackUrl(url: string): Promise<void> {
-  const parsedUrl = new URL(url);
-  const hashParams = new URLSearchParams(parsedUrl.hash.replace(/^#/, ''));
-  const accessToken = hashParams.get('access_token');
-  const refreshToken = hashParams.get('refresh_token');
-  const code = parsedUrl.searchParams.get('code');
-
-  if (accessToken && refreshToken) {
-    const { error } = await supabase.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken,
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    return;
-  }
-
-  if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-
-    if (error) {
-      throw error;
+    const cached = await secureStore.getCachedUser();
+    if (cached && cached.id === fbUser.uid) {
+      finalUser = {
+        ...baseUser,
+        display_name: cached.display_name || baseUser.display_name,
+        avatar_url: cached.avatar_url ?? baseUser.avatar_url,
+        pk_wins: cached.pk_wins ?? 0,
+        pk_losses: cached.pk_losses ?? 0,
+        pk_draws: cached.pk_draws ?? 0,
+      };
     }
   }
+
+  await secureStore.saveCachedUser(finalUser);
+  return finalUser;
 }
+
+let authUnsubscribe: (() => void) | null = null;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: false,
-  isLoading: false,
+  isLoading: true,
   error: null,
 
-  async signInWithGoogle() {
+  clearError() {
+    set({ error: null });
+  },
+
+  async signInWithEmail(email, password) {
     set({ isLoading: true, error: null });
-
     try {
-      assertSupabaseConfigured();
-
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: getCallbackUrl(),
-          skipBrowserRedirect: true,
-        },
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      if (!data.url) {
-        throw new Error('Supabase did not return an OAuth URL.');
-      }
-
-      await openExternalUrl(data.url);
+      assertFirebaseConfigured();
+      const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+      const user = await syncAuthenticatedUser(credential.user);
+      set({ user, isAuthenticated: true });
+      window.dispatchEvent(new CustomEvent('qizz:sync-requested'));
     } catch (error) {
       set({ error: getErrorMessage(error) });
     } finally {
@@ -200,12 +202,76 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  async signUpWithEmail(email, password, displayName) {
+    set({ isLoading: true, error: null });
+    try {
+      assertFirebaseConfigured();
+      const trimmedName = displayName.trim();
+      const credential = await createUserWithEmailAndPassword(firebaseAuth, email.trim(), password);
+      if (trimmedName) {
+        await updateFirebaseAuthProfile(credential.user, { displayName: trimmedName });
+      }
+      const user = await syncAuthenticatedUser(credential.user, trimmedName || undefined);
+      await upsertProfileToFirestore(user);
+      set({ user, isAuthenticated: true });
+      window.dispatchEvent(new CustomEvent('qizz:sync-requested'));
+    } catch (error) {
+      set({ error: getErrorMessage(error) });
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  async signInWithGoogle() {
+    set({ isLoading: true, error: null });
+    try {
+      assertFirebaseConfigured();
+      let result;
+      if (isTauri()) {
+        const tokens = await invoke<{ idToken: string | null; accessToken: string | null }>(
+          'google_sign_in_desktop',
+          { config: getFirebasePublicConfig() },
+        );
+        if (!tokens.idToken && !tokens.accessToken) {
+          throw new Error('Không nhận được mã xác thực từ Google.');
+        }
+        const credential = GoogleAuthProvider.credential(tokens.idToken, tokens.accessToken);
+        result = await signInWithCredential(firebaseAuth, credential);
+      } else {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        result = await signInWithPopup(firebaseAuth, provider);
+      }
+      const user = await syncAuthenticatedUser(result.user);
+      set({ user, isAuthenticated: true });
+      window.dispatchEvent(new CustomEvent('qizz:sync-requested'));
+    } catch (error) {
+      set({ error: getErrorMessage(error) });
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  async sendPasswordReset(email) {
+    set({ isLoading: true, error: null });
+    try {
+      assertFirebaseConfigured();
+      await sendPasswordResetEmail(firebaseAuth, email.trim());
+      return true;
+    } catch (error) {
+      set({ error: getErrorMessage(error) });
+      return false;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
   async signOut() {
     set({ isLoading: true, error: null });
-
     try {
-      await supabase.auth.signOut();
+      await firebaseSignOut(firebaseAuth);
       await secureStore.clearSession();
+      await secureStore.clearCachedUser();
       set({ user: null, isAuthenticated: false });
     } catch (error) {
       set({ error: getErrorMessage(error) });
@@ -217,85 +283,91 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   async restoreSession() {
     set({ isLoading: true, error: null });
 
-    try {
-      const storedSession = await secureStore.getSession();
-
-      if (!storedSession) {
-        set({ user: null, isAuthenticated: false });
-        return;
-      }
-
-      const { data, error } = await supabase.auth.setSession(storedSession);
-
-      if (error || !data.session?.user) {
-        await secureStore.clearSession();
-        set({ user: null, isAuthenticated: false });
-        return;
-      }
-
-      const user = mapSupabaseUser(data.session.user);
-      await upsertProfile(user);
-      await secureStore.saveSession({
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-      });
-      set({ user, isAuthenticated: true });
-    } catch (error) {
-      set({ user: null, isAuthenticated: false, error: getErrorMessage(error) });
-    } finally {
-      set({ isLoading: false });
+    const cachedUser = await secureStore.getCachedUser();
+    if (cachedUser && !navigator.onLine) {
+      set({ user: cachedUser, isAuthenticated: true, isLoading: false });
+      return;
     }
-  },
 
-  async handleAuthCallback() {
-    set({ isLoading: true, error: null });
-
-    try {
-      await exchangeCallbackUrl(window.location.href);
-      const user = await persistSupabaseUser();
-      set({ user, isAuthenticated: true });
-      window.location.href = `${window.location.origin}/#/dashboard`;
-    } catch (error) {
-      set({ user: null, isAuthenticated: false, error: getErrorMessage(error) });
-    } finally {
-      set({ isLoading: false });
+    if (authUnsubscribe) {
+      authUnsubscribe();
+      authUnsubscribe = null;
     }
-  },
 
-  async handleAuthCallbackUrl(url) {
-    set({ isLoading: true, error: null });
-
-    try {
-      await exchangeCallbackUrl(url);
-      const user = await persistSupabaseUser();
-      set({ user, isAuthenticated: true });
-      window.location.hash = '#/dashboard';
-    } catch (error) {
-      set({ user: null, isAuthenticated: false, error: getErrorMessage(error) });
-    } finally {
-      set({ isLoading: false });
-    }
+    await new Promise<void>((resolve) => {
+      let resolved = false;
+      authUnsubscribe = onAuthStateChanged(
+        firebaseAuth,
+        async (fbUser) => {
+          try {
+            if (fbUser) {
+              const user = await syncAuthenticatedUser(fbUser);
+              set({ user, isAuthenticated: true, isLoading: false });
+              window.dispatchEvent(new CustomEvent('qizz:sync-requested'));
+            } else if (!navigator.onLine && cachedUser) {
+              set({ user: cachedUser, isAuthenticated: true, isLoading: false });
+            } else {
+              set({ user: null, isAuthenticated: false, isLoading: false });
+            }
+          } catch (error) {
+            if (cachedUser) {
+              set({ user: cachedUser, isAuthenticated: true, isLoading: false });
+            } else {
+              set({ user: null, isAuthenticated: false, error: getErrorMessage(error), isLoading: false });
+            }
+          } finally {
+            if (!resolved) {
+              resolved = true;
+              resolve();
+            }
+          }
+        },
+        (error) => {
+          if (cachedUser) {
+            set({ user: cachedUser, isAuthenticated: true, isLoading: false });
+          } else {
+            set({ user: null, isAuthenticated: false, error: getErrorMessage(error), isLoading: false });
+          }
+          if (!resolved) {
+            resolved = true;
+            resolve();
+          }
+        },
+      );
+    });
   },
 
   async updateProfile(updates) {
     const currentUser = get().user;
-
     if (!currentUser) {
-      set({ error: 'No authenticated user.' });
+      set({ error: 'Chưa đăng nhập.' });
       return;
     }
 
     set({ isLoading: true, error: null });
 
     try {
-      const nextUser = {
+      const nextUser: User = {
         ...currentUser,
         ...updates,
         id: currentUser.id,
         email: currentUser.email,
         updated_at: new Date().toISOString(),
       };
-      await upsertProfile(nextUser);
+
+      await secureStore.saveCachedUser(nextUser);
+
+      if (firebaseAuth.currentUser) {
+        await updateFirebaseAuthProfile(firebaseAuth.currentUser, {
+          displayName: nextUser.display_name,
+          photoURL: nextUser.avatar_url,
+        }).catch(() => undefined);
+
+        if (navigator.onLine) {
+          await upsertProfileToFirestore(nextUser);
+        }
+      }
+
       set({ user: nextUser });
     } catch (error) {
       set({ error: getErrorMessage(error) });

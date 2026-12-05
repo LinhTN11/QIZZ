@@ -22,7 +22,8 @@ import { scoreAnswer } from '@/engines/scoringEngine';
 import { getRequeuePosition } from '@/engines/requeueEngine';
 import { createNewCard, reviewCard } from '@/engines/fsrsEngine';
 import { queueSyncOperation, toSyncPayload } from '@/data/syncQueue';
-import { supabase, isSupabaseConfigured } from '@/data/supabaseClient';
+import { doc, setDoc } from 'firebase/firestore';
+import { firestoreDb, isFirebaseConfigured, stripUndefined } from '@/data/firebaseClient';
 
 type SessionState = 'idle' | 'countdown' | 'active' | 'paused' | 'timer_expired' | 'results';
 type FeedbackState = 'none' | 'correct' | 'wrong';
@@ -206,20 +207,26 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
           requeue_strategy_used: quizSet.requeue_strategy,
         };
 
-        if (isRemote && isSupabaseConfigured()) {
-          // Save attempt directly to Supabase for remote sessions
-          void supabase.from('quiz_attempts').upsert({
-            id: initialAttempt.id,
-            user_id: initialAttempt.user_id,
-            quiz_set_id: initialAttempt.quiz_set_id,
-            started_at: initialAttempt.started_at,
-            completed_at: initialAttempt.completed_at,
-            score: initialAttempt.score,
-            correct_count: initialAttempt.correct_count,
-            total_count: initialAttempt.total_count,
-            time_spent_seconds: initialAttempt.time_spent_seconds,
-            requeue_strategy_used: initialAttempt.requeue_strategy_used,
-          });
+        if (isRemote && isFirebaseConfigured()) {
+          // Save attempt directly to Firestore for remote sessions
+          void setDoc(
+            doc(firestoreDb, 'qizz_attempts', initialAttempt.id),
+            stripUndefined({
+              id: initialAttempt.id,
+              user_id: initialAttempt.user_id,
+              display_name: user.display_name,
+              avatar_url: user.avatar_url,
+              quiz_set_id: initialAttempt.quiz_set_id,
+              started_at: initialAttempt.started_at,
+              completed_at: initialAttempt.completed_at,
+              score: initialAttempt.score,
+              correct_count: initialAttempt.correct_count,
+              total_count: initialAttempt.total_count,
+              time_spent_seconds: initialAttempt.time_spent_seconds,
+              requeue_strategy_used: initialAttempt.requeue_strategy_used,
+            }),
+            { merge: true },
+          );
         } else {
           void attemptRepository.upsertAttempt(initialAttempt);
         }
@@ -302,18 +309,24 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
 
       // Save answer
       const { isRemoteSession } = get();
-      if (isRemoteSession && isSupabaseConfigured()) {
-        // Save directly to Supabase for remote sessions
-        await supabase.from('attempt_answers').upsert({
-          id: attemptAnswer.id,
-          attempt_id: attemptAnswer.attempt_id,
-          question_id: attemptAnswer.question_id,
-          selected_option_ids: attemptAnswer.selected_option_ids,
-          text_answer: attemptAnswer.text_answer,
-          is_correct: attemptAnswer.is_correct,
-          time_spent_seconds: attemptAnswer.time_spent_seconds,
-          answered_at: attemptAnswer.answered_at,
-        });
+      const user = useAuthStore.getState().user;
+      if (isRemoteSession && isFirebaseConfigured() && user) {
+        // Save directly to Firestore for remote sessions
+        await setDoc(
+          doc(firestoreDb, 'qizz_attempt_answers', attemptAnswer.id),
+          stripUndefined({
+            id: attemptAnswer.id,
+            user_id: user.id,
+            attempt_id: attemptAnswer.attempt_id,
+            question_id: attemptAnswer.question_id,
+            selected_option_ids: attemptAnswer.selected_option_ids,
+            text_answer: attemptAnswer.text_answer,
+            is_correct: attemptAnswer.is_correct,
+            time_spent_seconds: attemptAnswer.time_spent_seconds,
+            answered_at: attemptAnswer.answered_at,
+          }),
+          { merge: true },
+        );
       } else {
         await attemptRepository.upsertAttemptAnswer(attemptAnswer);
       }
@@ -467,20 +480,26 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
       };
 
       try {
-        if (isRemoteSession && isSupabaseConfigured()) {
-          // Remote session: save attempt directly to Supabase
-          await supabase.from('quiz_attempts').upsert({
-            id: attempt.id,
-            user_id: attempt.user_id,
-            quiz_set_id: attempt.quiz_set_id,
-            started_at: attempt.started_at,
-            completed_at: attempt.completed_at,
-            score: attempt.score,
-            correct_count: attempt.correct_count,
-            total_count: attempt.total_count,
-            time_spent_seconds: attempt.time_spent_seconds,
-            requeue_strategy_used: attempt.requeue_strategy_used,
-          });
+        if (isRemoteSession && isFirebaseConfigured()) {
+          // Remote session: save attempt directly to Firestore
+          await setDoc(
+            doc(firestoreDb, 'qizz_attempts', attempt.id),
+            stripUndefined({
+              id: attempt.id,
+              user_id: attempt.user_id,
+              display_name: user.display_name,
+              avatar_url: user.avatar_url,
+              quiz_set_id: attempt.quiz_set_id,
+              started_at: attempt.started_at,
+              completed_at: attempt.completed_at,
+              score: attempt.score,
+              correct_count: attempt.correct_count,
+              total_count: attempt.total_count,
+              time_spent_seconds: attempt.time_spent_seconds,
+              requeue_strategy_used: attempt.requeue_strategy_used,
+            }),
+            { merge: true },
+          );
         } else {
           // Local session: save to SQLite + update quiz set + SRS cards
           // 1. Save attempt in local SQLite

@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react';
 import { QuestionType } from '@/types/models';
 import styles from './QuestionEditor.module.css';
-import { useAuthStore } from '@/stores/authStore';
-import { isSupabaseConfigured } from '@/data/supabaseClient';
-import { compressToWebP, uploadToSupabaseStorage } from '@/utils/imageUtils';
+import { compressToWebP } from '@/utils/imageUtils';
 import { Select } from '@/components/ui/Select';
 
 const questionTypeOptions = [
@@ -34,7 +32,6 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
   const [uploadingIndices, setUploadingIndices] = useState<Record<number, boolean>>({});
   const [showUrlInput, setShowUrlInput] = useState<Record<number, boolean>>({});
   const [dragActiveIndex, setDragActiveIndex] = useState<number | null>(null);
-  const user = useAuthStore((state) => state.user);
 
   const handleDrag = (e: React.DragEvent, index: number, active: boolean) => {
     e.preventDefault();
@@ -67,21 +64,8 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
   const processAndUploadImage = async (file: File, index: number) => {
     setUploadingIndices((prev) => ({ ...prev, [index]: true }));
     try {
-      // 1. Client-side compress to WebP
-      const { blob, base64 } = await compressToWebP(file);
-
-      // 2. Store image
-      if (isSupabaseConfigured()) {
-        try {
-          const publicUrl = await uploadToSupabaseStorage(blob, user?.id || 'anonymous');
-          handleQuestionFieldChange(index, 'image_url', publicUrl);
-        } catch (uploadErr) {
-          console.warn('Supabase storage upload failed, falling back to base64:', uploadErr);
-          handleQuestionFieldChange(index, 'image_url', base64);
-        }
-      } else {
-        handleQuestionFieldChange(index, 'image_url', base64);
-      }
+      const { base64 } = await compressToWebP(file);
+      handleQuestionFieldChange(index, 'image_url', base64);
     } catch (err) {
       console.error('Error processing image:', err);
       alert(`Lỗi xử lý ảnh: ${err instanceof Error ? err.message : String(err)}`);

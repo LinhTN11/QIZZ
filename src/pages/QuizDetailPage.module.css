@@ -129,6 +129,118 @@
   transform: translateY(-1px);
 }
 
+.pkBtn {
+  min-height: 2.75rem;
+  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-md);
+  font-weight: 800;
+  font-size: var(--font-size-sm);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-fast);
+}
+
+.pkBtn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.parentBreadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgb(99 102 241 / 0.12);
+  color: var(--color-accent-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.subDeckSectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.subDeckGrid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.subDeckCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+  border: 0.0625rem solid transparent;
+  transition: border-color var(--transition-fast);
+}
+
+.subDeckCard:hover {
+  border-color: var(--color-accent-primary);
+}
+
+.subDeckTop {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.subDeckInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.subDeckTitle {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.subDeckMeta {
+  margin-top: 0.125rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.subDeckActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.subDeckViewBtn,
+.subDeckPracticeBtn,
+.subDeckPkBtn {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.subDeckViewBtn {
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+}
+
+.subDeckPracticeBtn {
+  background: var(--color-accent-primary);
+  color: #ffffff;
+}
+
+.subDeckPkBtn {
+  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+  color: #ffffff;
+}
+
 .editBtn {
   min-height: 2.5rem;
   background: var(--color-bg-secondary);

@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useQuizStore } from '@/stores/quizStore';
 import { useQuizSessionStore } from '@/stores/quizSessionStore';
 import { useAuthStore } from '@/stores/authStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
-import { supabase, isSupabaseConfigured } from '@/data/supabaseClient';
+import { collection, getDocs, limit as fsLimit, orderBy, query, where } from 'firebase/firestore';
+import { firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
 import { generateShareCode } from '@/engines/shareEngine';
 import { questionRepository } from '@/data/repositories/questionRepository';
 import { StartSessionModal } from '@/components/quiz/StartSessionModal';
-import { QuizAttempt } from '@/types/models';
+import { PKSetupModal } from '@/components/pk/PKSetupModal';
+import { AnswerOption, FillInBlankAnswer, Question, QuizAttempt, QuizSet } from '@/types/models';
 import { useQuizDetailTranslator } from '@/hooks/useQuizDetailTranslator';
 import { TranslationControl } from '@/components/quiz/TranslationControl';
 import styles from './QuizDetailPage.module.css';
@@ -17,6 +19,8 @@ interface ParticipantAttempt extends QuizAttempt {
   display_name: string;
   avatar_url: string | null;
 }
+
+const EMPTY_QUIZ_SETS: QuizSet[] = [];
 
 export function QuizDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -38,6 +42,14 @@ export function QuizDetailPage() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [isPKModalOpen, setIsPKModalOpen] = useState(false);
+  const [pkTargetQuiz, setPkTargetQuiz] = useState<QuizSet | null>(null);
+  const [practiceSubDeck, setPracticeSubDeck] = useState<{
+    quizSet: QuizSet;
+    questions: Question[];
+    options: AnswerOption[];
+    fibs: FillInBlankAnswer[];
+  } | null>(null);
 
   // Participants / Leaderboard state
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
@@ -120,20 +132,23 @@ export function QuizDetailPage() {
       selectedQuizSet?.id === id &&
       selectedQuizSet?.visibility === 'restricted' &&
       isOwner &&
-      isSupabaseConfigured()
+      user?.id &&
+      isFirebaseConfigured()
     ) {
       const fetchShareCode = async () => {
         try {
-          const { data, error } = await supabase
-            .from('share_codes')
-            .select('code')
-            .eq('quiz_set_id', id)
-            .eq('is_active', true)
-            .order('created_at', { ascending: false })
-            .limit(1);
+          const snap = await getDocs(
+            query(
+              collection(firestoreDb, 'qizz_share_codes'),
+              where('quiz_set_id', '==', id),
+              where('owner_id', '==', user.id),
+              where('is_active', '==', true),
+              fsLimit(1),
+            ),
+          );
           if (isCurrent) {
-            if (!error && data && data.length > 0) {
-              setShareCode(data[0].code);
+            if (!snap.empty) {
+              setShareCode(String(snap.docs[0].data().code || snap.docs[0].id));
             } else {
               setShareCode(null);
             }
@@ -151,7 +166,7 @@ export function QuizDetailPage() {
     return () => {
       isCurrent = false;
     };
-  }, [id, selectedQuizSet?.id, selectedQuizSet?.visibility, isOwner]);
+  }, [id, selectedQuizSet?.id, selectedQuizSet?.visibility, isOwner, user?.id]);
 
   const handleGenerateShareCode = async () => {
     if (!selectedQuizSet) return;
@@ -188,8 +203,43 @@ export function QuizDetailPage() {
     );
   }
 
+  const childQuizSets = useMemo(
+    () =>
+      selectedQuizSet
+        ? quizSets
+            .filter((q) => q.parent_quiz_id === selectedQuizSet.id)
+            .sort((a, b) => a.created_at.localeCompare(b.created_at))
+        : EMPTY_QUIZ_SETS,
+    [selectedQuizSet, quizSets],
+  );
+  const parentQuizSet = selectedQuizSet?.parent_quiz_id
+    ? quizSets.find((q) => q.id === selectedQuizSet.parent_quiz_id) ?? null
+    : null;
+  const totalQuestionsAcrossChildren =
+    childQuizSets.length > 0
+      ? childQuizSets.reduce((sum, c) => sum + c.question_count, 0)
+      : questions.length;
+
   const handleStartQuiz = () => {
+    setPracticeSubDeck(null);
     setIsConfigModalOpen(true);
+  };
+
+  const handlePracticeSubDeck = async (subQuiz: QuizSet) => {
+    try {
+      const qList = await questionRepository.listByQuizSet(subQuiz.id);
+      const opts: AnswerOption[] = [];
+      const fibs: FillInBlankAnswer[] = [];
+      for (const q of qList) {
+        opts.push(...(await questionRepository.listAnswerOptions(q.id)));
+        const fib = await questionRepository.findFillInBlankAnswer(q.id);
+        if (fib) fibs.push(fib);
+      }
+      setPracticeSubDeck({ quizSet: subQuiz, questions: qList, options: opts, fibs });
+      setIsConfigModalOpen(true);
+    } catch {
+      alert('Không thể tải câu hỏi của bộ đề con.');
+    }
   };
 
   const handleConfirmStart = async (config: {
@@ -197,16 +247,45 @@ export function QuizDetailPage() {
     shuffleAnswers: boolean;
     questionLimit: number | null;
     mergeQuizIds: string[];
+    selectedChildIds?: string[];
   }) => {
     setIsConfigModalOpen(false);
+
+    if (practiceSubDeck) {
+      let combinedQuestions = [...practiceSubDeck.questions];
+      let combinedOptions = [...practiceSubDeck.options];
+      let combinedFibs = [...practiceSubDeck.fibs];
+
+      if (config.mergeQuizIds.length > 0) {
+        for (const otherId of config.mergeQuizIds) {
+          const qList = await questionRepository.listByQuizSet(otherId);
+          combinedQuestions.push(...qList);
+          for (const q of qList) {
+            combinedOptions.push(...(await questionRepository.listAnswerOptions(q.id)));
+            const fib = await questionRepository.findFillInBlankAnswer(q.id);
+            if (fib) combinedFibs.push(fib);
+          }
+        }
+      }
+
+      startSession(practiceSubDeck.quizSet, combinedQuestions, combinedOptions, combinedFibs, {
+        shuffleQuestions: config.shuffleQuestions,
+        shuffleAnswers: config.shuffleAnswers,
+        questionLimit: config.questionLimit,
+      });
+      navigate(`/quiz/session/${practiceSubDeck.quizSet.id}`);
+      return;
+    }
 
     let combinedQuestions = [...questions];
     let combinedOptions = [...answerOptions];
     let combinedFibs = [...fillInBlankAnswers];
 
-    if (config.mergeQuizIds.length > 0) {
+    const extraIds = [...(config.selectedChildIds ?? []), ...config.mergeQuizIds];
+
+    if (extraIds.length > 0) {
       try {
-        for (const otherId of config.mergeQuizIds) {
+        for (const otherId of extraIds) {
           const qList = await questionRepository.listByQuizSet(otherId);
           combinedQuestions.push(...qList);
 
@@ -254,44 +333,37 @@ export function QuizDetailPage() {
 
   const handleOpenParticipants = async () => {
     setIsParticipantsOpen(true);
-    if (!isSupabaseConfigured()) return;
+    if (!isFirebaseConfigured()) return;
 
     setIsLoadingParticipants(true);
     try {
-      // Query all attempts for this quiz set, joining with profiles for display_name/avatar
-      const { data, error } = await supabase
-        .from('quiz_attempts')
-        .select(`
-          *,
-          profiles:user_id (
-            display_name,
-            avatar_url
-          )
-        `)
-        .eq('quiz_set_id', selectedQuizSet.id)
-        .neq('user_id', user?.id || '')
-        .order('started_at', { ascending: false });
+      const snap = await getDocs(
+        query(
+          collection(firestoreDb, 'qizz_attempts'),
+          where('quiz_set_id', '==', selectedQuizSet.id),
+          orderBy('started_at', 'desc'),
+        ),
+      );
 
-      if (error) {
-        console.error('Failed to fetch participants:', error);
-        setParticipants([]);
-        return;
-      }
-
-      const mapped: ParticipantAttempt[] = (data || []).map((row: any) => ({
-        id: row.id,
-        user_id: row.user_id,
-        quiz_set_id: row.quiz_set_id,
-        started_at: row.started_at,
-        completed_at: row.completed_at,
-        score: Number(row.score),
-        correct_count: row.correct_count,
-        total_count: row.total_count,
-        time_spent_seconds: row.time_spent_seconds,
-        requeue_strategy_used: row.requeue_strategy_used,
-        display_name: row.profiles?.display_name || 'User',
-        avatar_url: row.profiles?.avatar_url || null,
-      }));
+      const mapped: ParticipantAttempt[] = snap.docs
+        .map((d) => {
+          const row = d.data();
+          return {
+            id: d.id,
+            user_id: String(row.user_id || ''),
+            quiz_set_id: String(row.quiz_set_id || selectedQuizSet.id),
+            started_at: String(row.started_at || ''),
+            completed_at: typeof row.completed_at === 'string' ? row.completed_at : null,
+            score: Number(row.score || 0),
+            correct_count: Number(row.correct_count || 0),
+            total_count: Number(row.total_count || 0),
+            time_spent_seconds: Number(row.time_spent_seconds || 0),
+            requeue_strategy_used: row.requeue_strategy_used,
+            display_name: typeof row.display_name === 'string' && row.display_name ? row.display_name : 'User',
+            avatar_url: typeof row.avatar_url === 'string' ? row.avatar_url : null,
+          };
+        })
+        .filter((row) => row.user_id !== (user?.id || ''));
 
       setParticipants(mapped);
     } catch (err) {
@@ -319,6 +391,15 @@ export function QuizDetailPage() {
             )}
           </div>
           <div className={styles.body}>
+            {parentQuizSet && (
+              <button
+                type="button"
+                className={styles.parentBreadcrumb}
+                onClick={() => navigate(`/quizzes/${parentQuizSet.id}`)}
+              >
+                ← Thuộc bộ đề lớn: {parentQuizSet.title}
+              </button>
+            )}
             <div style={{ marginBottom: 'var(--space-4)' }}>
               <TranslationControl mode={translationMode} onChange={setTranslationMode} isLoading={isTranslating} />
             </div>
@@ -449,6 +530,25 @@ export function QuizDetailPage() {
               <button type="button" className={styles.startBtn} onClick={handleStartQuiz}>
                 Start Quiz
               </button>
+              <button
+                type="button"
+                className={styles.pkBtn}
+                onClick={() => {
+                  setPkTargetQuiz(selectedQuizSet);
+                  setIsPKModalOpen(true);
+                }}
+              >
+                ⚔️ Đấu PK (Tìm đối thủ)
+              </button>
+              {isOwner && childQuizSets.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.editBtn}
+                  onClick={() => navigate(`/quizzes/create?parentId=${selectedQuizSet.id}`)}
+                >
+                  + Thêm bộ đề con
+                </button>
+              )}
               {isOwner && (
                 <>
                   <button type="button" className={styles.editBtn} onClick={handleEditQuiz}>
@@ -476,10 +576,62 @@ export function QuizDetailPage() {
           </div>
         </div>
 
-        {/* Right Column — Questions Preview */}
+        {/* Right Column — Sub-decks (if parent) + Questions Preview */}
         <div className={styles.previewContainer} id="questions-preview">
-          <h2 className={styles.previewTitle} id="questions-preview-header">Questions ({questions.length})</h2>
-          {questions.length > 0 ? (
+          {childQuizSets.length > 0 ? (
+            <>
+              <div className={styles.subDeckSectionHeader}>
+                <h2 className={styles.previewTitle} id="questions-preview-header">
+                  Các bộ đề con ({childQuizSets.length} đề • {totalQuestionsAcrossChildren} câu)
+                </h2>
+              </div>
+              <div className={styles.subDeckGrid}>
+                {childQuizSets.map((child, idx) => (
+                  <div key={child.id} className={styles.subDeckCard}>
+                    <div className={styles.subDeckTop}>
+                      <span className={styles.qIndex}>{idx + 1}</span>
+                      <div className={styles.subDeckInfo}>
+                        <div className={styles.subDeckTitle}>{child.title}</div>
+                        <div className={styles.subDeckMeta}>
+                          {child.question_count} câu hỏi
+                          {child.description ? ` • ${child.description}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div className={styles.subDeckActions}>
+                      <button
+                        type="button"
+                        className={styles.subDeckViewBtn}
+                        onClick={() => navigate(`/quizzes/${child.id}`)}
+                      >
+                        Xem câu hỏi
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.subDeckPracticeBtn}
+                        onClick={() => void handlePracticeSubDeck(child)}
+                      >
+                        Luyện tập
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.subDeckPkBtn}
+                        onClick={() => {
+                          setPkTargetQuiz(child);
+                          setIsPKModalOpen(true);
+                        }}
+                      >
+                        ⚔️ PK
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className={styles.previewTitle} id="questions-preview-header">Questions ({questions.length})</h2>
+              {questions.length > 0 ? (
             <>
               <div className={styles.qList} id="questions-list">
                 {paginatedQuestions.map((q, idx) => {
@@ -564,14 +716,33 @@ export function QuizDetailPage() {
           ) : (
             <div>No questions in this quiz set yet.</div>
           )}
+            </>
+          )}
         </div>
         <StartSessionModal
           isOpen={isConfigModalOpen}
-          onClose={() => setIsConfigModalOpen(false)}
+          onClose={() => {
+            setIsConfigModalOpen(false);
+            setPracticeSubDeck(null);
+          }}
           onConfirm={handleConfirmStart}
-          currentQuizSet={selectedQuizSet}
-          currentQuestionsCount={questions.length}
+          currentQuizSet={practiceSubDeck ? practiceSubDeck.quizSet : selectedQuizSet}
+          currentQuestionsCount={
+            practiceSubDeck ? practiceSubDeck.questions.length : questions.length
+          }
           otherQuizSets={quizSets}
+          childQuizSets={practiceSubDeck ? EMPTY_QUIZ_SETS : childQuizSets}
+        />
+
+        <PKSetupModal
+          isOpen={isPKModalOpen}
+          onClose={() => {
+            setIsPKModalOpen(false);
+            setPkTargetQuiz(null);
+          }}
+          initialQuizSet={pkTargetQuiz || selectedQuizSet}
+          initialSource={isOwner ? 'local' : 'public'}
+          hideMerge={!isOwner}
         />
 
         {/* Participants / Leaderboard Modal */}

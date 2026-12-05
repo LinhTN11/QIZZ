@@ -1,8 +1,8 @@
 import { lazy, ReactNode, Suspense, useEffect } from 'react';
 import { Navigate, Route, HashRouter as Router, Routes } from 'react-router';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { UpdateBanner } from '@/components/common/UpdateBanner';
 import { useTheme } from '@/hooks/useTheme';
-import { useAuthDeepLinks } from '@/hooks/useAuthDeepLinks';
 import { useSyncScheduler } from '@/hooks/useSyncScheduler';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ExplorePage } from '@/pages/ExplorePage';
@@ -18,13 +18,13 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { StatisticsPage } from '@/pages/StatisticsPage';
 import { useAuthStore } from '@/stores/authStore';
 import { useSRSStore } from '@/stores/srsStore';
+import { useSyncStore } from '@/stores/syncStore';
 import { checkAndNotifyDueCards } from '@/engines/notificationEngine';
 import styles from './App.module.css';
 
-const AuthCallbackPage = lazy(() =>
-  import('@/pages/AuthCallbackPage').then((module) => ({ default: module.AuthCallbackPage })),
-);
 const LoginPage = lazy(() => import('@/pages/LoginPage').then((module) => ({ default: module.LoginPage })));
+const PKArenaPage = lazy(() => import('@/pages/PKArenaPage').then((module) => ({ default: module.PKArenaPage })));
+const PKRoomPage = lazy(() => import('@/pages/PKRoomPage').then((module) => ({ default: module.PKRoomPage })));
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -48,6 +48,9 @@ function AppShell() {
 
   useEffect(() => {
     if (user) {
+      if (navigator.onLine) {
+        void useSyncStore.getState().triggerSync();
+      }
       void fetchDueCards(user.id);
       void checkAndNotifyDueCards(user.id);
 
@@ -76,6 +79,7 @@ function AppShell() {
         <Route path="/quizzes/:id/edit" element={<QuizCreatePage />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/explore" element={<ExplorePage />} />
+        <Route path="/pk" element={<PKArenaPage />} />
         <Route path="/statistics" element={<StatisticsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
@@ -86,7 +90,6 @@ function AppShell() {
 
 export function App() {
   useTheme();
-  useAuthDeepLinks();
   const restoreSession = useAuthStore((state) => state.restoreSession);
 
   useEffect(() => {
@@ -95,12 +98,10 @@ export function App() {
 
   return (
     <Router>
+      <UpdateBanner />
       <Suspense fallback={<div className={styles.loading}>Loading QIZZ...</div>}>
-        {window.location.pathname === '/auth/callback' ? (
-          <AuthCallbackPage />
-        ) : (
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
             <Route
               path="/quiz/session/:id"
               element={
@@ -126,6 +127,14 @@ export function App() {
               }
             />
             <Route
+              path="/pk/room/:roomId"
+              element={
+                <ProtectedRoute>
+                  <PKRoomPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/*"
               element={
                 <ProtectedRoute>
@@ -134,7 +143,6 @@ export function App() {
               }
             />
           </Routes>
-        )}
       </Suspense>
     </Router>
   );

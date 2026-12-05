@@ -1,4 +1,6 @@
+import { isTauri } from '@tauri-apps/api/core';
 import { execute, getNullableString, getNumber, getString, queryRows } from '@/data/localDb';
+import { readWebDb, updateWebDb } from '@/data/webLocalStore';
 import { queueSyncOperation, toSyncPayload } from '@/data/syncQueue';
 import { FSRSCardState, SRSCard } from '@/types/models';
 
@@ -29,6 +31,19 @@ function mapSRSCard(row: SRSCardRow): SRSCard {
 
 export const srsRepository = {
   async listDue(userId: string, nowIso: string): Promise<SRSCard[]> {
+    if (!isTauri()) {
+      const db = readWebDb();
+      return Object.values(db.srs_cards)
+        .filter(
+          (c) =>
+            c.user_id === userId &&
+            c.next_review_at <= nowIso &&
+            Boolean(db.questions[c.question_id]) &&
+            Boolean(db.quiz_sets[c.quiz_set_id]),
+        )
+        .sort((a, b) => a.next_review_at.localeCompare(b.next_review_at));
+    }
+
     const rows = await queryRows<SRSCardRow>(
       `SELECT sc.* FROM srs_cards sc
        INNER JOIN questions q ON sc.question_id = q.id
@@ -41,6 +56,16 @@ export const srsRepository = {
   },
 
   async listAll(userId: string): Promise<SRSCard[]> {
+    if (!isTauri()) {
+      const db = readWebDb();
+      return Object.values(db.srs_cards).filter(
+        (c) =>
+          c.user_id === userId &&
+          Boolean(db.questions[c.question_id]) &&
+          Boolean(db.quiz_sets[c.quiz_set_id]),
+      );
+    }
+
     const rows = await queryRows<SRSCardRow>(
       `SELECT sc.* FROM srs_cards sc
        INNER JOIN questions q ON sc.question_id = q.id
@@ -52,40 +77,46 @@ export const srsRepository = {
   },
 
   async upsert(card: SRSCard, options: WriteOptions = {}): Promise<void> {
-    await execute(
-      `INSERT INTO srs_cards
-       (id, user_id, question_id, quiz_set_id, stability, difficulty, elapsed_days,
-        scheduled_days, reps, lapses, state, last_review_at, next_review_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET
-        stability = excluded.stability,
-        difficulty = excluded.difficulty,
-        elapsed_days = excluded.elapsed_days,
-        scheduled_days = excluded.scheduled_days,
-        reps = excluded.reps,
-        lapses = excluded.lapses,
-        state = excluded.state,
-        last_review_at = excluded.last_review_at,
-        next_review_at = excluded.next_review_at,
-        updated_at = excluded.updated_at`,
-      [
-        card.id,
-        card.user_id,
-        card.question_id,
-        card.quiz_set_id,
-        card.stability,
-        card.difficulty,
-        card.elapsed_days,
-        card.scheduled_days,
-        card.reps,
-        card.lapses,
-        card.state,
-        card.last_review_at,
-        card.next_review_at,
-        card.created_at,
-        card.updated_at,
-      ],
-    );
+    if (!isTauri()) {
+      updateWebDb((db) => {
+        db.srs_cards[card.id] = card;
+      });
+    } else {
+      await execute(
+        `INSERT INTO srs_cards
+         (id, user_id, question_id, quiz_set_id, stability, difficulty, elapsed_days,
+          scheduled_days, reps, lapses, state, last_review_at, next_review_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+          stability = excluded.stability,
+          difficulty = excluded.difficulty,
+          elapsed_days = excluded.elapsed_days,
+          scheduled_days = excluded.scheduled_days,
+          reps = excluded.reps,
+          lapses = excluded.lapses,
+          state = excluded.state,
+          last_review_at = excluded.last_review_at,
+          next_review_at = excluded.next_review_at,
+          updated_at = excluded.updated_at`,
+        [
+          card.id,
+          card.user_id,
+          card.question_id,
+          card.quiz_set_id,
+          card.stability,
+          card.difficulty,
+          card.elapsed_days,
+          card.scheduled_days,
+          card.reps,
+          card.lapses,
+          card.state,
+          card.last_review_at,
+          card.next_review_at,
+          card.created_at,
+          card.updated_at,
+        ],
+      );
+    }
 
     if (!options.skipSync) {
       await queueSyncOperation({

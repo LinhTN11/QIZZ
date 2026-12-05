@@ -1,0 +1,223 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: min(100%, 54rem);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
+}
+
+.heroCard,
+.reviewCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  background: var(--color-surface-card);
+  border: 0.0625rem solid var(--color-bg-secondary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.heroCard {
+  align-items: center;
+  text-align: center;
+}
+
+.trophy {
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-3xl);
+  font-weight: 900;
+  color: var(--color-text-primary);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.standings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+}
+
+.rankRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-primary);
+  border: 0.0625rem solid var(--color-bg-secondary);
+}
+
+.rankFirst {
+  border-color: var(--color-accent-warning);
+  background: rgb(245 158 11 / 0.08);
+}
+
+.rankRowMe {
+  box-shadow: 0 0 0 0.0625rem var(--color-accent-primary);
+}
+
+.rankPos {
+  font-size: var(--font-size-xl);
+  font-weight: 900;
+  color: var(--color-accent-primary);
+  min-width: 2.5rem;
+}
+
+.rankInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.rankName {
+  font-size: var(--font-size-base);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.rankMeta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.rankScore {
+  font-size: var(--font-size-lg);
+  font-weight: 900;
+  color: var(--color-accent-primary);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.primaryBtn,
+.secondaryBtn {
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.primaryBtn {
+  background: var(--color-accent-primary);
+  color: #ffffff;
+  box-shadow: var(--shadow-glow-accent);
+}
+
+.secondaryBtn {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+
+.reviewTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.reviewList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.qRow {
+  border: 0.0625rem solid var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-primary);
+  overflow: hidden;
+}
+
+.qHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qTitle {
+  flex: 1;
+}
+
+.qBadge {
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+}
+
+.qBadgeOk {
+  background: rgb(16 185 129 / 0.15);
+  color: var(--color-accent-success);
+}
+
+.qBadgeBad {
+  background: rgb(239 68 68 / 0.15);
+  color: var(--color-accent-error);
+}
+
+.qBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 0.0625rem solid var(--color-bg-secondary);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.correctLine {
+  color: var(--color-text-primary);
+}
+
+.playerCompareList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.compareRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.textOk {
+  color: var(--color-accent-success);
+}
+
+.textBad {
+  color: var(--color-accent-error);
+}
+
+.explanation {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-style: italic;
+}

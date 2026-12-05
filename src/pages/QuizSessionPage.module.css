@@ -137,6 +137,14 @@
   margin-bottom: var(--space-2);
 }
 
+.feedbackTitle:last-child {
+  margin-bottom: 0;
+}
+
+.feedbackCard .feedbackTitle {
+  margin-bottom: 0;
+}
+
 .feedbackCorrect .feedbackTitle {
   color: var(--color-accent-success);
 }

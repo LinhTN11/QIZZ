@@ -151,7 +151,7 @@ export function ProfilePage() {
                   <h2 className={styles.displayName}>{user.display_name || 'Learner'}</h2>
                   <p className={styles.email}>{user.email}</p>
                   <div className={styles.badge}>
-                    <span>👤</span> Google Sign-In
+                    <span>🔥</span> Firebase Account
                   </div>
                 </div>
               </div>
@@ -165,7 +165,13 @@ export function ProfilePage() {
                   <span className={styles.detailLabel}>Play Sessions</span>
                   <span className={styles.detailValue}>{stats.attemptsCount}</span>
                 </div>
-                <div className={styles.detailItem} style={{ gridColumn: 'span 2' }}>
+                <div className={styles.detailItem}>
+                  <span className={styles.detailLabel}>PK Wins / Draws / Losses</span>
+                  <span className={styles.detailValue}>
+                    {user.pk_wins ?? 0}W / {user.pk_draws ?? 0}D / {user.pk_losses ?? 0}L
+                  </span>
+                </div>
+                <div className={styles.detailItem}>
                   <span className={styles.detailLabel}>Member Since</span>
                   <span className={styles.detailValue}>{formattedJoinDate}</span>
                 </div>

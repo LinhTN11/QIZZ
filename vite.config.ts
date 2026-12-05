@@ -16,8 +16,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('@supabase')) {
-            return 'supabase';
+          if (id.includes('firebase')) {
+            return 'firebase';
           }
 
           if (id.includes('@tauri-apps')) {

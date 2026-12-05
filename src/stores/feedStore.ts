@@ -1,22 +1,60 @@
 import { create } from 'zustand';
-import { QuizSet } from '@/types/models';
-import { assertSupabaseConfigured, supabase } from '@/data/supabaseClient';
-import { RealtimeChannel } from '@supabase/supabase-js';
+import {
+  collection,
+  DocumentData,
+  getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  QueryDocumentSnapshot,
+  startAfter,
+  Unsubscribe,
+  where,
+} from 'firebase/firestore';
+import { assertFirebaseConfigured, firestoreDb } from '@/data/firebaseClient';
+import { QuizSet, SyncStatus } from '@/types/models';
 
 interface FeedState {
   publicQuizSets: QuizSet[];
   isLoading: boolean;
   error: string | null;
   hasMore: boolean;
-  
+
   fetchFeed: (reset?: boolean) => Promise<void>;
   removeFromFeed: (quizSetId: string) => void;
   subscribeToRealtimeFeed: () => void;
   unsubscribeRealtimeFeed: () => void;
 }
 
-let realtimeChannel: RealtimeChannel | null = null;
+let realtimeUnsubscribe: Unsubscribe | null = null;
+let lastDocCursor: QueryDocumentSnapshot<DocumentData> | null = null;
 const PAGE_SIZE = 10;
+
+function mapFeedDoc(id: string, data: DocumentData): QuizSet {
+  return {
+    id,
+    user_id: String(data.user_id || ''),
+    title: String(data.title || 'Untitled Quiz'),
+    description: typeof data.description === 'string' ? data.description : null,
+    visibility: data.visibility,
+    timer_mode: data.timer_mode,
+    timer_seconds: typeof data.timer_seconds === 'number' ? data.timer_seconds : null,
+    timer_expiry_action: data.timer_expiry_action,
+    requeue_strategy: data.requeue_strategy,
+    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+    question_count: Number(data.question_count || 0),
+    attempt_count: Number(data.attempt_count || 0),
+    cover_image_url: typeof data.cover_image_url === 'string' ? data.cover_image_url : null,
+    is_cloned: Boolean(data.is_cloned),
+    source_quiz_id: typeof data.source_quiz_id === 'string' ? data.source_quiz_id : null,
+    parent_quiz_id: typeof data.parent_quiz_id === 'string' ? data.parent_quiz_id : null,
+    sync_status: SyncStatus.SYNCED,
+    local_updated_at: String(data.updated_at || new Date().toISOString()),
+    created_at: String(data.created_at || new Date().toISOString()),
+    updated_at: String(data.updated_at || new Date().toISOString()),
+  };
+}
 
 export const useFeedStore = create<FeedState>((set, get) => ({
   publicQuizSets: [],
@@ -26,47 +64,60 @@ export const useFeedStore = create<FeedState>((set, get) => ({
 
   async fetchFeed(reset = false) {
     try {
-      assertSupabaseConfigured();
+      assertFirebaseConfigured();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : 'Supabase not configured', isLoading: false });
+      set({ error: err instanceof Error ? err.message : 'Firebase chưa được cấu hình', isLoading: false });
       return;
     }
 
     set({ isLoading: true, error: null });
 
     try {
+      if (reset) {
+        lastDocCursor = null;
+      }
+
       const currentList = reset ? [] : get().publicQuizSets;
-      let query = supabase
-        .from('quiz_sets')
-        .select('*')
-        .eq('visibility', 'public')
-        .order('created_at', { ascending: false });
+      const baseRef = collection(firestoreDb, 'qizz_quiz_sets');
+      const q =
+        !reset && lastDocCursor
+          ? query(
+              baseRef,
+              where('visibility', '==', 'public'),
+              orderBy('created_at', 'desc'),
+              startAfter(lastDocCursor),
+              limit(PAGE_SIZE + 1),
+            )
+          : query(
+              baseRef,
+              where('visibility', '==', 'public'),
+              orderBy('created_at', 'desc'),
+              limit(PAGE_SIZE + 1),
+            );
 
-      // Cursor pagination: filter by created_at less than the last item's created_at
-      if (!reset && currentList.length > 0) {
-        const lastItem = currentList[currentList.length - 1];
-        query = query.lt('created_at', lastItem.created_at);
+      const snapshot = await getDocs(q);
+      const hasMore = snapshot.docs.length > PAGE_SIZE;
+      const slicedDocs = hasMore ? snapshot.docs.slice(0, PAGE_SIZE) : snapshot.docs;
+      if (slicedDocs.length > 0) {
+        lastDocCursor = slicedDocs[slicedDocs.length - 1];
       }
 
-      // Fetch PAGE_SIZE + 1 to determine if there are more items
-      const { data, error } = await query.limit(PAGE_SIZE + 1);
-
-      if (error) {
-        throw error;
-      }
-
-      const results = (data || []) as QuizSet[];
-      const hasMore = results.length > PAGE_SIZE;
-      const paginatedResults = hasMore ? results.slice(0, PAGE_SIZE) : results;
+      const paginatedResults = slicedDocs.map((d) => mapFeedDoc(d.id, d.data()));
+      const merged = reset
+        ? paginatedResults
+        : [
+            ...currentList,
+            ...paginatedResults.filter((item) => !currentList.some((existing) => existing.id === item.id)),
+          ];
 
       set({
-        publicQuizSets: reset ? paginatedResults : [...currentList, ...paginatedResults],
+        publicQuizSets: merged,
         hasMore,
         isLoading: false,
       });
     } catch (err) {
       set({
-        error: err instanceof Error ? err.message : 'Failed to fetch public feed',
+        error: err instanceof Error ? err.message : 'Không thể tải danh sách bộ đề công khai',
         isLoading: false,
       });
     }
@@ -80,78 +131,45 @@ export const useFeedStore = create<FeedState>((set, get) => ({
 
   subscribeToRealtimeFeed() {
     try {
-      assertSupabaseConfigured();
+      assertFirebaseConfigured();
     } catch {
-      return; // Silently skip if Supabase is not configured
+      return;
     }
 
-    if (realtimeChannel) {
-      return; // Already subscribed
+    if (realtimeUnsubscribe) {
+      return;
     }
 
-    realtimeChannel = supabase
-      .channel('public-quiz-feed-realtime')
-      .on(
-        'postgres_changes',
-        {
-          event: '*', // Listen to INSERT, UPDATE, and DELETE events
-          schema: 'public',
-          table: 'quiz_sets',
-        },
-        (payload) => {
-          if (payload.eventType === 'INSERT') {
-            const newQuiz = payload.new as QuizSet;
-            if (newQuiz.visibility === 'public') {
-              set((state) => {
-                if (state.publicQuizSets.some((q) => q.id === newQuiz.id)) {
-                  return state;
-                }
-                return {
-                  publicQuizSets: [newQuiz, ...state.publicQuizSets],
-                };
-              });
-            }
-          } else if (payload.eventType === 'UPDATE') {
-            const updatedQuiz = payload.new as QuizSet;
-            set((state) => {
-              const index = state.publicQuizSets.findIndex((q) => q.id === updatedQuiz.id);
-              const isPublic = updatedQuiz.visibility === 'public';
+    const q = query(
+      collection(firestoreDb, 'qizz_quiz_sets'),
+      where('visibility', '==', 'public'),
+      orderBy('created_at', 'desc'),
+      limit(30),
+    );
 
-              if (isPublic) {
-                if (index >= 0) {
-                  const updatedList = [...state.publicQuizSets];
-                  updatedList[index] = updatedQuiz;
-                  return { publicQuizSets: updatedList };
-                } else {
-                  return { publicQuizSets: [updatedQuiz, ...state.publicQuizSets] };
-                }
-              } else {
-                if (index >= 0) {
-                  return { publicQuizSets: state.publicQuizSets.filter((q) => q.id !== updatedQuiz.id) };
-                }
-              }
-              return state;
-            });
-          } else if (payload.eventType === 'DELETE') {
-            const oldId = payload.old?.id;
-            if (oldId) {
-              set((state) => {
-                if (state.publicQuizSets.some((q) => q.id === oldId)) {
-                  return { publicQuizSets: state.publicQuizSets.filter((q) => q.id !== oldId) };
-                }
-                return state;
-              });
-            }
-          }
-        }
-      )
-      .subscribe();
+    realtimeUnsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const docs = snapshot.docs.map((d) => mapFeedDoc(d.id, d.data()));
+        set((state) => {
+          const existingTail = state.publicQuizSets.filter(
+            (existing) => !docs.some((d) => d.id === existing.id),
+          );
+          return {
+            publicQuizSets: [...docs, ...existingTail],
+          };
+        });
+      },
+      () => {
+        // Ignore transient realtime feed errors
+      },
+    );
   },
 
   unsubscribeRealtimeFeed() {
-    if (realtimeChannel) {
-      void supabase.removeChannel(realtimeChannel);
-      realtimeChannel = null;
+    if (realtimeUnsubscribe) {
+      realtimeUnsubscribe();
+      realtimeUnsubscribe = null;
     }
   },
 }));

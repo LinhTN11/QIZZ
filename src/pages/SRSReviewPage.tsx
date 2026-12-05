@@ -279,7 +279,7 @@ export function SRSReviewPage() {
                         </span>
                       )}
                     </div>
-                     {activeQuestion.explanation && (
+                     {Boolean(activeQuestion.explanation?.trim()) && (
                       <div className={styles.explanation}>
                         <strong>Explanation:</strong>
                         {translationMode !== 'translated' && <div>{activeQuestion.explanation}</div>}
@@ -299,7 +299,7 @@ export function SRSReviewPage() {
                   </div>
                 )}
 
-                {activeQuestion.type === QuestionType.OPEN_ENDED && activeQuestion.explanation && (
+                {activeQuestion.type === QuestionType.OPEN_ENDED && Boolean(activeQuestion.explanation?.trim()) && (
                   <div className={styles.feedbackBox} style={{ background: 'var(--color-bg-secondary)' }}>
                     <div className={styles.feedbackTitle} style={{ color: 'var(--color-text-primary)' }}>
                       Reference Answer & Explanation:

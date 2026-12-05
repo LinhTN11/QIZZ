@@ -6,7 +6,8 @@ import { questionRepository } from '@/data/repositories/questionRepository';
 import { QuizAttempt, AttemptAnswer, QuizSet, Question, AnswerOption, FillInBlankAnswer, QuestionType } from '@/types/models';
 import { useQuizSessionStore } from '@/stores/quizSessionStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
-import { supabase, isSupabaseConfigured } from '@/data/supabaseClient';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
 import { fetchRemoteQuizData } from '@/engines/shareEngine';
 import confetti from 'canvas-confetti';
 import styles from './ResultsPage.module.css';
@@ -36,53 +37,53 @@ export function ResultsPage() {
         // Try local first
         let attemptData = await attemptRepository.findAttemptById(attemptId);
 
-        if (!attemptData && isSupabaseConfigured()) {
-          // Fallback: load from Supabase (remote session)
-          const { data: remoteAttempt, error: remoteError } = await supabase
-            .from('quiz_attempts')
-            .select('*')
-            .eq('id', attemptId)
-            .single();
+        if (!attemptData && isFirebaseConfigured()) {
+          // Fallback: load from Firestore (remote session)
+          const attemptSnap = await getDoc(doc(firestoreDb, 'qizz_attempts', attemptId));
 
-          if (remoteError || !remoteAttempt) {
+          if (!attemptSnap.exists()) {
             setLoading(false);
             return;
           }
 
+          const remoteAttempt = attemptSnap.data();
           attemptData = {
-            id: remoteAttempt.id,
-            user_id: remoteAttempt.user_id,
-            quiz_set_id: remoteAttempt.quiz_set_id,
-            started_at: remoteAttempt.started_at,
-            completed_at: remoteAttempt.completed_at,
-            score: Number(remoteAttempt.score),
-            correct_count: remoteAttempt.correct_count,
-            total_count: remoteAttempt.total_count,
-            time_spent_seconds: remoteAttempt.time_spent_seconds,
+            id: attemptSnap.id,
+            user_id: String(remoteAttempt.user_id || ''),
+            quiz_set_id: String(remoteAttempt.quiz_set_id || ''),
+            started_at: String(remoteAttempt.started_at || ''),
+            completed_at: typeof remoteAttempt.completed_at === 'string' ? remoteAttempt.completed_at : null,
+            score: Number(remoteAttempt.score || 0),
+            correct_count: Number(remoteAttempt.correct_count || 0),
+            total_count: Number(remoteAttempt.total_count || 0),
+            time_spent_seconds: Number(remoteAttempt.time_spent_seconds || 0),
             requeue_strategy_used: remoteAttempt.requeue_strategy_used,
           };
 
           setIsRemoteResult(true);
 
-          // Load quiz data + answers from Supabase
+          // Load quiz data + answers from Firestore
           const remoteQuiz = await fetchRemoteQuizData(attemptData.quiz_set_id);
 
-          const { data: remoteAnswers } = await supabase
-            .from('attempt_answers')
-            .select('*')
-            .eq('attempt_id', attemptId)
-            .order('answered_at', { ascending: true });
+          const answersSnap = await getDocs(
+            query(collection(firestoreDb, 'qizz_attempt_answers'), where('attempt_id', '==', attemptId)),
+          );
 
-          const mappedAnswers: AttemptAnswer[] = (remoteAnswers || []).map((a: any) => ({
-            id: a.id,
-            attempt_id: a.attempt_id,
-            question_id: a.question_id,
-            selected_option_ids: Array.isArray(a.selected_option_ids) ? a.selected_option_ids : [],
-            text_answer: a.text_answer,
-            is_correct: Boolean(a.is_correct),
-            time_spent_seconds: a.time_spent_seconds,
-            answered_at: a.answered_at,
-          }));
+          const mappedAnswers: AttemptAnswer[] = answersSnap.docs
+            .map((d) => {
+              const a = d.data();
+              return {
+                id: d.id,
+                attempt_id: String(a.attempt_id),
+                question_id: String(a.question_id),
+                selected_option_ids: Array.isArray(a.selected_option_ids) ? a.selected_option_ids : [],
+                text_answer: typeof a.text_answer === 'string' ? a.text_answer : null,
+                is_correct: Boolean(a.is_correct),
+                time_spent_seconds: Number(a.time_spent_seconds || 0),
+                answered_at: String(a.answered_at || ''),
+              };
+            })
+            .sort((a, b) => a.answered_at.localeCompare(b.answered_at));
 
           const optionsMap: Record<string, AnswerOption[]> = {};
           const fibMap: Record<string, FillInBlankAnswer | null> = {};

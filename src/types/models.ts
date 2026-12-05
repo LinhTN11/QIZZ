@@ -60,6 +60,9 @@ export interface User {
   avatar_url: string | null;
   created_at: string;
   updated_at: string;
+  pk_wins?: number;
+  pk_losses?: number;
+  pk_draws?: number;
 }
 
 export interface QuizSet {
@@ -78,6 +81,7 @@ export interface QuizSet {
   cover_image_url: string | null;
   is_cloned: boolean;
   source_quiz_id: string | null;
+  parent_quiz_id?: string | null;
   sync_status: SyncStatus;
   local_updated_at: string;
   created_at: string;

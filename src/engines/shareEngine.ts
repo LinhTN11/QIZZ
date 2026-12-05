@@ -1,76 +1,190 @@
-import { assertSupabaseConfigured, supabase } from '@/data/supabaseClient';
-import { quizRepository } from '@/data/repositories/quizRepository';
-import { questionRepository } from '@/data/repositories/questionRepository';
-import { QuizSet, Question, AnswerOption, FillInBlankAnswer, QuizVisibility, SyncStatus } from '@/types/models';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
+import {
+  assertFirebaseConfigured,
+  firebaseAuth,
+  firestoreDb,
+  stripUndefined,
+} from '@/data/firebaseClient';
+import { questionRepository } from '@/data/repositories/questionRepository';
+import { quizRepository } from '@/data/repositories/quizRepository';
+import {
+  AnswerOption,
+  FillInBlankAnswer,
+  Question,
+  QuizSet,
+  QuizVisibility,
+  SyncStatus,
+} from '@/types/models';
 
 type SharedQuizPayload = {
-  quiz_set: Record<string, any>;
-  questions?: Record<string, any>[];
-  answer_options?: Record<string, any>[];
-  fill_in_blank_answers?: Record<string, any>[];
+  quiz_set: Record<string, unknown>;
+  questions?: Record<string, unknown>[];
+  answer_options?: Record<string, unknown>[];
+  fill_in_blank_answers?: Record<string, unknown>[];
 };
 
-export async function generateShareCode(quizId: string): Promise<string> {
-  assertSupabaseConfigured();
-  
-  const { data, error } = await supabase.rpc('generate_share_code', {
-    p_quiz_set_id: quizId,
-  });
+const SHARE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-  if (error) {
-    throw new Error(error.message || 'Failed to generate share code');
+function createRandomShareCode(): string {
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += SHARE_CODE_ALPHABET[Math.floor(Math.random() * SHARE_CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+function mapRemoteQuizSet(id: string, data: Record<string, unknown>): QuizSet {
+  return {
+    id,
+    user_id: String(data.user_id || ''),
+    title: String(data.title || 'Untitled Quiz'),
+    description: typeof data.description === 'string' ? data.description : null,
+    visibility: data.visibility as QuizVisibility,
+    timer_mode: data.timer_mode as QuizSet['timer_mode'],
+    timer_seconds: typeof data.timer_seconds === 'number' ? data.timer_seconds : null,
+    timer_expiry_action: data.timer_expiry_action as QuizSet['timer_expiry_action'],
+    requeue_strategy: data.requeue_strategy as QuizSet['requeue_strategy'],
+    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+    question_count: Number(data.question_count || 0),
+    attempt_count: Number(data.attempt_count || 0),
+    cover_image_url: typeof data.cover_image_url === 'string' ? data.cover_image_url : null,
+    is_cloned: Boolean(data.is_cloned),
+    source_quiz_id: typeof data.source_quiz_id === 'string' ? data.source_quiz_id : null,
+    parent_quiz_id: typeof data.parent_quiz_id === 'string' ? data.parent_quiz_id : null,
+    sync_status: SyncStatus.SYNCED,
+    local_updated_at: String(data.updated_at || new Date().toISOString()),
+    created_at: String(data.created_at || new Date().toISOString()),
+    updated_at: String(data.updated_at || new Date().toISOString()),
+  };
+}
+
+export async function generateShareCode(quizId: string): Promise<string> {
+  assertFirebaseConfigured();
+  const currentUser = firebaseAuth.currentUser;
+  if (!currentUser) {
+    throw new Error('Bạn cần đăng nhập để tạo mã chia sẻ.');
   }
 
-  return data as string;
+  let quizSet = await quizRepository.findById(quizId);
+  let questions: Question[] = [];
+  let answerOptions: AnswerOption[] = [];
+  let fillInBlankAnswers: FillInBlankAnswer[] = [];
+
+  if (quizSet) {
+    questions = await questionRepository.listByQuizSet(quizId);
+    for (const q of questions) {
+      const opts = await questionRepository.listAnswerOptions(q.id);
+      answerOptions.push(...opts);
+      const fib = await questionRepository.findFillInBlankAnswer(q.id);
+      if (fib) fillInBlankAnswers.push(fib);
+    }
+  } else {
+    const remote = await fetchRemoteQuizData(quizId);
+    quizSet = remote.quizSet;
+    questions = remote.questions;
+    answerOptions = remote.answerOptions;
+    fillInBlankAnswers = remote.fillInBlankAnswers;
+  }
+
+  if (!quizSet) {
+    throw new Error('Không tìm thấy bộ đề để tạo mã chia sẻ.');
+  }
+
+  // Deactivate previous active codes for this quiz
+  const existingCodesSnap = await getDocs(
+    query(
+      collection(firestoreDb, 'qizz_share_codes'),
+      where('quiz_set_id', '==', quizId),
+      where('owner_id', '==', currentUser.uid),
+      where('is_active', '==', true),
+    ),
+  );
+  for (const existingDoc of existingCodesSnap.docs) {
+    await updateDoc(existingDoc.ref, { is_active: false }).catch(() => undefined);
+  }
+
+  let code = createRandomShareCode();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const existing = await getDoc(doc(firestoreDb, 'qizz_share_codes', code));
+    if (!existing.exists()) break;
+    code = createRandomShareCode();
+  }
+
+  const snapshot: SharedQuizPayload = {
+    quiz_set: stripUndefined({ ...quizSet }),
+    questions: questions.map((q) => stripUndefined({ ...q })),
+    answer_options: answerOptions.map((o) => stripUndefined({ ...o })),
+    fill_in_blank_answers: fillInBlankAnswers.map((f) => stripUndefined({ ...f })),
+  };
+
+  await setDoc(doc(firestoreDb, 'qizz_share_codes', code), {
+    code,
+    quiz_set_id: quizId,
+    owner_id: currentUser.uid,
+    is_active: true,
+    use_count: 0,
+    created_at: new Date().toISOString(),
+    snapshot,
+  });
+
+  return code;
 }
 
 async function cloneQuizSetFromPayload(
-  originalQuiz: Record<string, any>,
-  originalQuestions: Record<string, any>[],
-  originalOptions: Record<string, any>[],
-  originalFibs: Record<string, any>[],
+  originalQuiz: Record<string, unknown>,
+  originalQuestions: Record<string, unknown>[],
+  originalOptions: Record<string, unknown>[],
+  originalFibs: Record<string, unknown>[],
   userId: string,
 ): Promise<string> {
-  // 4. Clone and generate new UUIDs
   const newQuizSetId = uuidv4();
   const now = new Date().toISOString();
-  const originalQuizSetId = String(originalQuiz.id);
+  const originalQuizSetId = String(originalQuiz.id || '');
 
   const clonedQuizSet: QuizSet = {
     id: newQuizSetId,
     user_id: userId,
-    title: String(originalQuiz.title),
+    title: String(originalQuiz.title || 'Cloned Quiz'),
     description: originalQuiz.description ? String(originalQuiz.description) : null,
-    visibility: QuizVisibility.PRIVATE, // cloned sets are private in the user's library
-    timer_mode: originalQuiz.timer_mode,
-    timer_seconds: originalQuiz.timer_seconds,
-    timer_expiry_action: originalQuiz.timer_expiry_action,
-    requeue_strategy: originalQuiz.requeue_strategy,
-    tags: Array.isArray(originalQuiz.tags) ? originalQuiz.tags : [],
+    visibility: QuizVisibility.PRIVATE,
+    timer_mode: originalQuiz.timer_mode as QuizSet['timer_mode'],
+    timer_seconds: typeof originalQuiz.timer_seconds === 'number' ? originalQuiz.timer_seconds : null,
+    timer_expiry_action: originalQuiz.timer_expiry_action as QuizSet['timer_expiry_action'],
+    requeue_strategy: originalQuiz.requeue_strategy as QuizSet['requeue_strategy'],
+    tags: Array.isArray(originalQuiz.tags) ? originalQuiz.tags.map(String) : [],
     question_count: originalQuestions.length,
     attempt_count: 0,
     cover_image_url: originalQuiz.cover_image_url ? String(originalQuiz.cover_image_url) : null,
     is_cloned: true,
-    source_quiz_id: originalQuizSetId,
+    source_quiz_id: originalQuizSetId || null,
     sync_status: SyncStatus.PENDING,
     local_updated_at: now,
     created_at: now,
     updated_at: now,
   };
 
-  // Save quiz set locally (this also queues sync)
   await quizRepository.upsert(clonedQuizSet);
 
-  // Map original question ID to new question ID
   for (const origQ of originalQuestions) {
     const newQuestionId = uuidv4();
     const clonedQuestion: Question = {
       id: newQuestionId,
       quiz_set_id: newQuizSetId,
-      type: origQ.type,
-      order_index: origQ.order_index,
-      question_text: String(origQ.question_text),
+      type: origQ.type as Question['type'],
+      order_index: Number(origQ.order_index || 0),
+      question_text: String(origQ.question_text || ''),
       explanation: origQ.explanation ? String(origQ.explanation) : null,
       image_url: origQ.image_url ? String(origQ.image_url) : null,
       created_at: now,
@@ -79,217 +193,157 @@ async function cloneQuizSetFromPayload(
 
     await questionRepository.upsertQuestion(clonedQuestion);
 
-    // Filter and map options for this question
     const qOptions = originalOptions.filter((o) => o.question_id === origQ.id);
     for (const origOpt of qOptions) {
       const clonedOption: AnswerOption = {
         id: uuidv4(),
         question_id: newQuestionId,
-        option_text: String(origOpt.option_text),
+        option_text: String(origOpt.option_text || ''),
         is_correct: Boolean(origOpt.is_correct),
-        order_index: Number(origOpt.order_index),
+        order_index: Number(origOpt.order_index || 0),
       };
-      await questionRepository.upsertAnswerOption(clonedOption);
+      await questionRepository.upsertAnswerOption(clonedOption, { quizSetId: newQuizSetId });
     }
 
-    // Filter and map fib answer for this question
     const origFib = originalFibs.find((f) => f.question_id === origQ.id);
     if (origFib) {
       const clonedFib: FillInBlankAnswer = {
         id: uuidv4(),
         question_id: newQuestionId,
-        acceptable_answers: Array.isArray(origFib.acceptable_answers) ? origFib.acceptable_answers : [],
+        acceptable_answers: Array.isArray(origFib.acceptable_answers)
+          ? origFib.acceptable_answers.map(String)
+          : [],
         is_case_sensitive: Boolean(origFib.is_case_sensitive),
       };
-      await questionRepository.upsertFillInBlankAnswer(clonedFib);
+      await questionRepository.upsertFillInBlankAnswer(clonedFib, { quizSetId: newQuizSetId });
     }
   }
 
-  // Trigger window event to start sync runner for the newly cloned quiz
   window.dispatchEvent(new CustomEvent('qizz:sync-requested'));
-
   return newQuizSetId;
 }
 
-export async function cloneQuizSet(originalQuizSetId: string, userId: string): Promise<string> {
-  assertSupabaseConfigured();
-
-  // 1. Fetch original quiz set from Supabase
-  const { data: originalQuiz, error: fetchQuizError } = await supabase
-    .from('quiz_sets')
-    .select('*')
-    .eq('id', originalQuizSetId)
-    .single();
-
-  if (fetchQuizError || !originalQuiz) {
-    throw new Error(fetchQuizError?.message || 'Failed to fetch the shared quiz details');
-  }
-
-  // 2. Fetch original questions
-  const { data: originalQuestions, error: fetchQuestionsError } = await supabase
-    .from('questions')
-    .select('*')
-    .eq('quiz_set_id', originalQuizSetId);
-
-  if (fetchQuestionsError || !originalQuestions) {
-    throw new Error(fetchQuestionsError?.message || 'Failed to fetch questions for the shared quiz');
-  }
-
-  const questionIds = originalQuestions.map((q) => q.id);
-
-  // 3. Fetch original options and fill-in-blanks
-  let originalOptions: any[] = [];
-  let originalFibs: any[] = [];
-
-  if (questionIds.length > 0) {
-    const [optionsRes, fibsRes] = await Promise.all([
-      supabase.from('answer_options').select('*').in('question_id', questionIds),
-      supabase.from('fill_in_blank_answers').select('*').in('question_id', questionIds),
-    ]);
-
-    if (optionsRes.error) throw new Error(optionsRes.error.message || 'Failed to fetch options for the shared quiz');
-    if (fibsRes.error) throw new Error(fibsRes.error.message || 'Failed to fetch blanks for the shared quiz');
-
-    originalOptions = optionsRes.data || [];
-    originalFibs = fibsRes.data || [];
-  }
-
-  return cloneQuizSetFromPayload(originalQuiz, originalQuestions, originalOptions, originalFibs, userId);
-}
-
-/**
- * Fetch quiz data directly from Supabase for remote play (no cloning).
- * Returns quiz set, questions, answer options, and fill-in-blank answers
- * loaded entirely from the remote database.
- */
 export async function fetchRemoteQuizData(quizSetId: string): Promise<{
   quizSet: QuizSet;
   questions: Question[];
   answerOptions: AnswerOption[];
   fillInBlankAnswers: FillInBlankAnswer[];
 }> {
-  assertSupabaseConfigured();
+  assertFirebaseConfigured();
 
-  // 1. Fetch quiz set
-  const { data: quizData, error: quizError } = await supabase
-    .from('quiz_sets')
-    .select('*')
-    .eq('id', quizSetId)
-    .single();
-
-  if (quizError || !quizData) {
-    throw new Error('Failed to fetch quiz set details');
+  const quizSnap = await getDoc(doc(firestoreDb, 'qizz_quiz_sets', quizSetId));
+  if (!quizSnap.exists()) {
+    throw new Error('Không tìm thấy bộ đề trên Firebase.');
   }
 
-  const quizSet: QuizSet = {
-    id: quizData.id,
-    user_id: quizData.user_id,
-    title: String(quizData.title),
-    description: quizData.description ? String(quizData.description) : null,
-    visibility: quizData.visibility,
-    timer_mode: quizData.timer_mode,
-    timer_seconds: quizData.timer_seconds,
-    timer_expiry_action: quizData.timer_expiry_action,
-    requeue_strategy: quizData.requeue_strategy,
-    tags: Array.isArray(quizData.tags) ? quizData.tags : [],
-    question_count: quizData.question_count,
-    attempt_count: quizData.attempt_count,
-    cover_image_url: quizData.cover_image_url ? String(quizData.cover_image_url) : null,
-    is_cloned: false,
-    source_quiz_id: null,
-    sync_status: 'synced' as any,
-    local_updated_at: quizData.updated_at,
-    created_at: quizData.created_at,
-    updated_at: quizData.updated_at,
-  };
+  const quizSet = mapRemoteQuizSet(quizSnap.id, quizSnap.data());
 
-  // 2. Fetch questions
-  const { data: questionsData, error: questionsError } = await supabase
-    .from('questions')
-    .select('*')
-    .eq('quiz_set_id', quizSetId)
-    .order('order_index', { ascending: true });
+  const bundleSnap = await getDoc(
+    doc(firestoreDb, 'qizz_quiz_sets', quizSetId, 'data', 'bundle'),
+  ).catch(() => null);
 
-  if (questionsError || !questionsData) {
-    throw new Error('Failed to fetch questions');
+  if (bundleSnap?.exists() && typeof bundleSnap.data()?.payload_json === 'string') {
+    const parsed = JSON.parse(bundleSnap.data().payload_json as string) as {
+      questions?: Question[];
+      answer_options?: AnswerOption[];
+      fill_in_blank_answers?: FillInBlankAnswer[];
+    };
+    return {
+      quizSet,
+      questions: Array.isArray(parsed.questions) ? parsed.questions : [],
+      answerOptions: Array.isArray(parsed.answer_options) ? parsed.answer_options : [],
+      fillInBlankAnswers: Array.isArray(parsed.fill_in_blank_answers)
+        ? parsed.fill_in_blank_answers
+        : [],
+    };
   }
 
-  const questions: Question[] = questionsData.map((q: any) => ({
-    id: q.id,
-    quiz_set_id: q.quiz_set_id,
-    type: q.type,
-    order_index: q.order_index,
-    question_text: String(q.question_text),
-    explanation: q.explanation ? String(q.explanation) : null,
-    image_url: q.image_url ? String(q.image_url) : null,
-    created_at: q.created_at,
-    updated_at: q.updated_at,
-  }));
+  const [questionsSnap, optionsSnap, fibsSnap] = await Promise.all([
+    getDocs(query(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, 'questions'), orderBy('order_index', 'asc'))),
+    getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, 'answer_options')),
+    getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, 'fill_in_blank_answers')),
+  ]);
 
-  const questionIds = questions.map((q) => q.id);
+  const questions: Question[] = questionsSnap.docs.map((d) => {
+    const q = d.data();
+    return {
+      id: d.id,
+      quiz_set_id: quizSetId,
+      type: q.type,
+      order_index: Number(q.order_index || 0),
+      question_text: String(q.question_text || ''),
+      explanation: typeof q.explanation === 'string' ? q.explanation : null,
+      image_url: typeof q.image_url === 'string' ? q.image_url : null,
+      created_at: String(q.created_at || new Date().toISOString()),
+      updated_at: String(q.updated_at || new Date().toISOString()),
+    };
+  });
 
-  // 3. Fetch answer options & fill-in-blanks
-  let answerOptions: AnswerOption[] = [];
-  let fillInBlankAnswers: FillInBlankAnswer[] = [];
+  const answerOptions: AnswerOption[] = optionsSnap.docs
+    .map((d) => {
+      const o = d.data();
+      return {
+        id: d.id,
+        question_id: String(o.question_id),
+        option_text: String(o.option_text || ''),
+        is_correct: Boolean(o.is_correct),
+        order_index: Number(o.order_index || 0),
+      };
+    })
+    .sort((a, b) => a.order_index - b.order_index);
 
-  if (questionIds.length > 0) {
-    const [optionsRes, fibsRes] = await Promise.all([
-      supabase.from('answer_options').select('*').in('question_id', questionIds),
-      supabase.from('fill_in_blank_answers').select('*').in('question_id', questionIds),
-    ]);
-
-    if (optionsRes.error) throw new Error('Failed to fetch answer options');
-    if (fibsRes.error) throw new Error('Failed to fetch fill-in-blank answers');
-
-    answerOptions = (optionsRes.data || []).map((o: any) => ({
-      id: o.id,
-      question_id: o.question_id,
-      option_text: String(o.option_text),
-      is_correct: Boolean(o.is_correct),
-      order_index: Number(o.order_index),
-    }));
-
-    fillInBlankAnswers = (fibsRes.data || []).map((f: any) => ({
-      id: f.id,
-      question_id: f.question_id,
-      acceptable_answers: Array.isArray(f.acceptable_answers) ? f.acceptable_answers : [],
+  const fillInBlankAnswers: FillInBlankAnswer[] = fibsSnap.docs.map((d) => {
+    const f = d.data();
+    return {
+      id: d.id,
+      question_id: String(f.question_id),
+      acceptable_answers: Array.isArray(f.acceptable_answers) ? f.acceptable_answers.map(String) : [],
       is_case_sensitive: Boolean(f.is_case_sensitive),
-    }));
-  }
+    };
+  });
 
   return { quizSet, questions, answerOptions, fillInBlankAnswers };
 }
 
+export async function cloneQuizSet(originalQuizSetId: string, userId: string): Promise<string> {
+  const remote = await fetchRemoteQuizData(originalQuizSetId);
+  return cloneQuizSetFromPayload(
+    { ...remote.quizSet },
+    remote.questions.map((q) => ({ ...q })),
+    remote.answerOptions.map((o) => ({ ...o })),
+    remote.fillInBlankAnswers.map((f) => ({ ...f })),
+    userId,
+  );
+}
+
 export async function redeemShareCode(code: string, userId: string): Promise<string> {
-  assertSupabaseConfigured();
+  assertFirebaseConfigured();
 
-  const { data: payload, error: redeemError } = await supabase.rpc('redeem_share_code_payload', {
-    p_code: code.trim().toUpperCase(),
-  });
+  const normalized = code.trim().toUpperCase();
+  const codeRef = doc(firestoreDb, 'qizz_share_codes', normalized);
+  const codeSnap = await getDoc(codeRef);
 
-  if (redeemError) {
-    if (redeemError.message.includes('redeem_share_code_payload')) {
-      throw new Error('Share-code database function is missing. Please apply the latest Supabase migration and try again.');
-    }
-
-    throw new Error(redeemError.message || 'Invalid or expired share code');
+  if (!codeSnap.exists()) {
+    throw new Error('Mã chia sẻ không tồn tại hoặc đã hết hạn.');
   }
 
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('No quiz set found for this share code');
+  const data = codeSnap.data();
+  if (!data.is_active) {
+    throw new Error('Mã chia sẻ này đã bị vô hiệu hóa.');
   }
 
-  const sharedPayload = payload as SharedQuizPayload;
-
-  if (!sharedPayload.quiz_set) {
-    throw new Error('No quiz set found for this share code');
+  const snapshot = data.snapshot as SharedQuizPayload | undefined;
+  if (!snapshot?.quiz_set) {
+    throw new Error('Dữ liệu bộ đề chia sẻ không hợp lệ.');
   }
+
+  await updateDoc(codeRef, { use_count: increment(1) }).catch(() => undefined);
 
   return cloneQuizSetFromPayload(
-    sharedPayload.quiz_set,
-    sharedPayload.questions || [],
-    sharedPayload.answer_options || [],
-    sharedPayload.fill_in_blank_answers || [],
+    snapshot.quiz_set,
+    snapshot.questions || [],
+    snapshot.answer_options || [],
+    snapshot.fill_in_blank_answers || [],
     userId,
   );
 }

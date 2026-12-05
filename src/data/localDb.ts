@@ -46,6 +46,7 @@ export async function getLocalDb(): Promise<Database> {
       const migrations = [
         "ALTER TABLE quiz_sets ADD COLUMN is_cloned INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE quiz_sets ADD COLUMN source_quiz_id TEXT",
+        "ALTER TABLE quiz_sets ADD COLUMN parent_quiz_id TEXT",
         "ALTER TABLE quiz_sets ADD COLUMN sync_status TEXT NOT NULL DEFAULT 'local_only'",
         "ALTER TABLE quiz_sets ADD COLUMN local_updated_at TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE quiz_sets ADD COLUMN _base_snapshot TEXT",
@@ -63,6 +64,9 @@ export async function getLocalDb(): Promise<Database> {
       }
 
       return database;
+    }).catch((err) => {
+      dbPromise = null;
+      throw err;
     });
   }
 

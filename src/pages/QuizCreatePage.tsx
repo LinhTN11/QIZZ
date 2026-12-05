@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuizStore } from '@/stores/quizStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
 import { QuestionEditor, EditableQuestion } from '@/components/quiz/QuestionEditor';
@@ -42,6 +42,8 @@ const requeueStrategyOptions = [
 
 export function QuizCreatePage() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const parentIdParam = searchParams.get('parentId');
   const navigate = useNavigate();
   
   const selectedQuizSet = useQuizStore((state) => state.selectedQuizSet);
@@ -186,6 +188,7 @@ export function QuizCreatePage() {
       cover_image_url: coverImageUrl.trim() || null,
       is_cloned: false,
       source_quiz_id: null,
+      parent_quiz_id: isEditMode ? (selectedQuizSet?.parent_quiz_id ?? null) : (parentIdParam || null),
     };
 
     try {

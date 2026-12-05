@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS quiz_sets (
   cover_image_url TEXT,
   is_cloned INTEGER NOT NULL DEFAULT 0,
   source_quiz_id TEXT,
+  parent_quiz_id TEXT,
   sync_status TEXT NOT NULL DEFAULT 'local_only',
   local_updated_at TEXT NOT NULL,
   _base_snapshot TEXT,

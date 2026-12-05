@@ -400,6 +400,7 @@ export function QuizSessionPage() {
   const submittedAnswer = answeredMap[currentIndex];
   const isFeedbackMode = feedbackState !== 'none' || !!submittedAnswer;
   const isCorrect = feedbackState === 'correct' || (submittedAnswer ? submittedAnswer.is_correct : false);
+  const hasExplanation = Boolean(activeQuestion.explanation?.trim());
 
   // Active timer details
   const timeLimit = quizSet.timer_seconds ?? 0;
@@ -596,7 +597,7 @@ export function QuizSessionPage() {
             </div>
 
             {/* Inline Feedback details (shown only if there is NO explanation) */}
-            {isFeedbackMode && !activeQuestion.explanation && (
+            {isFeedbackMode && !hasExplanation && (
               <div
                 className={`${styles.feedbackBox} ${
                   isCorrect ? styles.feedbackCorrect : styles.feedbackWrong
@@ -667,7 +668,7 @@ export function QuizSessionPage() {
           </QuestionDisplay>
 
           {/* Sidebar Feedback details (shown only if there IS an explanation) */}
-          {isFeedbackMode && activeQuestion.explanation && (
+          {isFeedbackMode && hasExplanation && (
             <div
               className={`${styles.feedbackCard} ${
                 isCorrect ? styles.feedbackCorrect : styles.feedbackWrong
