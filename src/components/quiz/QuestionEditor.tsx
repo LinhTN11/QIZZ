@@ -1,4 +1,11 @@
 import { useState, useEffect } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Image as ImageIcon,
+  LinkSimple,
+  X,
+} from '@phosphor-icons/react';
 import { QuestionType } from '@/types/models';
 import styles from './QuestionEditor.module.css';
 import { compressToWebP } from '@/utils/imageUtils';
@@ -360,26 +367,29 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                     className={styles.iconBtn}
                     onClick={() => handleMoveQuestion(globalIdx, 'up')}
                     disabled={globalIdx === 0}
-                    title="Move Up"
+                    title="Di chuyển lên"
+                    aria-label="Di chuyển lên"
                   >
-                    ↑
+                    <ArrowUp size={14} weight="bold" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     className={styles.iconBtn}
                     onClick={() => handleMoveQuestion(globalIdx, 'down')}
                     disabled={globalIdx === questions.length - 1}
-                    title="Move Down"
+                    title="Di chuyển xuống"
+                    aria-label="Di chuyển xuống"
                   >
-                    ↓
+                    <ArrowDown size={14} weight="bold" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     className={`${styles.iconBtn} ${styles.deleteIconBtn}`}
                     onClick={() => handleDeleteQuestion(globalIdx)}
-                    title="Delete Question"
+                    title="Xóa câu hỏi"
+                    aria-label="Xóa câu hỏi"
                   >
-                    ✕
+                    <X size={14} weight="bold" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -426,7 +436,8 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                             className={styles.clearImageBtn}
                             onClick={() => handleQuestionFieldChange(globalIdx, 'image_url', null)}
                           >
-                            ✕ Remove Image
+                            <X size={13} weight="bold" aria-hidden="true" />
+                            <span>Xóa ảnh</span>
                           </button>
                         </div>
                       </div>
@@ -444,11 +455,13 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                           </div>
                         ) : (
                           <>
-                            <div className={styles.uploadIcon}>📁</div>
+                            <div className={styles.uploadIcon} aria-hidden="true">
+                              <ImageIcon size={24} weight="regular" />
+                            </div>
                             <p className={styles.uploadText}>
-                              Drag & drop image here, or{' '}
+                              Kéo &amp; thả ảnh vào đây, hoặc{' '}
                               <label className={styles.uploadLink}>
-                                browse files
+                                chọn tệp
                                 <input
                                   type="file"
                                   className={styles.fileInputHidden}
@@ -457,7 +470,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                                 />
                               </label>
                             </p>
-                            <p className={styles.uploadSubtext}>Supports JPG, PNG, WEBP. Automatically optimized.</p>
+                            <p className={styles.uploadSubtext}>Hỗ trợ JPG, PNG, WEBP. Tự động tối ưu dung lượng.</p>
                             
                             <div className={styles.urlInputToggle}>
                               <button
@@ -465,7 +478,17 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                                 className={styles.toggleUrlBtn}
                                 onClick={() => setShowUrlInput(prev => ({ ...prev, [globalIdx]: !prev[globalIdx] }))}
                               >
-                                {showUrlInput[globalIdx] ? '✕ Hide URL Field' : '✎ Or enter image URL instead'}
+                                {showUrlInput[globalIdx] ? (
+                                  <>
+                                    <X size={12} weight="bold" aria-hidden="true" />
+                                    <span>Ẩn ô nhập URL</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <LinkSimple size={12} weight="bold" aria-hidden="true" />
+                                    <span>Hoặc dán đường dẫn ảnh</span>
+                                  </>
+                                )}
                               </button>
                             </div>
                           </>
@@ -528,8 +551,9 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                               className={`${styles.iconBtn} ${styles.removeOptBtn}`}
                               onClick={() => handleRemoveOption(globalIdx, oIdx)}
                               disabled={q.options!.length <= 2}
+                              aria-label="Xóa lựa chọn"
                             >
-                              ✕
+                              <X size={13} weight="bold" aria-hidden="true" />
                             </button>
                           </div>
                         ))}
@@ -546,15 +570,15 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                   {/* FIB Editor */}
                   {q.type === QuestionType.FILL_IN_BLANK && q.fillInBlank && (
                     <div className={styles.optionsSection}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <label className={styles.label}>Acceptable Answers</label>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: 'var(--font-size-xs)' }}>
+                      <div className={styles.fibHeaderRow}>
+                        <label className={styles.label}>Đáp án chấp nhận</label>
+                        <label className={styles.fibCaseToggle}>
                           <input
                             type="checkbox"
                             checked={q.fillInBlank.is_case_sensitive}
                             onChange={() => handleFibCaseToggle(globalIdx)}
                           />
-                          Case Sensitive
+                          Phân biệt hoa/thường
                         </label>
                       </div>
                       <div className={styles.fibAnswersList}>
@@ -563,7 +587,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                             <input
                               type="text"
                               className={`${styles.input} ${styles.optionInput}`}
-                              placeholder={`Acceptable Answer ${aIdx + 1}`}
+                              placeholder={`Đáp án ${aIdx + 1}`}
                               value={ans}
                               onChange={(e) => handleFibAnswerChange(globalIdx, aIdx, e.target.value)}
                             />
@@ -572,8 +596,9 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                               className={`${styles.iconBtn} ${styles.removeOptBtn}`}
                               onClick={() => handleRemoveFibAnswer(globalIdx, aIdx)}
                               disabled={q.fillInBlank!.acceptable_answers.length <= 1}
+                              aria-label="Xóa đáp án"
                             >
-                              ✕
+                              <X size={13} weight="bold" aria-hidden="true" />
                             </button>
                           </div>
                         ))}

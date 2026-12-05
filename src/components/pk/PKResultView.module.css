@@ -12,11 +12,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-6);
+  padding: var(--space-8);
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-bg-secondary);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
 }
 
 .heroCard {
@@ -25,19 +24,24 @@
 }
 
 .trophy {
-  font-size: 3.5rem;
-  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
 }
 
 .title {
-  margin: 0;
+  font-family: var(--font-family-display);
   font-size: var(--font-size-3xl);
-  font-weight: 900;
+  font-weight: 400;
+  letter-spacing: -0.03em;
   color: var(--color-text-primary);
 }
 
 .subtitle {
-  margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
@@ -55,24 +59,24 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-primary);
-  border: 0.0625rem solid var(--color-bg-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-inset);
 }
 
 .rankFirst {
-  border-color: var(--color-accent-warning);
-  background: rgb(245 158 11 / 0.08);
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
 }
 
 .rankRowMe {
-  box-shadow: 0 0 0 0.0625rem var(--color-accent-primary);
+  box-shadow: var(--focus-ring);
 }
 
 .rankPos {
+  font-family: var(--font-family-numeric);
   font-size: var(--font-size-xl);
-  font-weight: 900;
-  color: var(--color-accent-primary);
+  font-weight: 400;
+  color: inherit;
   min-width: 2.5rem;
 }
 
@@ -83,19 +87,19 @@
 
 .rankName {
   font-size: var(--font-size-base);
-  font-weight: 800;
-  color: var(--color-text-primary);
+  font-weight: 500;
 }
 
 .rankMeta {
+  font-family: var(--font-family-numeric);
   font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  opacity: 0.72;
 }
 
 .rankScore {
+  font-family: var(--font-family-numeric);
   font-size: var(--font-size-lg);
-  font-weight: 900;
-  color: var(--color-accent-primary);
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -109,27 +113,26 @@
 
 .primaryBtn,
 .secondaryBtn {
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-md);
+  padding: 0.75rem var(--space-6);
+  border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .primaryBtn {
   background: var(--color-accent-primary);
   color: var(--color-text-on-accent);
-  border-radius: var(--radius-full);
 }
 
 .secondaryBtn {
-  background: var(--color-bg-secondary);
+  background: var(--color-surface-inset);
   color: var(--color-text-primary);
 }
 
 .reviewTitle {
-  margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: 800;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-xl);
+  font-weight: 400;
   color: var(--color-text-primary);
 }
 
@@ -140,9 +143,8 @@
 }
 
 .qRow {
-  border: 0.0625rem solid var(--color-bg-secondary);
   border-radius: var(--radius-md);
-  background: var(--color-bg-primary);
+  background: var(--color-surface-inset);
   overflow: hidden;
 }
 
@@ -157,7 +159,7 @@
   background: transparent;
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -166,19 +168,20 @@
 }
 
 .qBadge {
-  padding: 0.125rem var(--space-2);
+  font-family: var(--font-family-numeric);
+  padding: 0.1875rem var(--space-3);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .qBadgeOk {
-  background: rgb(16 185 129 / 0.15);
+  background: var(--color-success-subtle);
   color: var(--color-accent-success);
 }
 
 .qBadgeBad {
-  background: rgb(239 68 68 / 0.15);
+  background: var(--color-error-subtle);
   color: var(--color-accent-error);
 }
 
@@ -187,7 +190,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border-top: 0.0625rem solid var(--color-bg-secondary);
+  background: var(--color-surface-card);
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
@@ -217,7 +220,7 @@
 }
 
 .explanation {
-  margin: var(--space-1) 0 0;
+  margin-top: var(--space-1);
   color: var(--color-text-secondary);
   font-style: italic;
 }

@@ -2,8 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  max-width: 84rem;
-  margin: 0 auto;
 }
 
 .actionBar {
@@ -25,26 +23,30 @@
 
 .searchIcon {
   position: absolute;
-  left: 0.875rem;
+  left: 1.125rem;
   color: var(--color-text-tertiary);
   pointer-events: none;
 }
 
 .searchInput {
   width: 100%;
-  min-height: 2.5rem;
-  padding: 0 var(--space-4) 0 2.375rem;
-  border: 0.0625rem solid var(--color-border-default);
-  border-radius: var(--radius-md);
+  min-height: 2.75rem;
+  padding: 0 var(--space-5) 0 2.75rem;
+  border-radius: var(--radius-full);
   background: var(--color-surface-card);
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);
+  box-shadow: var(--shadow-xs);
+  border: 0;
   outline: none;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: box-shadow var(--transition-fast);
+}
+
+.searchInput::placeholder {
+  color: var(--color-text-tertiary);
 }
 
 .searchInput:focus {
-  border-color: var(--color-accent-primary);
   box-shadow: var(--focus-ring);
 }
 
@@ -58,34 +60,32 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 2.5rem;
-  padding: 0 var(--space-3);
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   color: var(--color-text-primary);
   font-size: var(--font-size-xs);
-  font-weight: 600;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  font-weight: 500;
+  box-shadow: var(--shadow-xs);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .toggleBtn:hover {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  background: var(--color-bg-elevated);
 }
 
 .createBtn {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 2.5rem;
-  padding: 0 var(--space-4);
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
   background: var(--color-accent-primary);
   color: var(--color-text-on-accent);
-  border: none;
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
   transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
@@ -94,7 +94,7 @@
 }
 
 .createBtn:active {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 
 .loadingState {
@@ -104,7 +104,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(19.5rem, 1fr));
   gap: var(--space-5);
 }
 
@@ -122,15 +122,15 @@
   min-height: 18rem;
   text-align: center;
   background: var(--color-surface-card);
-  border: 0.0625rem dashed var(--color-border-default);
   border-radius: var(--radius-xl);
   padding: var(--space-8);
+  box-shadow: var(--shadow-sm);
 }
 
 .emptyTitle {
   font-family: var(--font-family-display);
-  font-size: var(--font-size-lg);
-  font-weight: 800;
+  font-size: var(--font-size-xl);
+  font-weight: 400;
   color: var(--color-text-primary);
   margin-bottom: var(--space-2);
 }
@@ -147,14 +147,12 @@
   display: flex;
   flex-direction: column;
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   transition:
     transform var(--transition-fast),
-    box-shadow var(--transition-fast),
-    border-color var(--transition-fast);
+    box-shadow var(--transition-fast);
   cursor: pointer;
   height: 100%;
 }
@@ -162,35 +160,11 @@
 .card:hover {
   transform: translateY(-0.1875rem);
   box-shadow: var(--shadow-md);
-  border-color: var(--color-accent-border);
 }
 
-.cardHeader {
-  height: 7rem;
-  background-color: var(--color-surface-inset);
-  background-image: radial-gradient(var(--color-border-default) 0.0625rem, transparent 0.0625rem);
-  background-size: 0.75rem 0.75rem;
-  border-bottom: 0.0625rem solid var(--color-border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.coverMonogram {
-  font-family: var(--font-family-display);
-  font-size: var(--font-size-3xl);
-  font-weight: 800;
-  color: var(--color-accent-text);
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-border-default);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-xs);
+.cardCover {
+  height: 8.5rem;
+  background: var(--color-surface-inset);
 }
 
 .cardImage {
@@ -200,9 +174,10 @@
 }
 
 .cardBody {
-  padding: var(--space-5);
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
+  gap: var(--space-5);
   flex: 1;
 }
 
@@ -212,21 +187,61 @@
   flex: 1;
 }
 
+.cardTopMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tag {
+  background: var(--color-surface-inset);
+  color: var(--color-text-secondary);
+  padding: 0.25rem var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-2xs);
+  font-weight: 500;
+}
+
+.pkCircleBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--color-surface-inset);
+  color: var(--color-text-primary);
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.pkCircleBtn:hover {
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
+  transform: scale(1.06);
+}
+
 .cardTitle {
   font-family: var(--font-family-display);
-  font-size: var(--font-size-base);
-  font-weight: 800;
+  font-size: var(--font-size-lg);
+  font-weight: 500;
+  letter-spacing: -0.02em;
   color: var(--color-text-primary);
   margin-bottom: var(--space-2);
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .cardDesc {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
-  margin-bottom: var(--space-3);
-  line-height: 1.5;
-  flex: 1;
+  line-height: 1.55;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -237,71 +252,26 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs);
+  gap: var(--space-4);
+  font-family: var(--font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
   border-top: 0.0625rem solid var(--color-border-subtle);
 }
 
-.metaBadge {
+.metaItem,
+.metaItemAccent {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  background: var(--color-surface-inset);
-  border: 0.0625rem solid var(--color-border-subtle);
-  padding: 0.1875rem var(--space-2);
-  border-radius: var(--radius-xs);
-  color: var(--color-text-secondary);
-  font-weight: 600;
+  gap: 0.375rem;
+  font-weight: 500;
 }
 
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-
-.tag {
-  background: var(--color-accent-subtle);
-  color: var(--color-accent-text);
-  padding: 0.125rem var(--space-2);
-  border-radius: var(--radius-xs);
-  font-size: var(--font-size-2xs);
-  font-weight: 600;
-}
-
-.listRow {
-  flex-direction: row;
-  height: auto;
-}
-
-.listRow .cardHeader {
-  width: 8.5rem;
-  height: auto;
-  min-height: 6.5rem;
-  border-bottom: none;
-  border-right: 0.0625rem solid var(--color-border-subtle);
-}
-
-.listRow .cardBody {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.listMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  flex-shrink: 0;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs);
+.metaItemAccent {
+  color: var(--color-text-primary);
 }
 
 .metaIcon {
@@ -309,36 +279,33 @@
   flex-shrink: 0;
 }
 
-.pkCardBtn {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem var(--space-2);
-  border-radius: var(--radius-xs);
-  background: var(--color-warning-subtle);
-  border: 0.0625rem solid var(--color-warning-border);
-  color: var(--color-accent-warning);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs);
-  font-weight: 700;
-  transition: background-color var(--transition-fast);
+.listRow {
+  flex-direction: row;
+  height: auto;
 }
 
-.pkCardBtn:hover {
-  background: var(--color-warning-solid);
-  border-color: var(--color-warning-solid);
-  color: var(--color-text-on-accent);
+.listRow .cardCover {
+  width: 10rem;
+  height: auto;
+  min-height: 6.5rem;
 }
 
-.subDeckBadge {
-  display: inline-flex;
+.listRow .cardBody {
+  flex-direction: row;
   align-items: center;
-  gap: 0.25rem;
-  background: var(--color-accent-subtle);
-  color: var(--color-accent-text);
-  padding: 0.1875rem var(--space-2);
-  border-radius: var(--radius-xs);
-  font-size: var(--font-size-2xs);
-  font-weight: 700;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.listMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  flex-shrink: 0;
+  font-family: var(--font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }

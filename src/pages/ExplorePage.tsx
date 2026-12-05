@@ -7,6 +7,7 @@ import {
   MagnifyingGlass,
   Play,
 } from '@phosphor-icons/react';
+import { ContentLayout } from '@/components/layout/ContentLayout';
 import { useFeedStore } from '@/stores/feedStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useQuizSessionStore } from '@/stores/quizSessionStore';
@@ -169,13 +170,11 @@ export function ExplorePage() {
   const showError = isSearchingActive ? searchError : errorFeed;
 
   return (
+    <ContentLayout title="Khám phá bộ đề">
     <div className={styles.container}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Khám phá bộ đề</h1>
-        <p className={styles.subtitle}>
-          Tìm kiếm các bộ câu hỏi công khai hoặc nhập mã chia sẻ để sao chép vào thư viện.
-        </p>
-      </header>
+      <p className={styles.subtitle}>
+        Tìm kiếm các bộ câu hỏi công khai hoặc nhập mã chia sẻ để sao chép vào thư viện.
+      </p>
 
       <div className={styles.layout}>
         <section className={styles.feedSection} aria-label="Danh sách bộ đề công khai">
@@ -209,16 +208,13 @@ export function ExplorePage() {
           ) : (
             <div className={styles.feedList}>
               {activeList.map((quiz) => {
-                const firstLetter = quiz.title.charAt(0).toUpperCase();
                 return (
                   <article key={quiz.id} className={styles.quizCard} aria-labelledby={`title-${quiz.id}`}>
-                    <div className={styles.cardCover}>
-                      {quiz.cover_image_url ? (
+                    {quiz.cover_image_url && (
+                      <div className={styles.cardCover}>
                         <img src={quiz.cover_image_url} alt={quiz.title} className={styles.coverImg} />
-                      ) : (
-                        <div className={styles.coverPlaceholder}>{firstLetter}</div>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     <div className={styles.cardBody}>
                       <div className={styles.cardInfo}>
@@ -246,7 +242,7 @@ export function ExplorePage() {
                           <div className={styles.tagsRow}>
                             {quiz.tags.map((tag) => (
                               <span key={tag} className={styles.tag}>
-                                #{tag}
+                                {tag}
                               </span>
                             ))}
                           </div>
@@ -348,5 +344,6 @@ export function ExplorePage() {
         hideMerge
       />
     </div>
+    </ContentLayout>
   );
 }

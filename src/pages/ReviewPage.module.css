@@ -1,31 +1,28 @@
 .container {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-6);
-  max-width: 56rem;
+  gap: var(--space-5);
+  max-width: 60rem;
   margin: 0 auto;
 }
 
 @media (min-width: 48rem) {
   .container {
-    grid-template-columns: 1.15fr 1fr;
+    grid-template-columns: 1.1fr 1fr;
   }
 }
 
 .statusBezel {
-  padding: 0.3125rem;
-  background: var(--color-surface-inset);
-  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
 }
 
 .statusCard {
   height: 100%;
-  background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-border-default);
-  border-radius: calc(var(--radius-xl) - 0.25rem);
-  padding: var(--space-6);
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -38,44 +35,43 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs);
-  font-weight: 700;
-  color: var(--color-accent-text);
-  background: var(--color-accent-subtle);
-  border: 0.0625rem solid var(--color-accent-border);
-  padding: 0.25rem var(--space-3);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-on-luminous);
+  background: rgb(255 255 255 / 0.52);
+  padding: 0.3125rem var(--space-4);
   border-radius: var(--radius-full);
 }
 
 .dueNumber {
-  font-family: var(--font-family-display);
+  font-family: var(--font-family-numeric);
   font-variant-numeric: tabular-nums;
-  font-size: var(--font-size-4xl);
-  font-weight: 800;
-  color: var(--color-text-primary);
+  font-size: 2.75rem;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  color: var(--color-text-on-obsidian);
   width: 6.5rem;
   height: 6.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-surface-inset);
-  border: 0.0625rem solid var(--color-border-default);
-  border-radius: var(--radius-full);
+  background: var(--color-surface-obsidian);
+  border-radius: 50%;
 }
 
 .dueTitle {
   font-family: var(--font-family-display);
   font-size: var(--font-size-xl);
-  font-weight: 800;
-  color: var(--color-text-primary);
+  font-weight: 400;
+  color: var(--color-text-on-luminous);
 }
 
 .dueDesc {
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  color: rgb(20 21 20 / 0.72);
   max-width: 22rem;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .reviewBtn {
@@ -83,20 +79,20 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 2.875rem;
+  min-height: 3rem;
   width: 100%;
-  max-width: 16rem;
-  background: var(--color-accent-primary);
-  color: var(--color-text-on-accent);
-  border: none;
+  max-width: 17rem;
+  background: var(--color-surface-obsidian);
+  color: var(--color-text-on-obsidian);
   border-radius: var(--radius-full);
-  font-weight: 700;
+  font-weight: 500;
   font-size: var(--font-size-sm);
-  transition: background-color var(--transition-fast), transform var(--transition-fast);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
 }
 
 .reviewBtn:hover:not(:disabled) {
-  background: var(--color-accent-primary-hover);
+  opacity: 0.92;
+  transform: translateY(-0.0625rem);
 }
 
 .reviewBtn:active:not(:disabled) {
@@ -110,22 +106,20 @@
 
 .forecastCard {
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-xl);
-  padding: var(--space-6);
-  box-shadow: var(--shadow-xs);
+  padding: var(--space-8);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .forecastTitle {
   font-family: var(--font-family-display);
-  font-size: var(--font-size-lg);
-  font-weight: 800;
+  font-size: var(--font-size-xl);
+  font-weight: 400;
+  letter-spacing: -0.02em;
   color: var(--color-text-primary);
-  border-bottom: 0.0625rem solid var(--color-border-subtle);
-  padding-bottom: var(--space-3);
 }
 
 .forecastList {
@@ -144,7 +138,7 @@
   width: 6.5rem;
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  font-weight: 600;
+  font-weight: 500;
   flex-shrink: 0;
 }
 
@@ -152,7 +146,6 @@
   flex: 1;
   height: 0.625rem;
   background: var(--color-surface-inset);
-  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-full);
   overflow: hidden;
   position: relative;
@@ -161,17 +154,17 @@
 .barFill {
   width: 100%;
   height: 100%;
-  background: var(--color-accent-primary);
+  background: var(--color-surface-mineral);
   border-radius: var(--radius-full);
   transform-origin: left center;
 }
 
 .barVal {
   width: 2.25rem;
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-numeric);
   font-variant-numeric: tabular-nums;
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-primary);
   text-align: right;
 }

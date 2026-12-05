@@ -32,8 +32,8 @@ export const SidebarItem = memo(function SidebarItem({
         <>
           {isActive && (
             <motion.span
-              layoutId="sidebarActiveIndicator"
-              className={styles.activeIndicator}
+              layoutId="sidebarActivePill"
+              className={styles.activePill}
               transition={SPRING_SNAPPY}
               aria-hidden="true"
             />

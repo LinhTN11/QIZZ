@@ -3,8 +3,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3.125rem;
-  height: 3.125rem;
+  width: 3rem;
+  height: 3rem;
 }
 
 .svg {
@@ -22,9 +22,9 @@
 
 .text {
   position: absolute;
-  font-weight: 700;
+  font-weight: 500;
   font-size: var(--font-size-xs);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-numeric);
   font-variant-numeric: tabular-nums;
 }
 
@@ -45,7 +45,7 @@
     opacity: 1;
   }
   50% {
-    opacity: 0.68;
+    opacity: 0.65;
   }
 }
 

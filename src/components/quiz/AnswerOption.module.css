@@ -5,26 +5,22 @@
   width: 100%;
   min-height: 3.75rem;
   padding: var(--space-3) var(--space-5);
-  background: var(--color-surface-card);
-  border: 0.09375rem solid var(--color-border-default);
-  border-radius: var(--radius-lg);
+  background: var(--color-surface-inset);
+  border-radius: var(--radius-md);
   color: var(--color-text-primary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-base);
-  font-weight: 500;
+  font-weight: 400;
   text-align: left;
   transition:
     background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-  box-shadow: var(--shadow-xs);
+    transform var(--transition-fast);
   outline: none;
 }
 
 .optionBtn:not(:disabled):hover {
   background: var(--color-surface-hover);
-  border-color: var(--color-accent-border);
-  box-shadow: var(--shadow-sm);
+  transform: translateX(0.125rem);
 }
 
 .optionBtn:disabled {
@@ -35,18 +31,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.875rem;
-  height: 1.875rem;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-inset);
-  border: 0.0625rem solid var(--color-border-subtle);
-  color: var(--color-text-secondary);
-  font-family: var(--font-family-mono);
-  font-weight: 700;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-numeric);
+  font-weight: 500;
   font-size: var(--font-size-xs);
   transition:
     background-color var(--transition-fast),
-    border-color var(--transition-fast),
     color var(--transition-fast);
   flex-shrink: 0;
 }
@@ -66,26 +60,26 @@
 
 /* Selected State */
 .selected {
-  border-color: var(--color-accent-primary);
-  background: var(--color-accent-subtle);
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
+  font-weight: 500;
 }
 
 .selected .badge {
-  background: var(--color-accent-primary);
-  border-color: var(--color-accent-primary);
-  color: var(--color-text-on-accent);
+  background: var(--color-surface-obsidian);
+  color: var(--color-text-on-obsidian);
 }
 
 /* Correct State */
 .correct {
-  border-color: var(--color-accent-success);
   background: var(--color-success-subtle);
+  color: var(--color-text-primary);
+  font-weight: 500;
 }
 
 .correct .badge {
   background: var(--color-success-solid);
-  border-color: var(--color-success-solid);
-  color: var(--color-text-on-accent);
+  color: #FFFFFF;
 }
 
 .correct .statusIcon {
@@ -94,14 +88,14 @@
 
 /* Incorrect State */
 .incorrect {
-  border-color: var(--color-accent-error);
   background: var(--color-error-subtle);
+  color: var(--color-text-primary);
+  font-weight: 500;
 }
 
 .incorrect .badge {
   background: var(--color-error-solid);
-  border-color: var(--color-error-solid);
-  color: var(--color-text-on-accent);
+  color: #FFFFFF;
 }
 
 .incorrect .statusIcon {

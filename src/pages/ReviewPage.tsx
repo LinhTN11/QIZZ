@@ -50,7 +50,7 @@ export function ReviewPage() {
           <div className={styles.statusCard}>
             <div className={styles.statusTag}>
               <Brain size={15} weight="duotone" aria-hidden="true" />
-              <span>FSRS Memory Engine</span>
+              <span>Thuật toán ghi nhớ FSRS</span>
             </div>
             <div className={styles.dueNumber}>{isLoading ? '...' : dueCount}</div>
             <h2 className={styles.dueTitle}>Thẻ đến hạn hôm nay</h2>

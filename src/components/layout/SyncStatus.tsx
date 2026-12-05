@@ -4,21 +4,21 @@ import styles from './SyncStatus.module.css';
 function getStatusLabel(
   status: 'idle' | 'syncing' | 'error',
   pendingCount: number,
-  failedCount: number
+  failedCount: number,
 ): string {
   if (status === 'syncing') {
-    return 'Syncing';
+    return 'Đang đồng bộ';
   }
 
   if (failedCount > 0) {
-    return `${failedCount} failed`;
+    return `${failedCount} lỗi đồng bộ`;
   }
 
   if (status === 'error') {
-    return 'Sync error';
+    return 'Lỗi kết nối';
   }
 
-  return pendingCount > 0 ? `${pendingCount} pending` : 'Synced';
+  return pendingCount > 0 ? `${pendingCount} chờ đồng bộ` : 'Đã đồng bộ';
 }
 
 export function SyncStatus() {
@@ -29,8 +29,8 @@ export function SyncStatus() {
   const triggerSync = useSyncStore((state) => state.triggerSync);
   const retryFailed = useSyncStore((state) => state.retryFailed);
 
-  const label = isOnline ? getStatusLabel(status, pendingCount, failedCount) : 'Offline';
-  
+  const label = isOnline ? getStatusLabel(status, pendingCount, failedCount) : 'Ngoại tuyến';
+
   const buttonClass = `${styles.status} ${styles[status]} ${
     failedCount > 0 ? styles.error : ''
   }`;
@@ -47,7 +47,7 @@ export function SyncStatus() {
     <button
       className={buttonClass}
       type="button"
-      aria-label={`Sync status: ${label}`}
+      aria-label={`Trạng thái đồng bộ: ${label}`}
       onClick={handleClick}
     >
       <span className={styles.dot} aria-hidden="true" />

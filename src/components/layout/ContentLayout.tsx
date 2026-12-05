@@ -16,20 +16,21 @@ export function ContentLayout({ children, title, showBackButton = false }: Conte
 
   return (
     <main className={styles.content}>
-      <header className={styles.header}>
-        {showBackButton ? (
-          <button
-            className={styles.backButton}
-            type="button"
-            aria-label="Quay lại"
-            onClick={() => navigate(-1)}
-          >
-            <ArrowLeft size={15} weight="bold" aria-hidden="true" />
-            <span>Quay lại</span>
-          </button>
-        ) : null}
-        {title ? <h1 className={styles.title}>{title}</h1> : null}
-      </header>
+      {(showBackButton || title) && (
+        <header className={styles.header}>
+          {showBackButton ? (
+            <button
+              className={styles.backButton}
+              type="button"
+              aria-label="Quay lại"
+              onClick={() => navigate(-1)}
+            >
+              <ArrowLeft size={16} weight="regular" aria-hidden="true" />
+            </button>
+          ) : null}
+          {title ? <h1 className={styles.title}>{title}</h1> : null}
+        </header>
+      )}
       <motion.section
         className={styles.body}
         variants={pageTransitionVariants}

@@ -1,10 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router';
 import { motion } from 'framer-motion';
-import { Eye, EyeSlash } from '@phosphor-icons/react';
+import {
+  ArrowRight,
+  At,
+  Eye,
+  EyeSlash,
+  LockSimple,
+  Sparkle,
+  User as UserIcon,
+} from '@phosphor-icons/react';
 import { isFirebaseConfigured } from '@/data/firebaseClient';
 import { useAuthStore } from '@/stores/authStore';
-import { pageTransitionVariants, SPRING_SNAPPY } from '@/styles/motion';
+import { pageTransitionVariants } from '@/styles/motion';
 import styles from './LoginPage.module.css';
 
 type AuthMode = 'login' | 'register';
@@ -27,6 +35,15 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  const editorialDate = useMemo(() => {
+    const now = new Date();
+    const weekday = now.toLocaleDateString('vi-VN', { weekday: 'long' });
+    const formattedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    return { weekday: formattedWeekday, dayMonth: `${day}/${month}` };
+  }, []);
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
@@ -90,21 +107,50 @@ export function LoginPage() {
 
   return (
     <main className={styles.page}>
+      <div className={styles.ambientOrbBack} aria-hidden="true" />
       <motion.div
-        className={styles.bezel}
+        className={styles.stage}
         variants={pageTransitionVariants}
         initial="hidden"
         animate="visible"
       >
-        <section className={styles.card} aria-labelledby="login-title">
-          <div className={styles.brandMark} aria-hidden="true">
-            Q
+        {/* Left: Frosted Architectural Glass Auth Form */}
+        <section className={styles.glassPanel} aria-labelledby="login-title">
+          <div className={styles.panelGlow} aria-hidden="true" />
+
+          <div className={styles.topBar}>
+            <span className={styles.studioName}>QIZZ Atelier</span>
+            <button
+              type="button"
+              className={styles.modeSwitchLink}
+              onClick={() => handleModeSwitch(mode === 'login' ? 'register' : 'login')}
+            >
+              {mode === 'login' ? 'Đăng ký' : 'Đăng nhập'}
+            </button>
           </div>
-          <h1 id="login-title" className={styles.title}>
-            {mode === 'login' ? 'Đăng nhập QIZZ' : 'Tạo tài khoản mới'}
-          </h1>
-          <p className={styles.copy}>
-            Học tập ngoại tuyến mọi lúc, đồng bộ bộ đề và đấu PK thời gian thực.
+
+          <div className={styles.headingRow}>
+            <h1 id="login-title" className={styles.title}>
+              {mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
+            </h1>
+            <button
+              className={styles.googlePill}
+              type="button"
+              onClick={signInWithGoogle}
+              disabled={isLoading}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#EA4335"
+                  d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12z"
+                />
+              </svg>
+              <span>Google</span>
+            </button>
+          </div>
+
+          <p className={styles.leadCopy}>
+            Không gian luyện đề, chia phần tuần tự và ghi nhớ FSRS.
           </p>
 
           {!isFirebaseConfigured() ? (
@@ -113,52 +159,18 @@ export function LoginPage() {
             </p>
           ) : null}
 
-          <div className={styles.tabs} role="tablist" aria-label="Chế độ xác thực">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              className={`${styles.tabBtn} ${mode === 'login' ? styles.tabActive : ''}`}
-              onClick={() => handleModeSwitch('login')}
-            >
-              {mode === 'login' && (
-                <motion.span
-                  layoutId="loginAuthTab"
-                  className={styles.tabIndicator}
-                  transition={SPRING_SNAPPY}
-                />
-              )}
-              <span className={styles.tabLabel}>Đăng nhập</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              className={`${styles.tabBtn} ${mode === 'register' ? styles.tabActive : ''}`}
-              onClick={() => handleModeSwitch('register')}
-            >
-              {mode === 'register' && (
-                <motion.span
-                  layoutId="loginAuthTab"
-                  className={styles.tabIndicator}
-                  transition={SPRING_SNAPPY}
-                />
-              )}
-              <span className={styles.tabLabel}>Đăng ký</span>
-            </button>
-          </div>
-
           <form onSubmit={handleSubmit} className={styles.form}>
             {mode === 'register' && (
-              <div className={styles.fieldGroup}>
-                <label htmlFor="auth-name" className={styles.label}>
-                  Tên hiển thị
-                </label>
+              <div className={styles.pillField}>
+                <span className={styles.fieldIconCircle} aria-hidden="true">
+                  <UserIcon size={15} weight="regular" />
+                </span>
                 <input
                   id="auth-name"
                   type="text"
-                  className={styles.input}
-                  placeholder="VD: Minh Tuấn"
+                  className={styles.pillInput}
+                  placeholder="Tên hiển thị"
+                  aria-label="Tên hiển thị"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   maxLength={50}
@@ -168,15 +180,16 @@ export function LoginPage() {
               </div>
             )}
 
-            <div className={styles.fieldGroup}>
-              <label htmlFor="auth-email" className={styles.label}>
-                Email
-              </label>
+            <div className={styles.pillField}>
+              <span className={styles.fieldIconCircle} aria-hidden="true">
+                <At size={15} weight="regular" />
+              </span>
               <input
                 id="auth-email"
                 type="email"
-                className={styles.input}
-                placeholder="name@example.com"
+                className={styles.pillInput}
+                placeholder="Địa chỉ email"
+                aria-label="Địa chỉ email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isLoading}
@@ -184,58 +197,56 @@ export function LoginPage() {
               />
             </div>
 
-            <div className={styles.fieldGroup}>
-              <div className={styles.labelRow}>
-                <label htmlFor="auth-password" className={styles.label}>
-                  Mật khẩu
-                </label>
-                {mode === 'login' && (
-                  <button
-                    type="button"
-                    className={styles.forgotBtn}
-                    onClick={handleForgotPassword}
-                    disabled={isLoading}
-                  >
-                    Quên mật khẩu?
-                  </button>
+            <div className={styles.pillField}>
+              <span className={styles.fieldIconCircle} aria-hidden="true">
+                <LockSimple size={15} weight="regular" />
+              </span>
+              <input
+                id="auth-password"
+                type={showPassword ? 'text' : 'password'}
+                className={styles.pillInput}
+                placeholder="Mật khẩu"
+                aria-label="Mật khẩu"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
+                required
+              />
+              <button
+                type="button"
+                className={styles.eyeBtn}
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              >
+                {showPassword ? (
+                  <EyeSlash size={15} weight="regular" aria-hidden="true" />
+                ) : (
+                  <Eye size={15} weight="regular" aria-hidden="true" />
                 )}
-              </div>
-              <div className={styles.passwordWrap}>
-                <input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
-                  className={styles.input}
-                  placeholder="Tối thiểu 6 ký tự"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                  required
-                />
+              </button>
+              {mode === 'login' && (
                 <button
                   type="button"
-                  className={styles.togglePwdBtn}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className={styles.forgotPill}
+                  onClick={handleForgotPassword}
+                  disabled={isLoading}
                 >
-                  {showPassword ? (
-                    <EyeSlash size={16} weight="bold" aria-hidden="true" />
-                  ) : (
-                    <Eye size={16} weight="bold" aria-hidden="true" />
-                  )}
+                  Quên mật khẩu
                 </button>
-              </div>
+              )}
             </div>
 
             {mode === 'register' && (
-              <div className={styles.fieldGroup}>
-                <label htmlFor="auth-confirm" className={styles.label}>
-                  Xác nhận mật khẩu
-                </label>
+              <div className={styles.pillField}>
+                <span className={styles.fieldIconCircle} aria-hidden="true">
+                  <LockSimple size={15} weight="regular" />
+                </span>
                 <input
                   id="auth-confirm"
                   type={showPassword ? 'text' : 'password'}
-                  className={styles.input}
-                  placeholder="Nhập lại mật khẩu"
+                  className={styles.pillInput}
+                  placeholder="Xác nhận mật khẩu"
+                  aria-label="Xác nhận mật khẩu"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={isLoading}
@@ -244,37 +255,58 @@ export function LoginPage() {
               </div>
             )}
 
-            <button className={styles.submitButton} type="submit" disabled={isLoading}>
-              {isLoading
-                ? 'Đang xử lý...'
-                : mode === 'login'
-                ? 'Đăng nhập'
-                : 'Tạo tài khoản'}
-            </button>
+            <div className={styles.submitRow}>
+              <p className={styles.legalCopy}>
+                Đồng bộ dữ liệu ngoại tuyến qua SQLite cục bộ và sao lưu đám mây khi trực tuyến.
+              </p>
+              <button
+                className={styles.coupledSubmit}
+                type="submit"
+                disabled={isLoading}
+                aria-label={mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
+              >
+                <span className={styles.coupledLabel}>
+                  {isLoading ? 'Đang xử lý...' : mode === 'login' ? 'Vào học' : 'Đăng ký'}
+                </span>
+                <span className={styles.coupledCircle} aria-hidden="true">
+                  <ArrowRight size={16} weight="bold" />
+                </span>
+              </button>
+            </div>
           </form>
-
-          <div className={styles.divider}>
-            <span>hoặc</span>
-          </div>
-
-          <button
-            className={styles.googleButton}
-            type="button"
-            onClick={signInWithGoogle}
-            disabled={isLoading}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#EA4335"
-                d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12z"
-              />
-            </svg>
-            <span>Tiếp tục với Google</span>
-          </button>
 
           {infoMessage ? <p className={styles.info}>{infoMessage}</p> : null}
           {displayedError ? <p className={styles.error}>{displayedError}</p> : null}
         </section>
+
+        {/* Right: Porcelain Editorial Showcase + James Turrell Optical Orb */}
+        <aside className={styles.showcasePanel} aria-label="Giới thiệu không gian QIZZ">
+          <div className={styles.turrellOrb} aria-hidden="true" />
+          <div className={styles.glassVeil} aria-hidden="true" />
+
+          <div className={styles.showcaseTop}>
+            <div className={styles.dateStack}>
+              <span className={styles.dateWeekday}>{editorialDate.weekday}</span>
+              <span className={styles.dateNumber}>{editorialDate.dayMonth}</span>
+            </div>
+            <div className={styles.studioMeta}>
+              <span>Không gian tập trung</span>
+              <span>Chia đề &amp; FSRS</span>
+            </div>
+          </div>
+
+          <div className={styles.showcaseEmblem}>
+            <Sparkle size={22} weight="thin" aria-hidden="true" />
+            <span>QIZZ</span>
+          </div>
+
+          <div className={styles.obsidianDrawer}>
+            <div className={styles.drawerTitle}>Học chủ động</div>
+            <div className={styles.drawerSubtitle}>
+              Chia nhỏ bộ đề theo thứ tự, ghi nhớ ngắt quãng FSRS và đấu trường PK.
+            </div>
+          </div>
+        </aside>
       </motion.div>
     </main>
   );

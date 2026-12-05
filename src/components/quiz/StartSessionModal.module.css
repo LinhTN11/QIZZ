@@ -1,6 +1,5 @@
 .header {
-  padding: var(--space-5) var(--space-6);
-  border-bottom: 0.0625rem solid var(--color-border-subtle);
+  padding: var(--space-6) var(--space-6) var(--space-4);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -10,54 +9,49 @@
 .headerTitleGroup {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 0.25rem;
   min-width: 0;
 }
 
 .title {
   font-family: var(--font-family-display);
-  font-size: var(--font-size-lg);
-  font-weight: 800;
+  font-size: var(--font-size-xl);
+  font-weight: 400;
   color: var(--color-text-primary);
   letter-spacing: -0.02em;
-  margin: 0;
 }
 
 .subtitle {
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .closeBtn {
-  background: transparent;
-  border: 0.0625rem solid transparent;
+  background: var(--color-surface-inset);
   color: var(--color-text-secondary);
   cursor: pointer;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-md);
+  border-radius: 50%;
   flex-shrink: 0;
   transition:
     background-color var(--transition-fast),
-    color var(--transition-fast),
-    border-color var(--transition-fast);
+    color var(--transition-fast);
 }
 
 .closeBtn:hover {
   background: var(--color-surface-hover);
-  border-color: var(--color-border-subtle);
   color: var(--color-text-primary);
 }
 
 .body {
-  padding: var(--space-5) var(--space-6);
+  padding: 0 var(--space-6) var(--space-5);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -72,10 +66,9 @@
 
 .selectAllBtn {
   background: transparent;
-  border: none;
-  color: var(--color-accent-text);
+  color: var(--color-text-primary);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -87,18 +80,14 @@
 
 .sectionTitle {
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-secondary);
-  margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .toggleGrid {
   display: flex;
   flex-direction: column;
   background: var(--color-surface-inset);
-  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -131,7 +120,7 @@
 
 .toggleTitle {
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-primary);
 }
 
@@ -160,31 +149,25 @@
   cursor: pointer;
   inset: 0;
   background-color: var(--color-bg-secondary);
-  border: 0.0625rem solid var(--color-border-default);
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
+  transition: background-color var(--transition-fast);
   border-radius: var(--radius-full);
 }
 
 .slider::before {
   position: absolute;
   content: "";
-  height: 1.0625rem;
-  width: 1.0625rem;
-  left: 0.15625rem;
+  height: 1.125rem;
+  width: 1.125rem;
+  left: 0.1875rem;
   top: 50%;
   transform: translateY(-50%);
-  background-color: var(--color-text-secondary);
-  transition:
-    transform var(--transition-fast),
-    background-color var(--transition-fast);
-  border-radius: var(--radius-full);
+  background-color: var(--color-surface-card);
+  transition: transform var(--transition-fast);
+  border-radius: 50%;
 }
 
 .switch input:checked + .slider {
   background-color: var(--color-accent-primary);
-  border-color: var(--color-accent-primary);
 }
 
 .switch input:checked + .slider::before {
@@ -200,32 +183,28 @@
 
 .searchIcon {
   position: absolute;
-  left: 0.875rem;
+  left: 1rem;
   color: var(--color-text-tertiary);
   pointer-events: none;
 }
 
 .searchInput {
   width: 100%;
-  padding: var(--space-2) var(--space-4) var(--space-2) 2.25rem;
-  border: 0.0625rem solid var(--color-border-default);
-  background: var(--color-surface-card);
+  padding: 0.625rem var(--space-4) 0.625rem 2.5rem;
+  background: var(--color-surface-inset);
   color: var(--color-text-primary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
+  border: 0;
   outline: none;
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+  transition: box-shadow var(--transition-fast);
 }
 
 .searchInput:focus {
-  border-color: var(--color-accent-primary);
   box-shadow: var(--focus-ring);
 }
 
 .quizListContainer {
-  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--color-surface-inset);
@@ -260,28 +239,27 @@
 }
 
 .quizRowSelected {
-  background: var(--color-accent-subtle);
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
 }
 
 .quizCheckbox {
-  width: 1.125rem;
-  height: 1.125rem;
-  border: 0.09375rem solid var(--color-border-strong);
-  border-radius: var(--radius-xs);
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-on-accent);
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
-  background: transparent;
+  color: var(--color-text-on-obsidian);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+  background: var(--color-surface-card);
+  box-shadow: inset 0 0 0 0.09375rem var(--color-border-strong);
   flex-shrink: 0;
 }
 
 .quizRowSelected .quizCheckbox {
-  border-color: var(--color-accent-primary);
-  background: var(--color-accent-primary);
+  background: var(--color-surface-obsidian);
+  box-shadow: none;
 }
 
 .quizInfo {
@@ -293,14 +271,19 @@
 
 .quizTitle {
   font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-weight: 500;
+  color: inherit;
 }
 
 .quizMeta {
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-numeric);
+  font-variant-numeric: tabular-nums;
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
+}
+
+.quizRowSelected .quizMeta {
+  color: rgb(20 21 20 / 0.72);
 }
 
 .noQuizzes {
@@ -312,7 +295,6 @@
 
 .footer {
   padding: var(--space-4) var(--space-6);
-  border-top: 0.0625rem solid var(--color-border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -329,18 +311,16 @@
 
 .summaryCaption {
   font-size: var(--font-size-2xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 500;
   color: var(--color-text-tertiary);
 }
 
 .summaryPill {
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-numeric);
   font-variant-numeric: tabular-nums;
   font-size: var(--font-size-xs);
-  font-weight: 700;
-  color: var(--color-accent-text);
+  font-weight: 500;
+  color: var(--color-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -355,12 +335,11 @@
 
 .cancelBtn {
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-border-default);
   color: var(--color-text-secondary);
   padding: 0.5625rem var(--space-4);
   font-size: var(--font-size-sm);
-  font-weight: 600;
-  border-radius: var(--radius-md);
+  font-weight: 500;
+  border-radius: var(--radius-full);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -368,7 +347,7 @@
 }
 
 .cancelBtn:hover {
-  background: var(--color-surface-hover);
+  background: var(--color-bg-elevated);
   color: var(--color-text-primary);
 }
 
@@ -378,10 +357,9 @@
   gap: var(--space-2);
   background: var(--color-accent-primary);
   color: var(--color-text-on-accent);
-  border: none;
-  padding: 0.4375rem 0.5rem 0.4375rem var(--space-4);
+  padding: 0.3125rem 0.3125rem 0.3125rem var(--space-4);
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: 500;
   border-radius: var(--radius-full);
   cursor: pointer;
   transition:
@@ -394,7 +372,7 @@
 }
 
 .startBtn:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 
 .startBtn:disabled {
@@ -403,14 +381,18 @@
 }
 
 .startBtnIcon {
-  width: 1.625rem;
-  height: 1.625rem;
-  border-radius: var(--radius-full);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
   background: rgb(255 255 255 / 0.16);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: transform var(--transition-fast);
+}
+
+[data-theme="dark"] .startBtnIcon {
+  background: rgb(17 19 17 / 0.14);
 }
 
 .startBtn:hover:not(:disabled) .startBtnIcon {

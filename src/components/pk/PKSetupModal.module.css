@@ -3,19 +3,18 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
-  border-bottom: 0.0625rem solid var(--color-border-subtle);
+  padding: var(--space-6) var(--space-6) var(--space-4);
 }
 
 .title {
-  margin: 0;
+  font-family: var(--font-family-display);
   font-size: var(--font-size-xl);
-  font-weight: 800;
+  font-weight: 400;
   color: var(--color-text-primary);
 }
 
 .subtitle {
-  margin: var(--space-1) 0 0;
+  margin-top: var(--space-1);
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
@@ -23,12 +22,11 @@
 .closeBtn {
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--radius-md);
-  background: transparent;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--color-surface-inset);
   color: var(--color-text-secondary);
-  font-weight: 700;
   cursor: pointer;
 }
 
@@ -41,7 +39,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-5) var(--space-6);
+  padding: 0 var(--space-6) var(--space-5);
   overflow-y: auto;
 }
 
@@ -60,49 +58,47 @@
 }
 
 .sectionTitle {
-  margin: 0;
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-primary);
 }
 
 .sourceTabs {
   display: flex;
   gap: var(--space-1);
-  padding: var(--space-1);
-  background: var(--color-bg-secondary);
-  border-radius: var(--radius-md);
+  padding: 0.25rem;
+  background: var(--color-surface-inset);
+  border-radius: var(--radius-full);
 }
 
 .sourceTab {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-sm);
+  padding: 0.3125rem var(--space-3);
+  border-radius: var(--radius-full);
   background: transparent;
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-secondary);
   cursor: pointer;
 }
 
 .sourceTabActive {
-  background: var(--color-bg-elevated);
-  color: var(--color-accent-primary);
-  box-shadow: var(--shadow-sm);
+  background: var(--color-accent-primary);
+  color: var(--color-text-on-accent);
 }
 
 .searchInput {
   width: 100%;
-  padding: var(--space-2) var(--space-3);
+  padding: 0.625rem var(--space-4);
   font-size: var(--font-size-sm);
-  background: var(--color-bg-primary);
+  background: var(--color-surface-inset);
   color: var(--color-text-primary);
-  border: 0.0625rem solid var(--color-bg-secondary);
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: var(--radius-full);
   outline: none;
 }
 
 .searchInput:focus {
-  border-color: var(--color-accent-primary);
+  box-shadow: var(--focus-ring);
 }
 
 .quizPickerList,
@@ -121,33 +117,33 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   text-align: left;
-  background: var(--color-bg-primary);
-  border: 0.0625rem solid var(--color-bg-secondary);
+  background: var(--color-surface-inset);
   border-radius: var(--radius-md);
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .quizPickItem:hover {
-  border-color: var(--color-accent-primary);
+  background: var(--color-surface-hover);
 }
 
 .quizPickItemActive {
-  background: var(--color-accent-subtle);
-  border-color: var(--color-accent-primary);
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
 }
 
 .quizPickTitle {
   font-size: var(--font-size-sm);
-  font-weight: 700;
-  color: var(--color-text-primary);
+  font-weight: 500;
+  color: inherit;
 }
 
 .quizPickMeta {
+  font-family: var(--font-family-numeric);
   font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  font-weight: 500;
+  opacity: 0.72;
   white-space: nowrap;
 }
 
@@ -164,8 +160,8 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: var(--color-bg-secondary);
-  border-radius: var(--radius-md);
+  background: var(--color-surface-inset);
+  border-radius: var(--radius-lg);
 }
 
 .summaryLabel {
@@ -175,17 +171,18 @@
 
 .summaryTitle {
   font-size: var(--font-size-base);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-primary);
 }
 
 .summaryBadge {
-  padding: var(--space-1) var(--space-3);
+  padding: 0.25rem var(--space-3);
   border-radius: var(--radius-full);
-  background: var(--color-accent-primary);
-  color: #ffffff;
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
+  font-family: var(--font-family-numeric);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -197,28 +194,25 @@
 
 .segBtn {
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  border: 0.0625rem solid var(--color-bg-secondary);
-  background: var(--color-bg-primary);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-inset);
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .segBtnActive {
-  border-color: var(--color-accent-primary);
-  background: var(--color-accent-subtle);
-  color: var(--color-accent-text);
+  background: var(--color-accent-primary);
+  color: var(--color-text-on-accent);
 }
 
 .subPanel {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3);
-  background: var(--color-bg-primary);
-  border-radius: var(--radius-md);
-  border: 0.0625rem solid var(--color-bg-secondary);
+  padding: var(--space-4);
+  background: var(--color-surface-inset);
+  border-radius: var(--radius-lg);
 }
 
 .chunkSizeRow,
@@ -231,7 +225,7 @@
 
 .inlineLabel {
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-secondary);
 }
 
@@ -242,19 +236,18 @@
 }
 
 .chip {
-  padding: var(--space-1) var(--space-3);
+  padding: 0.3125rem var(--space-3);
   border-radius: var(--radius-full);
-  border: 0.0625rem solid var(--color-bg-secondary);
   background: var(--color-surface-card);
   color: var(--color-text-secondary);
+  font-family: var(--font-family-numeric);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .chipActive {
   background: var(--color-accent-primary);
-  border-color: var(--color-accent-primary);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
 }
 
 .chunkGrid {
@@ -267,19 +260,17 @@
 
 .chunkBtn {
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 0.0625rem solid var(--color-bg-secondary);
+  border-radius: var(--radius-full);
   background: var(--color-surface-card);
   color: var(--color-text-primary);
+  font-family: var(--font-family-numeric);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .chunkBtnActive {
-  border-color: var(--color-accent-primary);
-  background: var(--color-accent-subtle);
-  color: var(--color-accent-text);
-  font-weight: 700;
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
 }
 
 .customRangeRow {
@@ -323,7 +314,7 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-primary);
   cursor: pointer;
 }
@@ -333,26 +324,26 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 0.0625rem solid var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-inset);
   cursor: pointer;
 }
 
 .mergeItemActive {
-  border-color: var(--color-accent-primary);
-  background: var(--color-accent-subtle);
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
 }
 
 .mergeTitle {
   flex: 1;
   font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-weight: 500;
 }
 
 .mergeCount {
+  font-family: var(--font-family-numeric);
   font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  opacity: 0.72;
 }
 
 .modeCard {
@@ -362,34 +353,34 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0.125rem;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  border: 0.0625rem solid var(--color-bg-secondary);
-  background: var(--color-bg-primary);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-inset);
   color: var(--color-text-primary);
   font-size: var(--font-size-xs);
 }
 
 .modeCard strong {
   font-size: var(--font-size-sm);
+  font-weight: 500;
 }
 
 .modeCard span {
-  color: var(--color-text-secondary);
+  opacity: 0.72;
 }
 
 .modeCardActive {
-  border-color: var(--color-accent-primary);
-  background: var(--color-accent-subtle);
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
 }
 
 .errorBox {
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: rgb(239 68 68 / 0.1);
+  background: var(--color-error-subtle);
   color: var(--color-accent-error);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .footer {
@@ -399,14 +390,14 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-6);
-  border-top: 0.0625rem solid var(--color-bg-secondary);
-  background: var(--color-bg-primary);
+  background: var(--color-surface-inset);
 }
 
 .footerInfo {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-family: var(--font-family-numeric);
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
@@ -419,10 +410,10 @@
 
 .primaryBtn,
 .secondaryBtn {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
+  padding: 0.5625rem var(--space-5);
+  border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .primaryBtn {
@@ -431,20 +422,20 @@
 }
 
 .secondaryBtn {
-  background: var(--color-bg-secondary);
+  background: var(--color-surface-card);
   color: var(--color-text-primary);
 }
 
 .primaryBtn:disabled,
 .secondaryBtn:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .selectAllLink {
   background: transparent;
-  color: var(--color-accent-primary);
+  color: var(--color-text-primary);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
 }

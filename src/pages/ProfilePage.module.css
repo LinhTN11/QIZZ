@@ -1,5 +1,5 @@
 .container {
-  max-width: 44rem;
+  max-width: 46rem;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -8,7 +8,6 @@
 
 .card {
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-xl);
   padding: var(--space-8);
   box-shadow: var(--shadow-sm);
@@ -26,10 +25,7 @@
   left: 0;
   right: 0;
   height: 5.5rem;
-  background-color: var(--color-surface-inset);
-  background-image: radial-gradient(var(--color-border-default) 0.0625rem, transparent 0.0625rem);
-  background-size: 0.75rem 0.75rem;
-  border-bottom: 0.0625rem solid var(--color-border-subtle);
+  background: var(--color-surface-luminous);
   z-index: 0;
 }
 
@@ -46,32 +42,31 @@
   position: relative;
   width: 6.5rem;
   height: 6.5rem;
-  border-radius: var(--radius-full);
-  background: var(--color-bg-elevated);
-  padding: var(--space-1);
-  border: 0.125rem solid var(--color-surface-card);
+  border-radius: 50%;
+  background: var(--color-surface-card);
+  padding: 0.25rem;
   box-shadow: var(--shadow-md);
 }
 
 .avatar {
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-full);
+  border-radius: 50%;
   object-fit: cover;
 }
 
 .avatarPlaceholder {
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-full);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-accent-primary);
-  color: var(--color-text-on-accent);
+  background: var(--color-surface-obsidian);
+  color: var(--color-text-on-obsidian);
   font-family: var(--font-family-display);
   font-size: var(--font-size-2xl);
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .userInfo {
@@ -85,15 +80,14 @@
 .displayName {
   font-family: var(--font-family-display);
   font-size: var(--font-size-2xl);
-  font-weight: 800;
+  font-weight: 400;
+  letter-spacing: -0.02em;
   color: var(--color-text-primary);
-  margin: 0;
 }
 
 .email {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
-  margin: 0;
 }
 
 .badge {
@@ -101,12 +95,11 @@
   align-items: center;
   gap: var(--space-1);
   padding: 0.25rem var(--space-3);
-  background: var(--color-accent-subtle);
-  border: 0.0625rem solid var(--color-accent-border);
-  color: var(--color-accent-text);
+  background: var(--color-surface-inset);
+  color: var(--color-text-primary);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   margin-top: var(--space-2);
 }
 
@@ -116,8 +109,7 @@
 
 .detailsGrid {
   width: 100%;
-  border-top: 0.0625rem solid var(--color-border-subtle);
-  padding-top: var(--space-6);
+  padding-top: var(--space-4);
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: var(--space-4);
@@ -125,8 +117,7 @@
 
 .detailItem {
   background: var(--color-surface-inset);
-  border: 0.0625rem solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
@@ -134,17 +125,16 @@
 }
 
 .detailLabel {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 500;
 }
 
 .detailValue {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-family: var(--font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-size-base);
+  font-weight: 500;
   color: var(--color-text-primary);
 }
 
@@ -164,30 +154,28 @@
 
 .label {
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-secondary);
 }
 
 .input {
   width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 0.0625rem solid var(--color-border-default);
-  background: var(--color-surface-card);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface-inset);
   color: var(--color-text-primary);
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: box-shadow var(--transition-fast);
 }
 
 .input:focus {
   outline: none;
-  border-color: var(--color-accent-primary);
   box-shadow: var(--focus-ring);
 }
 
 .input:disabled {
-  background: var(--color-surface-inset);
-  color: var(--color-text-tertiary);
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -197,8 +185,7 @@
   gap: var(--space-3);
   padding: var(--space-4);
   background: var(--color-surface-inset);
-  border: 0.0625rem solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 
 .avatarPickerGrid {
@@ -215,12 +202,11 @@
 
 .pickerAvatarWrapper {
   aspect-ratio: 1;
-  border-radius: var(--radius-full);
-  border: 0.125rem solid transparent;
+  border-radius: 50%;
   background: transparent;
   cursor: pointer;
   overflow: hidden;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  transition: transform var(--transition-fast);
 }
 
 .pickerAvatarWrapper:hover {
@@ -228,7 +214,6 @@
 }
 
 .pickerAvatarSelected {
-  border-color: var(--color-accent-primary);
   box-shadow: var(--focus-ring);
 }
 
@@ -253,11 +238,10 @@
   justify-content: center;
   padding: var(--space-3) var(--space-5);
   font-size: var(--font-size-sm);
-  font-weight: 700;
-  border-radius: var(--radius-md);
-  border: 0.0625rem solid transparent;
+  font-weight: 500;
+  border-radius: var(--radius-full);
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .btnPrimary {
@@ -271,7 +255,6 @@
 
 .btnSecondary {
   background: var(--color-surface-inset);
-  border-color: var(--color-border-default);
   color: var(--color-text-primary);
 }
 
@@ -280,18 +263,17 @@
 }
 
 .btnDanger {
-  background: transparent;
+  background: var(--color-error-subtle);
   color: var(--color-accent-error);
-  border-color: var(--color-error-border);
 }
 
 .btnDanger:hover:not(:disabled) {
-  background: var(--color-error-subtle);
+  opacity: 0.9;
 }
 
 .btnDangerSolid {
   background: var(--color-error-solid);
-  color: var(--color-text-on-accent);
+  color: #FFFFFF;
 }
 
 .btnDangerSolid:hover:not(:disabled) {
@@ -299,7 +281,7 @@
 }
 
 .modalBody {
-  padding: var(--space-6);
+  padding: var(--space-8);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -308,16 +290,14 @@
 .modalTitle {
   font-family: var(--font-family-display);
   font-size: var(--font-size-lg);
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-primary);
-  margin: 0;
 }
 
 .modalDesc {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   line-height: 1.55;
-  margin: 0;
 }
 
 .modalActions {
@@ -330,5 +310,5 @@
 .errorText {
   color: var(--color-accent-error);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
 }

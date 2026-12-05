@@ -2,44 +2,41 @@
   display: inline-flex;
   align-items: center;
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   overflow: hidden;
   height: 2.5rem;
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+  padding: 0 0.25rem;
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow var(--transition-fast);
 }
 
 .container:focus-within {
-  border-color: var(--color-accent-primary);
   box-shadow: var(--focus-ring);
 }
 
 .stepBtn {
-  background: transparent;
-  border: none;
-  color: var(--color-text-secondary);
-  width: 2.125rem;
-  height: 100%;
+  background: var(--color-surface-inset);
+  color: var(--color-text-primary);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition:
     background-color var(--transition-fast),
-    color var(--transition-fast);
+    transform var(--transition-fast);
   flex-shrink: 0;
   padding: 0;
 }
 
 .stepBtn:hover:not(:disabled) {
   background: var(--color-surface-hover);
-  color: var(--color-text-primary);
 }
 
 .stepBtn:active:not(:disabled) {
-  background: var(--color-surface-active);
+  transform: scale(0.92);
 }
 
 .stepBtn:disabled {
@@ -49,16 +46,14 @@
 
 .input {
   background: transparent;
-  border: none;
-  border-left: 0.0625rem solid var(--color-border-subtle);
-  border-right: 0.0625rem solid var(--color-border-subtle);
+  border: 0;
   color: var(--color-text-primary);
-  width: 3.5rem;
+  width: 3.25rem;
   height: 100%;
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-numeric);
   font-variant-numeric: tabular-nums;
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: 500;
   text-align: center;
   outline: none;
   padding: 0;

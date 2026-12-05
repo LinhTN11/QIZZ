@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import confetti from 'canvas-confetti';
+import { Handshake, Sword, Trophy } from '@phosphor-icons/react';
 import { rankPKPlayers } from '@/engines/pkEngine';
 import { PKPlayer, PKQuestion, PKRoom } from '@/types/pk';
 import styles from './PKResultView.module.css';
@@ -43,10 +44,18 @@ export function PKResultView({
   return (
     <div className={styles.container}>
       <div className={styles.heroCard}>
-        <div className={styles.trophy}>{isWinner ? '🏆' : isDraw ? '🤝' : '⚔️'}</div>
+        <div className={styles.trophy} aria-hidden="true">
+          {isWinner ? (
+            <Trophy size={36} weight="regular" />
+          ) : isDraw ? (
+            <Handshake size={36} weight="regular" />
+          ) : (
+            <Sword size={36} weight="regular" />
+          )}
+        </div>
         <h1 className={styles.title}>{headline}</h1>
         <p className={styles.subtitle}>
-          {room.quiz_title} • {room.subset_label}
+          {room.quiz_title} · {room.subset_label}
         </p>
 
         <div className={styles.standings}>
@@ -160,7 +169,7 @@ export function PKResultView({
                             <strong
                               className={ans?.is_correct ? styles.textOk : styles.textBad}
                             >
-                              {text} ({ans ? `${(ans.time_ms / 1000).toFixed(1)}s` : '—'})
+                              {text} ({ans ? `${(ans.time_ms / 1000).toFixed(1)}s` : '-'})
                             </strong>
                           </div>
                         );

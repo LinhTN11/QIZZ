@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Check, Fire } from '@phosphor-icons/react';
 import { AnswerOption as AnswerOptionView } from '@/components/quiz/AnswerOption';
 import { FillInBlank } from '@/components/quiz/FillInBlank';
 import { QuestionDisplay } from '@/components/quiz/QuestionDisplay';
@@ -136,16 +137,34 @@ export function PKBattleView({
               <div className={styles.vsName}>{me.display_name} (Bạn)</div>
               <div className={styles.vsScoreRow}>
                 <strong className={styles.vsScore}>{me.score}</strong>
-                {me.streak >= 2 && <span className={styles.streakTag}>🔥 {me.streak}</span>}
-                {me.answers[String(qIdx)] && <span className={styles.answeredTag}>✓</span>}
+                {me.streak >= 2 && (
+                  <span className={styles.streakTag}>
+                    <Fire size={13} weight="fill" aria-hidden="true" />
+                    <span>{me.streak}</span>
+                  </span>
+                )}
+                {me.answers[String(qIdx)] && (
+                  <span className={styles.answeredTag} aria-label="Đã trả lời">
+                    <Check size={12} weight="bold" aria-hidden="true" />
+                  </span>
+                )}
               </div>
             </div>
             <div className={styles.vsBadge}>VS</div>
             <div className={`${styles.vsSide} ${styles.vsSideRight}`}>
               <div className={styles.vsName}>{opponent.display_name}</div>
               <div className={styles.vsScoreRow}>
-                {opponent.answers[String(qIdx)] && <span className={styles.answeredTag}>✓</span>}
-                {opponent.streak >= 2 && <span className={styles.streakTag}>🔥 {opponent.streak}</span>}
+                {opponent.answers[String(qIdx)] && (
+                  <span className={styles.answeredTag} aria-label="Đã trả lời">
+                    <Check size={12} weight="bold" aria-hidden="true" />
+                  </span>
+                )}
+                {opponent.streak >= 2 && (
+                  <span className={styles.streakTag}>
+                    <Fire size={13} weight="fill" aria-hidden="true" />
+                    <span>{opponent.streak}</span>
+                  </span>
+                )}
                 <strong className={styles.vsScore}>{opponent.score}</strong>
               </div>
             </div>
@@ -159,7 +178,11 @@ export function PKBattleView({
               >
                 <span>#{idx + 1} {p.display_name}</span>
                 <strong>{p.score}</strong>
-                {p.answers[String(qIdx)] && <span className={styles.answeredTag}>✓</span>}
+                {p.answers[String(qIdx)] && (
+                  <span className={styles.answeredTag} aria-label="Đã trả lời">
+                    <Check size={12} weight="bold" aria-hidden="true" />
+                  </span>
+                )}
               </div>
             ))}
           </div>

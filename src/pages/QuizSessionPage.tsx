@@ -880,7 +880,7 @@ export function QuizSessionPage() {
             </AnimatePresence>
 
             <div className={styles.shortcutHint}>
-              <span>Phím tắt: 1–4 chọn đáp án · ←/→ chuyển câu · Enter xác nhận / tiếp · B đánh dấu</span>
+              <span>Phím tắt: 1-4 chọn đáp án · ←/→ chuyển câu · Enter xác nhận / tiếp · B đánh dấu</span>
             </div>
           </div>
 

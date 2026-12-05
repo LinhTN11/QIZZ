@@ -2,18 +2,15 @@
   max-width: 48rem;
   padding: var(--space-8);
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
 }
 
 .eyebrow {
   margin-bottom: var(--space-3);
-  color: var(--color-accent-text);
+  color: var(--color-text-tertiary);
   font-size: var(--font-size-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 500;
 }
 
 .description {

@@ -340,7 +340,7 @@ export function QuizCreatePage() {
           </div>
         </div>
 
-        {/* Right Column — Questions Editor */}
+        {/* Right Column - Questions Editor */}
         <div className={styles.editorCard}>
           <h2 className={styles.editorTitle}>Questions Editor</h2>
           <QuestionEditor questions={editorQuestions} onChange={setEditorQuestions} />

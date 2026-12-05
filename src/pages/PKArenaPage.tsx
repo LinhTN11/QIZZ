@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import {
+  ArrowRight,
+  Handshake,
+  Lightning,
+  Plus,
+  Sword,
+  TrendDown,
+  Trophy,
+} from '@phosphor-icons/react';
 import { ContentLayout } from '@/components/layout/ContentLayout';
 import { PKSetupModal } from '@/components/pk/PKSetupModal';
 import { useAuthStore } from '@/stores/authStore';
@@ -102,68 +111,92 @@ export function PKArenaPage() {
   };
 
   const displayedError = localError || error;
+  const openRoomsCount = publicRooms.filter((r) => r.host_id !== user?.id).length;
 
   return (
     <ContentLayout title="Đấu trường PK">
       <div className={styles.container}>
-        {/* Hero Banner */}
-        <section className={styles.hero}>
-          <div className={styles.heroText}>
-            <span className={styles.heroBadge}>⚔️ THỜI GIAN THỰC</span>
-            <h1 className={styles.heroTitle}>Đấu tay đôi & Đấu nhóm PK</h1>
-            <p className={styles.heroSub}>
-              Chọn bất kỳ bộ đề nào, tách bộ đề con hoặc giới hạn số câu, rồi thách đấu 1v1 hoặc nhiều người.
-            </p>
-            <div className={styles.heroStats}>
-              <span>🏆 Thắng: <strong>{user?.pk_wins ?? 0}</strong></span>
-              <span>🤝 Hòa: <strong>{user?.pk_draws ?? 0}</strong></span>
-              <span>📉 Thua: <strong>{user?.pk_losses ?? 0}</strong></span>
+        {/* Asymmetric Hero Bento: Luminous Chartreuse + Porcelain Code Entry */}
+        <div className={styles.topRow}>
+          <section className={styles.hero}>
+            <div className={styles.heroText}>
+              <span className={styles.heroBadge}>
+                <Sword size={14} weight="regular" aria-hidden="true" />
+                <span>Thời gian thực</span>
+              </span>
+              <h2 className={styles.heroTitle}>Đấu tay đôi &amp; Đấu nhóm</h2>
+              <p className={styles.heroSub}>
+                Chọn bất kỳ bộ đề nào, chia phần hoặc chọn khoảng câu rồi thách đấu trực tiếp.
+              </p>
+
+              <div className={styles.heroStats}>
+                <span className={styles.statPill}>
+                  <Trophy size={14} weight="regular" aria-hidden="true" />
+                  <span>Thắng</span>
+                  <strong>{user?.pk_wins ?? 0}</strong>
+                </span>
+                <span className={styles.statPill}>
+                  <Handshake size={14} weight="regular" aria-hidden="true" />
+                  <span>Hòa</span>
+                  <strong>{user?.pk_draws ?? 0}</strong>
+                </span>
+                <span className={styles.statPill}>
+                  <TrendDown size={14} weight="regular" aria-hidden="true" />
+                  <span>Thua</span>
+                  <strong>{user?.pk_losses ?? 0}</strong>
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className={styles.heroActions}>
-            <button
-              type="button"
-              className={styles.primaryBtn}
-              onClick={() => handleOpenCreateModal(null, 'local')}
-            >
-              + Tạo phòng PK
-            </button>
-            <button
-              type="button"
-              className={styles.quickBtn}
-              onClick={handleQuickMatch}
-              disabled={joiningId !== null}
-            >
-              ⚡ Ghép trận nhanh ({publicRooms.filter((r) => r.host_id !== user?.id).length})
-            </button>
-          </div>
-        </section>
+            <div className={styles.heroActions}>
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                onClick={() => handleOpenCreateModal(null, 'local')}
+              >
+                <Plus size={15} weight="bold" aria-hidden="true" />
+                <span>Tạo phòng PK</span>
+              </button>
+              <button
+                type="button"
+                className={styles.quickBtn}
+                onClick={handleQuickMatch}
+                disabled={joiningId !== null}
+              >
+                <Lightning size={15} weight="regular" aria-hidden="true" />
+                <span>Ghép trận nhanh ({openRoomsCount})</span>
+              </button>
+            </div>
+          </section>
 
-        {/* Join by room code */}
-        <section className={styles.codeSection}>
-          <form onSubmit={handleJoinByCode} className={styles.codeForm}>
-            <label htmlFor="pk-room-code" className={styles.codeLabel}>
-              Vào phòng bằng mã 6 ký tự:
-            </label>
-            <input
-              id="pk-room-code"
-              type="text"
-              className={styles.codeInput}
-              placeholder="VD: A7K9Q2"
-              maxLength={6}
-              value={roomCodeInput}
-              onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-            />
-            <button
-              type="submit"
-              className={styles.joinCodeBtn}
-              disabled={!roomCodeInput.trim() || joiningId !== null}
-            >
-              {joiningId === 'code' ? 'Đang vào...' : 'Vào phòng'}
-            </button>
-          </form>
-        </section>
+          <section className={styles.codeSection} aria-label="Vào phòng bằng mã">
+            <h2 className={styles.codeHeading}>Tham gia bằng mã phòng</h2>
+            <p className={styles.codeSub}>Nhập mã 6 ký tự từ bạn bè để vào sảnh chờ.</p>
+            <form onSubmit={handleJoinByCode} className={styles.codeForm}>
+              <input
+                id="pk-room-code"
+                type="text"
+                className={styles.codeInput}
+                placeholder="VD: A7K9Q2"
+                aria-label="Mã phòng 6 ký tự"
+                maxLength={6}
+                value={roomCodeInput}
+                onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
+              />
+              <button
+                type="submit"
+                className={styles.joinCodeBtn}
+                disabled={!roomCodeInput.trim() || joiningId !== null}
+                aria-label="Vào phòng"
+              >
+                <span>{joiningId === 'code' ? 'Đang vào...' : 'Vào phòng'}</span>
+                <span className={styles.joinCircle} aria-hidden="true">
+                  <ArrowRight size={14} weight="bold" />
+                </span>
+              </button>
+            </form>
+          </section>
+        </div>
 
         {displayedError && <div className={styles.errorBox}>{displayedError}</div>}
 
@@ -175,7 +208,7 @@ export function PKArenaPage() {
 
           {publicRooms.length === 0 ? (
             <div className={styles.emptyCard}>
-              Hiện chưa có phòng công khai nào đang chờ. Hãy tạo phòng mới hoặc chọn một bộ đề bên dưới để tìm đối thủ!
+              Hiện chưa có phòng công khai nào đang chờ. Tạo phòng mới hoặc chọn một bộ đề bên dưới để mời đối thủ.
             </div>
           ) : (
             <div className={styles.roomsGrid}>
@@ -192,8 +225,7 @@ export function PKArenaPage() {
                   <h3 className={styles.roomTitle}>{room.quiz_title}</h3>
                   <div className={styles.roomMeta}>
                     <span>{room.subset_label}</span>
-                    <span>•</span>
-                    <span>{room.total_questions} câu • {room.time_per_question}s</span>
+                    <span>{room.total_questions} câu · {room.time_per_question}s</span>
                   </div>
                   <div className={styles.roomFooter}>
                     <span className={styles.hostName}>Chủ phòng: {room.host_name}</span>

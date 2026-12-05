@@ -1,11 +1,11 @@
 {
-    "version":  "0.1.5",
-    "notes":  "QIZZ 0.1.5",
-    "pub_date":  "2026-12-05T18:55:38Z",
+    "version":  "0.1.6",
+    "notes":  "QIZZ 0.1.6",
+    "pub_date":  "2026-12-05T19:42:19Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ05YbzB2cWJheGRWdzNQN0s5U0habVdiRWRjMGtXY3FqK2hJZVhqLzl6WHVaYkhnK2lWZXN0bjJGS05CODMrbW1vRlcvMSthM1F5NU5mSTF6QW1KODFNK3hrRVprY1FZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDk2OTM4CWZpbGU6UUlaWl8wLjEuNV94NjQtc2V0dXAuZXhlCnVOSU1SdEV5RzJZV1pFWTVtU3YvSGF0NnZvcjJ4bG9hOHZMR3pQKy9VWDRmckNycDVnd3FTRXNkOUFFV0Q2WldBOTdPem5BYW44MEhHMnhaU05pVURnPT0K",
-                                             "url":  "https://raw.githubusercontent.com/LinhTN11/QIZZ/main/releases/QIZZ_0.1.5_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ05YbzB2cWJheFhhaWtLRSsvcUlKN0V1bXMzNm9wc0dIVHBJcXpDOS9lRWFoQUpDMTA0NDFjWndMNzIrQUtvMHJOVk40Y3dkeXlpUmgzNkw4MFVoYktsTDhMTlljcWdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDk5NzM5CWZpbGU6UUlaWl8wLjEuNl94NjQtc2V0dXAuZXhlCnFXaEtCK1p5UHFLTTc1MkF1MUtBSmlzMHc2L0c0ZDE4NEU5K0ZQVkxYS3ZCNzZYbmtXMmVLOVNKVXo1eGlrcFFDakp1WjdXU2dRZE50c2ZtSnlxREN3PT0K",
+                                             "url":  "https://raw.githubusercontent.com/LinhTN11/QIZZ/main/releases/QIZZ_0.1.6_x64-setup.exe"
                                          }
                   }
 }

@@ -1,4 +1,13 @@
 import { useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  Crown,
+  Globe,
+  LockSimple,
+  Sword,
+  Trophy,
+} from '@phosphor-icons/react';
 import { PKPlayer, PKRoom } from '@/types/pk';
 import styles from './PKLobbyView.module.css';
 
@@ -41,10 +50,21 @@ export function PKLobbyView({
     <div className={styles.container}>
       <div className={styles.headerBar}>
         <button type="button" className={styles.leaveBtn} onClick={onLeaveRoom}>
-          ← Rời phòng
+          <ArrowLeft size={14} weight="regular" aria-hidden="true" />
+          <span>Rời phòng</span>
         </button>
         <div className={styles.visibilityBadge}>
-          {room.is_public ? '🌐 Phòng công khai' : '🔒 Phòng riêng'}
+          {room.is_public ? (
+            <>
+              <Globe size={14} weight="regular" aria-hidden="true" />
+              <span>Phòng công khai</span>
+            </>
+          ) : (
+            <>
+              <LockSimple size={14} weight="regular" aria-hidden="true" />
+              <span>Phòng riêng</span>
+            </>
+          )}
         </div>
       </div>
 
@@ -52,14 +72,22 @@ export function PKLobbyView({
         <div className={styles.topInfo}>
           <div>
             <span className={styles.modeTag}>
-              {room.mode === '1v1' ? '⚔️ ĐẤU TAY ĐÔI 1v1' : `🏆 ĐẤU NHÓM (${room.max_players} NGƯỜI)`}
+              {room.mode === '1v1' ? (
+                <>
+                  <Sword size={13} weight="regular" aria-hidden="true" />
+                  <span>Đấu tay đôi 1v1</span>
+                </>
+              ) : (
+                <>
+                  <Trophy size={13} weight="regular" aria-hidden="true" />
+                  <span>Đấu nhóm ({room.max_players} người)</span>
+                </>
+              )}
             </span>
             <h1 className={styles.quizTitle}>{room.quiz_title}</h1>
             <div className={styles.metaRow}>
               <span>{room.subset_label}</span>
-              <span>•</span>
               <span>{room.total_questions} câu hỏi</span>
-              <span>•</span>
               <span>{room.time_per_question}s / câu</span>
             </div>
           </div>
@@ -106,7 +134,14 @@ export function PKLobbyView({
                       {p.display_name} {isMe ? '(Bạn)' : ''}
                     </div>
                     <div className={styles.playerRole}>
-                      {p.is_host ? '👑 Chủ phòng' : 'Thách đấu'}
+                      {p.is_host ? (
+                        <>
+                          <Crown size={13} weight="regular" aria-hidden="true" />
+                          <span>Chủ phòng</span>
+                        </>
+                      ) : (
+                        'Thách đấu'
+                      )}
                     </div>
                   </div>
                   <span
@@ -114,7 +149,16 @@ export function PKLobbyView({
                       p.is_host || p.is_ready ? styles.readyActive : styles.readyWaiting
                     }`}
                   >
-                    {p.is_host ? 'Chủ phòng' : p.is_ready ? 'Sẵn sàng ✓' : 'Đang chờ'}
+                    {p.is_host ? (
+                      'Chủ phòng'
+                    ) : p.is_ready ? (
+                      <>
+                        <span>Sẵn sàng</span>
+                        <Check size={12} weight="bold" aria-hidden="true" />
+                      </>
+                    ) : (
+                      'Đang chờ'
+                    )}
                   </span>
                 </div>
               );

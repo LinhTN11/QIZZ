@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   ArrowLeft,
+  ArrowRight,
   Copy,
   Lightning,
   PencilSimple,
@@ -33,6 +34,26 @@ interface ParticipantAttempt extends QuizAttempt {
 }
 
 const EMPTY_QUIZ_SETS: QuizSet[] = [];
+
+const VISIBILITY_LABELS: Record<string, string> = {
+  private: 'Riêng tư',
+  public: 'Công khai',
+  restricted: 'Giới hạn',
+};
+
+const REQUEUE_LABELS: Record<string, string> = {
+  aggressive: 'Tăng cường',
+  interleaved: 'Xen kẽ',
+  end_of_session: 'Cuối phiên',
+  none: 'Không lặp',
+};
+
+const QUESTION_TYPE_LABELS: Record<string, string> = {
+  single_choice: 'Một đáp án',
+  multiple_choice: 'Nhiều đáp án',
+  fill_in_blank: 'Điền chỗ trống',
+  open_ended: 'Tự luận',
+};
 
 export function QuizDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -384,19 +405,15 @@ export function QuizDetailPage() {
       <div className={styles.container}>
         {/* Left Column: Quiz Details */}
         <div className={styles.detailsCard}>
-          <div className={styles.cover}>
-            {selectedQuizSet.cover_image_url ? (
+          {selectedQuizSet.cover_image_url && (
+            <div className={styles.cover}>
               <img
                 src={selectedQuizSet.cover_image_url}
                 alt={selectedQuizSet.title}
                 className={styles.coverImage}
               />
-            ) : (
-              <span className={styles.coverMonogram}>
-                {selectedQuizSet.title.charAt(0).toUpperCase()}
-              </span>
-            )}
-          </div>
+            </div>
+          )}
           <div className={styles.body}>
             {parentQuizSet && (
               <button
@@ -443,14 +460,14 @@ export function QuizDetailPage() {
                 <div className={styles.settingItem}>
                   <span>Hiển thị</span>
                   <span className={styles.settingValue}>
-                    {selectedQuizSet.visibility.toUpperCase()}
+                    {VISIBILITY_LABELS[selectedQuizSet.visibility] || selectedQuizSet.visibility}
                   </span>
                 </div>
                 <div className={styles.settingItem}>
                   <span>Bộ đếm giờ</span>
                   <span className={styles.settingValue}>
                     {selectedQuizSet.timer_mode === 'none'
-                      ? 'TẮT'
+                      ? 'Tắt'
                       : selectedQuizSet.timer_mode === 'per_quiz'
                       ? 'Theo cả đề'
                       : 'Theo từng câu'}
@@ -477,7 +494,7 @@ export function QuizDetailPage() {
                 <div className={styles.settingItem}>
                   <span>Lặp lại câu sai</span>
                   <span className={styles.settingValue}>
-                    {selectedQuizSet.requeue_strategy.toUpperCase()}
+                    {REQUEUE_LABELS[selectedQuizSet.requeue_strategy] || selectedQuizSet.requeue_strategy}
                   </span>
                 </div>
               </div>
@@ -525,7 +542,7 @@ export function QuizDetailPage() {
                 <div className={styles.tags}>
                   {selectedQuizSet.tags.map((tag) => (
                     <span key={tag} className={styles.tag}>
-                      #{tag}
+                      {tag}
                     </span>
                   ))}
                 </div>
@@ -534,8 +551,13 @@ export function QuizDetailPage() {
 
             <div className={styles.actions}>
               <button type="button" className={styles.startBtn} onClick={handleStartQuiz}>
-                <Play size={16} weight="fill" aria-hidden="true" />
-                <span>Làm bài / Chia đề</span>
+                <span className={styles.startBtnLeft}>
+                  <Play size={15} weight="fill" aria-hidden="true" />
+                  <span>Làm bài / Chia đề</span>
+                </span>
+                <span className={styles.startBtnCircle} aria-hidden="true">
+                  <ArrowRight size={15} weight="bold" />
+                </span>
               </button>
               <button
                 type="button"
@@ -545,7 +567,7 @@ export function QuizDetailPage() {
                   setIsPKModalOpen(true);
                 }}
               >
-                <Lightning size={15} weight="fill" aria-hidden="true" />
+                <Lightning size={15} weight="regular" aria-hidden="true" />
                 <span>Đấu PK (Tìm đối thủ)</span>
               </button>
               {isOwner && childQuizSets.length > 0 && (
@@ -559,24 +581,25 @@ export function QuizDetailPage() {
                 </button>
               )}
               {isOwner && (
-                <>
-                  <button type="button" className={styles.editBtn} onClick={handleEditQuiz}>
-                    <PencilSimple size={14} weight="bold" aria-hidden="true" />
-                    <span>Chỉnh sửa bộ đề</span>
+                <div className={styles.utilityActionsRow}>
+                  <button type="button" className={styles.utilityPillBtn} onClick={handleEditQuiz} title="Chỉnh sửa bộ đề">
+                    <PencilSimple size={14} weight="regular" aria-hidden="true" />
+                    <span>Sửa</span>
                   </button>
                   <button
                     type="button"
-                    className={styles.participantsBtn}
+                    className={styles.utilityPillBtn}
                     onClick={handleOpenParticipants}
+                    title="Người tham gia"
                   >
-                    <Users size={14} weight="bold" aria-hidden="true" />
-                    <span>Người tham gia</span>
+                    <Users size={14} weight="regular" aria-hidden="true" />
+                    <span>Lượt thi</span>
                   </button>
-                  <button type="button" className={styles.deleteBtn} onClick={handleDeleteQuiz}>
-                    <Trash size={14} weight="bold" aria-hidden="true" />
-                    <span>Xóa bộ đề</span>
+                  <button type="button" className={styles.utilityDeleteBtn} onClick={handleDeleteQuiz} title="Xóa bộ đề">
+                    <Trash size={14} weight="regular" aria-hidden="true" />
+                    <span>Xóa</span>
                   </button>
-                </>
+                </div>
               )}
             </div>
           </div>
@@ -663,7 +686,7 @@ export function QuizDetailPage() {
                               )}
                             </div>
                             <div className={styles.qMeta}>
-                              <span>Loại: {q.type.replace('_', ' ')}</span>
+                              <span>{QUESTION_TYPE_LABELS[q.type] || q.type.replace('_', ' ')}</span>
                               {(q.type === 'single_choice' || q.type === 'multiple_choice') && (
                                 <span>{qOptions.length} lựa chọn</span>
                               )}

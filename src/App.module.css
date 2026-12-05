@@ -2,6 +2,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   min-height: 100dvh;
+  background: var(--color-bg-primary);
 }
 
 .loading {
@@ -10,7 +11,8 @@
   place-items: center;
   color: var(--color-text-secondary);
   background: var(--color-bg-primary);
+  font-family: var(--font-family-display);
   font-size: var(--font-size-sm);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }

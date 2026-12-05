@@ -10,30 +10,29 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   padding: var(--space-8);
   text-align: center;
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-bg-secondary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
 }
 
 .loadingText {
   font-size: var(--font-size-base);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-secondary);
 }
 
 .errorText {
   color: var(--color-accent-error);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .backBtn {
-  padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-md);
+  padding: 0.625rem var(--space-5);
+  border-radius: var(--radius-full);
   background: var(--color-accent-primary);
-  color: #ffffff;
-  font-weight: 700;
+  color: var(--color-text-on-accent);
+  font-weight: 500;
 }

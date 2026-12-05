@@ -8,27 +8,30 @@ import {
   ChartBar,
   Compass,
   Lightning,
+  Moon,
   SignOut,
   SlidersHorizontal,
   SquaresFour,
+  Sun,
   UserCircle,
 } from '@phosphor-icons/react';
 import { SidebarItem } from '@/components/layout/SidebarItem';
 import { SyncStatus } from '@/components/layout/SyncStatus';
 import { AnimatedModal } from '@/components/ui/AnimatedModal';
+import { useTheme } from '@/hooks/useTheme';
 import { useSRSStore } from '@/stores/srsStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useAuthStore } from '@/stores/authStore';
 import styles from './Sidebar.module.css';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Tổng quan', icon: <SquaresFour size={18} weight="regular" /> },
-  { to: '/quizzes', label: 'Bộ đề', icon: <Books size={18} weight="regular" /> },
-  { to: '/review', label: 'Ôn tập SRS', icon: <Brain size={18} weight="regular" /> },
-  { to: '/explore', label: 'Khám phá', icon: <Compass size={18} weight="regular" /> },
-  { to: '/pk', label: 'Đấu PK', icon: <Lightning size={18} weight="regular" /> },
-  { to: '/statistics', label: 'Thống kê', icon: <ChartBar size={18} weight="regular" /> },
-  { to: '/settings', label: 'Cài đặt', icon: <SlidersHorizontal size={18} weight="regular" /> },
+  { to: '/dashboard', label: 'Tổng quan', icon: <SquaresFour size={19} weight="regular" /> },
+  { to: '/quizzes', label: 'Bộ đề', icon: <Books size={19} weight="regular" /> },
+  { to: '/review', label: 'Ôn tập SRS', icon: <Brain size={19} weight="regular" /> },
+  { to: '/explore', label: 'Khám phá', icon: <Compass size={19} weight="regular" /> },
+  { to: '/pk', label: 'Đấu PK', icon: <Lightning size={19} weight="regular" /> },
+  { to: '/statistics', label: 'Thống kê', icon: <ChartBar size={19} weight="regular" /> },
+  { to: '/settings', label: 'Cài đặt', icon: <SlidersHorizontal size={19} weight="regular" /> },
 ];
 
 export function Sidebar() {
@@ -36,12 +39,18 @@ export function Sidebar() {
   const setSidebarExpanded = useUIStore((state) => state.setSidebarExpanded);
   const dueCount = useSRSStore((state) => state.dueCount);
   const signOut = useAuthStore((state) => state.signOut);
+  const { resolvedTheme, setTheme } = useTheme();
   const navigate = useNavigate();
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const sidebarClassName = `${styles.sidebar} ${isExpanded ? styles.expanded : ''}`;
-  const logoutBtnClassName = `${styles.logoutBtn} ${!isExpanded ? styles.collapsedLogoutBtn : ''}`;
+  const utilityBtnClassName = `${styles.utilityBtn} ${!isExpanded ? styles.collapsedUtilityBtn : ''}`;
+  const logoutBtnClassName = `${styles.logoutBtn} ${!isExpanded ? styles.collapsedUtilityBtn : ''}`;
+
+  const handleToggleTheme = () => {
+    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+  };
 
   const handleLogout = async () => {
     try {
@@ -92,12 +101,30 @@ export function Sidebar() {
 
         <div className={styles.profile}>
           {isExpanded ? <SyncStatus /> : null}
+          <button
+            type="button"
+            className={utilityBtnClassName}
+            onClick={handleToggleTheme}
+            aria-label={resolvedTheme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+            title={!isExpanded ? (resolvedTheme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối') : undefined}
+          >
+            <span className={styles.icon} aria-hidden="true">
+              {resolvedTheme === 'dark' ? <Sun size={19} weight="regular" /> : <Moon size={19} weight="regular" />}
+            </span>
+            {isExpanded ? (
+              <span className={styles.label}>
+                {resolvedTheme === 'dark' ? 'Chế độ sáng' : 'Chế độ tối'}
+              </span>
+            ) : null}
+          </button>
+
           <SidebarItem
             to="/profile"
-            icon={<UserCircle size={18} weight="regular" />}
+            icon={<UserCircle size={19} weight="regular" />}
             label="Hồ sơ"
             isExpanded={isExpanded}
           />
+
           <button
             type="button"
             className={logoutBtnClassName}
@@ -106,7 +133,7 @@ export function Sidebar() {
             title={!isExpanded ? 'Đăng xuất' : undefined}
           >
             <span className={styles.icon} aria-hidden="true">
-              <SignOut size={18} weight="regular" />
+              <SignOut size={19} weight="regular" />
             </span>
             {isExpanded ? <span className={styles.label}>Đăng xuất</span> : null}
           </button>

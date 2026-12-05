@@ -214,7 +214,7 @@ export function SettingsPage() {
           <div>
             <p className={styles.label}>Giao diện hiển thị</p>
             <p className={styles.help}>
-              Chế độ đang áp dụng: {resolvedTheme === 'dark' ? 'Tối (Obsidian)' : 'Sáng (Archival)'}
+              Chế độ đang áp dụng: {resolvedTheme === 'dark' ? 'Tối (Obsidian Atelier)' : 'Sáng (Mineral Gallery)'}
             </p>
           </div>
           <div className={styles.segmented} role="radiogroup" aria-label="Tùy chọn giao diện">

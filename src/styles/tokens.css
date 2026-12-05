@@ -1,54 +1,66 @@
 :root {
-  /* Swiss Archival Light Surfaces */
-  --color-bg-primary: #F8F9FA;
-  --color-bg-secondary: #EFEFF2;
+  /* Atelier Tonal - Mineral Gallery Light Surfaces (Josef Albers / Kenya Hara) */
+  --color-bg-primary: #DCE1DA;
+  --color-bg-secondary: #CED5CC;
   --color-bg-elevated: #FFFFFF;
-  --color-surface-card: #FFFFFF;
-  --color-surface-inset: #F3F4F6;
-  --color-surface-hover: #F1F2F5;
-  --color-surface-active: #E6E8ED;
+  --color-surface-card: #FAFBF9;
+  --color-surface-inset: #EEF1EC;
+  --color-surface-hover: #E5EAE3;
+  --color-surface-active: #D9E0D7;
 
-  /* Structural Hairline Borders */
-  --color-border-subtle: rgb(17 19 23 / 0.08);
-  --color-border-default: rgb(17 19 23 / 0.14);
-  --color-border-strong: rgb(17 19 23 / 0.24);
+  /* Sculptural Accent Planes */
+  --color-surface-obsidian: #141514;
+  --color-surface-obsidian-hover: #252825;
+  --color-surface-mineral: #879086;
+  --color-surface-luminous: #DFF866;
+  --color-surface-luminous-hover: #D3F04D;
+  --color-turrell-orb: #FF681F;
 
-  /* Ink & Contrast Scale (WCAG AA/AAA) */
-  --color-text-primary: #111317;
-  --color-text-secondary: #4E5562;
-  --color-text-tertiary: #6C7484;
-  --color-text-on-accent: #FFFFFF;
+  /* Quiet Structural Hairlines (Dividers, Focus & Secondary Pills Only - Never Card Cages) */
+  --color-border-subtle: rgb(20 21 20 / 0.06);
+  --color-border-default: rgb(20 21 20 / 0.11);
+  --color-border-strong: rgb(20 21 20 / 0.20);
 
-  /* Single Brand Accent: International Swiss Cobalt */
-  --color-accent-primary: #1D54D8;
-  --color-accent-primary-hover: #1644B4;
-  --color-accent-text: #1D54D8;
-  --color-accent-subtle: rgb(29 84 216 / 0.08);
-  --color-accent-border: rgb(29 84 216 / 0.28);
+  /* Carbon & Mineral Ink Scale (WCAG AA/AAA) */
+  --color-text-primary: #141514;
+  --color-text-secondary: #565E56;
+  --color-text-tertiary: #7E877E;
+  --color-text-on-accent: #FAFBF9;
+  --color-text-on-obsidian: #FAFBF9;
+  --color-text-on-luminous: #141514;
+  --color-text-on-mineral: #FAFBF9;
 
-  /* Semantic Feedback Palette */
-  --color-accent-success: #157A54;
-  --color-success-solid: #157A54;
-  --color-success-subtle: rgb(21 122 84 / 0.09);
-  --color-success-border: rgb(21 122 84 / 0.30);
+  /* Primary Interactive Accent: Matte Obsidian (Zero AI Blue/Purple) */
+  --color-accent-primary: #141514;
+  --color-accent-primary-hover: #272B27;
+  --color-accent-text: #141514;
+  --color-accent-subtle: rgb(20 21 20 / 0.06);
+  --color-accent-border: rgb(20 21 20 / 0.14);
 
-  --color-accent-error: #C93532;
-  --color-error-solid: #C93532;
-  --color-error-subtle: rgb(201 53 50 / 0.08);
-  --color-error-border: rgb(201 53 50 / 0.28);
+  /* Calibrated Semantic Feedback Palette */
+  --color-accent-success: #1D7A4F;
+  --color-success-solid: #1D7A4F;
+  --color-success-subtle: rgb(29 122 79 / 0.10);
+  --color-success-border: rgb(29 122 79 / 0.24);
 
-  --color-accent-warning: #B4690E;
-  --color-warning-solid: #B4690E;
-  --color-warning-subtle: rgb(180 105 14 / 0.10);
-  --color-warning-border: rgb(180 105 14 / 0.32);
+  --color-accent-error: #C43C35;
+  --color-error-solid: #C43C35;
+  --color-error-subtle: rgb(196 60 53 / 0.09);
+  --color-error-border: rgb(196 60 53 / 0.24);
 
-  /* Modal & Drawer Backdrop */
-  --color-overlay-backdrop: rgb(13 14 16 / 0.56);
+  --color-accent-warning: #AD6B14;
+  --color-warning-solid: #AD6B14;
+  --color-warning-subtle: rgb(173 107 20 / 0.11);
+  --color-warning-border: rgb(173 107 20 / 0.24);
 
-  /* Typography */
+  /* Architectural Backdrop */
+  --color-overlay-backdrop: rgb(18 20 18 / 0.42);
+
+  /* Typography - Neo-Grotesque Discipline (Zero Monospace UI Numbers) */
   --font-family-display: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, sans-serif;
-  --font-family-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-family-sans: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-family-numeric: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, monospace;
 
   --font-size-2xs: 0.6875rem;
   --font-size-xs: 0.75rem;
@@ -58,7 +70,7 @@
   --font-size-xl: 1.25rem;
   --font-size-2xl: 1.5rem;
   --font-size-3xl: 2rem;
-  --font-size-4xl: 2.5rem;
+  --font-size-4xl: 2.75rem;
 
   /* Spacing Scale */
   --space-1: 0.25rem;
@@ -73,22 +85,23 @@
   --space-16: 4rem;
   --space-20: 5rem;
 
-  /* Unified Shape Scale */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 0.875rem;
-  --radius-xl: 1.125rem;
+  /* Unified Concentric Shape Lock */
+  --radius-xs: 0.5rem;
+  --radius-sm: 0.75rem;
+  --radius-md: 1.125rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 1.75rem;
+  --radius-2xl: 2rem;
   --radius-full: 9999px;
 
-  /* Background-Tinted Elevation */
-  --shadow-xs: 0 0.0625rem 0.125rem rgb(17 19 23 / 0.04);
-  --shadow-sm: 0 0.0625rem 0.1875rem rgb(17 19 23 / 0.05), 0 0.0625rem 0.125rem rgb(17 19 23 / 0.03);
-  --shadow-md: 0 0.375rem 1rem -0.125rem rgb(17 19 23 / 0.07), 0 0.125rem 0.375rem rgb(17 19 23 / 0.04);
-  --shadow-lg: 0 0.875rem 2rem -0.25rem rgb(17 19 23 / 0.10), 0 0.25rem 0.75rem rgb(17 19 23 / 0.05);
-  --shadow-xl: 0 1.5rem 3.5rem -0.5rem rgb(17 19 23 / 0.14), 0 0.5rem 1.25rem rgb(17 19 23 / 0.06);
-  --shadow-inset-top: inset 0 0.0625rem 0 rgb(255 255 255 / 0.85);
-  --focus-ring: 0 0 0 0.125rem var(--color-bg-elevated), 0 0 0 0.25rem var(--color-accent-primary);
+  /* Diffused Ambient Shadows Tinted to Mineral Ground */
+  --shadow-xs: 0 0.125rem 0.5rem -0.125rem rgb(20 28 20 / 0.04);
+  --shadow-sm: 0 0.375rem 1.25rem -0.375rem rgb(20 28 20 / 0.055);
+  --shadow-md: 0 0.875rem 2.25rem -0.75rem rgb(20 28 20 / 0.085);
+  --shadow-lg: 0 1.5rem 3.375rem -1rem rgb(20 28 20 / 0.11);
+  --shadow-xl: 0 2rem 4.5rem -1.125rem rgb(20 28 20 / 0.15);
+  --shadow-inset-top: inset 0 0.0625rem 0 rgb(255 255 255 / 0.75);
+  --focus-ring: 0 0 0 0.125rem var(--color-surface-card), 0 0 0 0.25rem var(--color-text-primary);
 
   /* Physics-Calibrated Motion Tokens */
   --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
@@ -112,74 +125,81 @@
 }
 
 [data-theme="dark"] {
-  /* Braun Matte Obsidian Dark Surfaces */
-  --color-bg-primary: #0D0E10;
-  --color-bg-secondary: #15171A;
-  --color-bg-elevated: #1B1D22;
-  --color-surface-card: #16181C;
-  --color-surface-inset: #121417;
-  --color-surface-hover: #20232A;
-  --color-surface-active: #282C35;
+  /* Obsidian Atelier Studio Dark Surfaces */
+  --color-bg-primary: #0F1110;
+  --color-bg-secondary: #151816;
+  --color-bg-elevated: #212522;
+  --color-surface-card: #181B19;
+  --color-surface-inset: #222724;
+  --color-surface-hover: #2A302C;
+  --color-surface-active: #323934;
 
-  /* Structural Hairline Borders */
-  --color-border-subtle: rgb(255 255 255 / 0.075);
-  --color-border-default: rgb(255 255 255 / 0.13);
-  --color-border-strong: rgb(255 255 255 / 0.22);
+  /* Sculptural Accent Planes (Dark) */
+  --color-surface-obsidian: #090B0A;
+  --color-surface-obsidian-hover: #131614;
+  --color-surface-mineral: #2A312C;
+  --color-surface-luminous: #D8F35B;
+  --color-surface-luminous-hover: #CBEA45;
+  --color-turrell-orb: #FF732E;
 
-  /* Ink & Contrast Scale */
-  --color-text-primary: #F2F3F5;
-  --color-text-secondary: #A1A7B3;
-  --color-text-tertiary: #787F8E;
-  --color-text-on-accent: #FFFFFF;
+  /* Quiet Hairlines */
+  --color-border-subtle: rgb(255 255 255 / 0.06);
+  --color-border-default: rgb(255 255 255 / 0.11);
+  --color-border-strong: rgb(255 255 255 / 0.20);
 
-  /* Single Brand Accent: Accessible Cobalt */
-  --color-accent-primary: #2D68E6;
-  --color-accent-primary-hover: #3B76F2;
-  --color-accent-text: #6BA1FF;
-  --color-accent-subtle: rgb(107 161 255 / 0.13);
-  --color-accent-border: rgb(107 161 255 / 0.34);
+  /* Off-White Chalk & Mineral Ink Scale */
+  --color-text-primary: #F2F4F1;
+  --color-text-secondary: #9CA49C;
+  --color-text-tertiary: #6E776E;
+  --color-text-on-accent: #111311;
+  --color-text-on-obsidian: #F2F4F1;
+  --color-text-on-luminous: #111311;
+  --color-text-on-mineral: #F2F4F1;
 
-  /* Semantic Feedback Palette */
-  --color-accent-success: #34C38F;
-  --color-success-solid: #168058;
-  --color-success-subtle: rgb(52 195 143 / 0.13);
-  --color-success-border: rgb(52 195 143 / 0.34);
+  /* Primary Interactive Accent (High-Contrast Porcelain CTA on Dark) */
+  --color-accent-primary: #F2F4F1;
+  --color-accent-primary-hover: #FFFFFF;
+  --color-accent-text: #D8F35B;
+  --color-accent-subtle: rgb(242 244 241 / 0.09);
+  --color-accent-border: rgb(242 244 241 / 0.18);
 
-  --color-accent-error: #F0645E;
-  --color-error-solid: #C93532;
-  --color-error-subtle: rgb(240 100 94 / 0.13);
-  --color-error-border: rgb(240 100 94 / 0.34);
+  /* Calibrated Semantic Feedback (Dark) */
+  --color-accent-success: #45C98B;
+  --color-success-solid: #1D7A4F;
+  --color-success-subtle: rgb(69 201 139 / 0.14);
+  --color-success-border: rgb(69 201 139 / 0.28);
 
-  --color-accent-warning: #E5A23C;
-  --color-warning-solid: #B4690E;
-  --color-warning-subtle: rgb(229 162 60 / 0.14);
-  --color-warning-border: rgb(229 162 60 / 0.34);
+  --color-accent-error: #F2746B;
+  --color-error-solid: #C43C35;
+  --color-error-subtle: rgb(242 116 107 / 0.14);
+  --color-error-border: rgb(242 116 107 / 0.28);
 
-  /* Modal & Drawer Backdrop */
-  --color-overlay-backdrop: rgb(5 6 8 / 0.72);
+  --color-accent-warning: #EAA844;
+  --color-warning-solid: #AD6B14;
+  --color-warning-subtle: rgb(234 168 68 / 0.14);
+  --color-warning-border: rgb(234 168 68 / 0.28);
 
-  /* Dark Elevation & Machined Top Highlight */
-  --shadow-xs: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.24);
-  --shadow-sm: 0 0.125rem 0.375rem rgb(0 0 0 / 0.30);
-  --shadow-md: 0 0.5rem 1.25rem -0.25rem rgb(0 0 0 / 0.42);
-  --shadow-lg: 0 1rem 2.25rem -0.25rem rgb(0 0 0 / 0.52);
-  --shadow-xl: 0 1.75rem 3.75rem -0.5rem rgb(0 0 0 / 0.64);
-  --shadow-inset-top: inset 0 0.0625rem 0 rgb(255 255 255 / 0.06);
+  --color-overlay-backdrop: rgb(4 5 4 / 0.68);
+
+  --shadow-xs: 0 0.125rem 0.5rem rgb(0 0 0 / 0.24);
+  --shadow-sm: 0 0.375rem 1.25rem rgb(0 0 0 / 0.32);
+  --shadow-md: 0 0.875rem 2.25rem -0.5rem rgb(0 0 0 / 0.44);
+  --shadow-lg: 0 1.5rem 3.375rem -0.5rem rgb(0 0 0 / 0.54);
+  --shadow-xl: 0 2rem 4.5rem -0.5rem rgb(0 0 0 / 0.66);
+  --shadow-inset-top: inset 0 0.0625rem 0 rgb(255 255 255 / 0.05);
 }
 
 @media (prefers-contrast: more) {
   :root {
     --color-text-primary: #000000;
-    --color-text-secondary: #2A2E35;
+    --color-text-secondary: #2B302B;
     --color-border-subtle: rgb(0 0 0 / 0.22);
     --color-border-default: rgb(0 0 0 / 0.36);
-    --color-accent-primary: #143FB0;
-    --color-accent-text: #143FB0;
   }
 
   [data-theme="dark"] {
     --color-text-primary: #FFFFFF;
-    --color-text-secondary: #D4D8E0;
+    --color-text-secondary: #D7DDD7;
     --color-border-subtle: rgb(255 255 255 / 0.22);
     --color-border-default: rgb(255 255 255 / 0.36);
   }
