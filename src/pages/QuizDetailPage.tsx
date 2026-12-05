@@ -388,7 +388,7 @@ export function QuizDetailPage() {
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
-    return `${m}m ${s}s`;
+    return `${m}p ${s}s`;
   };
 
   const formatDate = (dateStr: string) =>

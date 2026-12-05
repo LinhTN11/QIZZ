@@ -1,7 +1,7 @@
 .fallbackWrap {
   display: grid;
   place-items: center;
-  min-height: 100vh;
+  min-height: calc(100dvh - var(--titlebar-height));
   padding: var(--space-6);
   background: var(--color-bg-primary);
 }

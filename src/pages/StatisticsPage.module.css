@@ -260,6 +260,10 @@
   overflow: hidden;
 }
 
+[data-theme="dark"] .track {
+  background: rgb(255 255 255 / 0.08);
+}
+
 .fill {
   height: 100%;
   border-radius: var(--radius-full);
@@ -273,8 +277,16 @@
   background: var(--color-surface-mineral);
 }
 
+[data-theme="dark"] .barMineral {
+  background: #7A8A7D;
+}
+
 .barStone {
   background: var(--color-text-tertiary);
+}
+
+[data-theme="dark"] .barStone {
+  background: #9CA49C;
 }
 
 .srsGrid {
@@ -311,18 +323,20 @@
 }
 
 .coupledBtn {
+  position: relative;
   margin-top: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-3);
   min-height: 3rem;
-  padding: 0.25rem 0.25rem 0.25rem var(--space-5);
+  padding: 0.25rem 3.25rem;
   border-radius: var(--radius-full);
   background: var(--color-accent-primary);
   color: var(--color-text-on-accent);
   font-size: var(--font-size-sm);
   font-weight: 500;
+  line-height: 1;
 }
 
 .coupledBtn:hover {
@@ -330,16 +344,25 @@
 }
 
 .coupledCircle {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-grid;
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.16);
+  transition: transform var(--transition-fast);
 }
 
 [data-theme="dark"] .coupledCircle {
   background: rgb(17 19 17 / 0.14);
+}
+
+.coupledBtn:hover .coupledCircle {
+  transform: translate(0.125rem, -50%);
 }
 
 @media (max-width: 62rem) {

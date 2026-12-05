@@ -152,7 +152,7 @@
     color var(--transition-fast);
 }
 
-.chip:hover {
+.chip:hover:not(.chipActive) {
   background: var(--color-bg-elevated);
   color: var(--color-text-primary);
 }
@@ -255,8 +255,9 @@
     transform var(--transition-fast);
 }
 
-.chunkBtn:hover {
+.chunkBtn:hover:not(.chunkBtnActive) {
   background: var(--color-bg-elevated);
+  box-shadow: inset 0 0 0 0.0625rem var(--color-border-default);
 }
 
 .chunkBtn:active {
@@ -266,6 +267,10 @@
 .chunkBtnActive {
   background: var(--color-surface-luminous);
   color: var(--color-text-on-luminous);
+}
+
+.chunkBtnActive:hover {
+  background: var(--color-surface-luminous-hover);
 }
 
 .chunkTop {

@@ -374,7 +374,7 @@ export const syncEngine = {
         const quizSet: QuizSet = {
           id: quizId,
           user_id: String(data.user_id || uid),
-          title: String(data.title || 'Untitled Quiz'),
+          title: String(data.title || 'Bộ đề chưa đặt tên'),
           description: typeof data.description === 'string' ? data.description : null,
           visibility: data.visibility,
           timer_mode: data.timer_mode,
@@ -506,6 +506,9 @@ export const syncEngine = {
     const attemptsSnap = await getDocs(
       query(collection(firestoreDb, 'qizz_attempts'), where('user_id', '==', uid)),
     );
+    if (!attemptsSnap.empty) {
+      pulledAny = true;
+    }
     for (const aDoc of attemptsSnap.docs) {
       if (pendingRecordIds.has(aDoc.id)) continue;
       const ad = aDoc.data();
@@ -548,6 +551,9 @@ export const syncEngine = {
     const srsSnap = await getDocs(
       query(collection(firestoreDb, 'qizz_srs_cards'), where('user_id', '==', uid)),
     );
+    if (!srsSnap.empty) {
+      pulledAny = true;
+    }
     for (const sDoc of srsSnap.docs) {
       if (pendingRecordIds.has(sDoc.id)) continue;
       const sd = sDoc.data();

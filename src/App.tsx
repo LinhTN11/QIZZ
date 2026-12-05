@@ -2,6 +2,7 @@ import { lazy, ReactNode, Suspense, useEffect } from 'react';
 import { Navigate, Route, HashRouter as Router, Routes } from 'react-router';
 import { MotionConfig } from 'framer-motion';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { TitleBar } from '@/components/layout/TitleBar';
 import { UpdateBanner } from '@/components/common/UpdateBanner';
 import { useTheme } from '@/hooks/useTheme';
 import { useSyncScheduler } from '@/hooks/useSyncScheduler';
@@ -32,7 +33,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   const isLoading = useAuthStore((state) => state.isLoading);
 
   if (isLoading) {
-    return <div className={styles.loading}>Loading QIZZ...</div>;
+    return <div className={styles.loading}>Đang tải QIZZ...</div>;
   }
 
   if (!isAuthenticated) {
@@ -100,52 +101,57 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <Router>
-        <UpdateBanner />
-        <Suspense fallback={<div className={styles.loading}>Đang tải QIZZ...</div>}>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-              <Route
-                path="/quiz/session/:id"
-                element={
-                  <ProtectedRoute>
-                    <QuizSessionPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/quiz/results/:attemptId"
-                element={
-                  <ProtectedRoute>
-                    <ResultsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/review/session"
-                element={
-                  <ProtectedRoute>
-                    <SRSReviewPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/pk/room/:roomId"
-                element={
-                  <ProtectedRoute>
-                    <PKRoomPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/*"
-                element={
-                  <ProtectedRoute>
-                    <AppShell />
-                  </ProtectedRoute>
-                }
-              />
-            </Routes>
-        </Suspense>
+        <div className={styles.appFrame}>
+          <TitleBar />
+          <div className={styles.appViewport}>
+            <UpdateBanner />
+            <Suspense fallback={<div className={styles.loading}>Đang tải QIZZ...</div>}>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route
+                  path="/quiz/session/:id"
+                  element={
+                    <ProtectedRoute>
+                      <QuizSessionPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/quiz/results/:attemptId"
+                  element={
+                    <ProtectedRoute>
+                      <ResultsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/review/session"
+                  element={
+                    <ProtectedRoute>
+                      <SRSReviewPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/pk/room/:roomId"
+                  element={
+                    <ProtectedRoute>
+                      <PKRoomPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/*"
+                  element={
+                    <ProtectedRoute>
+                      <AppShell />
+                    </ProtectedRoute>
+                  }
+                />
+              </Routes>
+            </Suspense>
+          </div>
+        </div>
       </Router>
     </MotionConfig>
   );

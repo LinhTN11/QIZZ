@@ -38,7 +38,7 @@ export function FillInBlank({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Type your answer here..."
+        placeholder="Nhập câu trả lời của bạn..."
         disabled={isDisabled}
         autoFocus
       />
@@ -49,7 +49,7 @@ export function FillInBlank({
           onClick={onSubmit}
           disabled={isDisabled || !value.trim()}
         >
-          Submit
+          Xác nhận
         </button>
       )}
     </div>

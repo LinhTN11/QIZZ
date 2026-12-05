@@ -72,7 +72,7 @@ export function ShareCodeInput({ onRedeem, isLoading = false }: ShareCodeInputPr
     const finalCode = code.join('');
 
     if (finalCode.length < 6) {
-      setError('Please enter all 6 characters of the share code.');
+      setError('Vui lòng nhập đủ 6 ký tự của mã chia sẻ.');
       return;
     }
 
@@ -82,16 +82,16 @@ export function ShareCodeInput({ onRedeem, isLoading = false }: ShareCodeInputPr
       setCode(Array(6).fill(''));
       inputRefs.current[0]?.focus();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to redeem share code');
+      setError(err instanceof Error ? err.message : 'Không thể đổi mã chia sẻ');
     }
   };
 
   const isComplete = code.join('').length === 6;
 
   return (
-    <form className={styles.container} onSubmit={handleSubmit} aria-label="Redeem Share Code">
-      <h3 className={styles.title}>Redeem a Share Code</h3>
-      <p className={styles.subtitle}>Enter a 6-character code to clone a shared quiz set directly into your library</p>
+    <form className={styles.container} onSubmit={handleSubmit} aria-label="Nhập mã chia sẻ">
+      <h3 className={styles.title}>Nhập mã chia sẻ</h3>
+      <p className={styles.subtitle}>Nhập mã gồm 6 ký tự để sao chép bộ đề được chia sẻ vào thư viện của bạn</p>
 
       <div className={styles.otpRow}>
         {code.map((char, index) => (
@@ -108,7 +108,7 @@ export function ShareCodeInput({ onRedeem, isLoading = false }: ShareCodeInputPr
             ref={(el) => {
               inputRefs.current[index] = el;
             }}
-            aria-label={`Character ${index + 1}`}
+            aria-label={`Ký tự thứ ${index + 1}`}
           />
         ))}
       </div>
@@ -120,7 +120,7 @@ export function ShareCodeInput({ onRedeem, isLoading = false }: ShareCodeInputPr
         className={styles.redeemBtn}
         disabled={!isComplete || isLoading}
       >
-        {isLoading ? 'Redeeming...' : 'Import Quiz'}
+        {isLoading ? 'Đang nhập...' : 'Nhập bộ đề'}
       </button>
     </form>
   );

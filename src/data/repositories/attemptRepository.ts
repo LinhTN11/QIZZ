@@ -67,31 +67,39 @@ export const attemptRepository = {
     return rows.map(mapAttempt);
   },
 
-  async listRecentAttemptsWithQuizTitle(userId: string, limit: number): Promise<(QuizAttempt & { quiz_title: string })[]> {
+  async listRecentAttemptsWithQuizTitle(
+    userId: string,
+    limit: number,
+    completedOnly = false,
+  ): Promise<(QuizAttempt & { quiz_title: string })[]> {
     if (!isTauri()) {
       const db = readWebDb();
       return Object.values(db.quiz_attempts)
-        .filter((a) => a.user_id === userId)
+        .filter((a) => a.user_id === userId && (!completedOnly || a.completed_at !== null))
         .sort((a, b) => b.started_at.localeCompare(a.started_at))
         .slice(0, limit)
         .map((attempt) => ({
           ...attempt,
-          quiz_title: db.quiz_sets[attempt.quiz_set_id]?.title || 'Unknown Quiz',
+          quiz_title: db.quiz_sets[attempt.quiz_set_id]?.title || '',
         }));
     }
+
+    const whereClause = completedOnly
+      ? 'WHERE qa.user_id = ? AND qa.completed_at IS NOT NULL'
+      : 'WHERE qa.user_id = ?';
 
     const rows = await queryRows<Record<string, unknown>>(
       `SELECT qa.*, qs.title as quiz_title
        FROM quiz_attempts qa
        LEFT JOIN quiz_sets qs ON qa.quiz_set_id = qs.id
-       WHERE qa.user_id = ?
+       ${whereClause}
        ORDER BY qa.started_at DESC
        LIMIT ?`,
       [userId, limit],
     );
     return rows.map((row) => ({
       ...mapAttempt(row),
-      quiz_title: String(row.quiz_title || 'Unknown Quiz'),
+      quiz_title: typeof row.quiz_title === 'string' ? row.quiz_title : '',
     }));
   },
 

@@ -131,13 +131,14 @@
 }
 
 .startBtn {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-3);
   width: 100%;
   min-height: 3rem;
-  padding: 0.25rem 0.25rem 0.25rem var(--space-5);
+  padding: 0.25rem 3.25rem;
   background: var(--color-accent-primary);
   color: var(--color-text-on-accent);
   border-radius: var(--radius-full);
@@ -158,10 +159,16 @@
 .startBtnLeft {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
+  line-height: 1;
 }
 
 .startBtnCircle {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-grid;
   place-items: center;
   width: 2.5rem;
@@ -176,7 +183,7 @@
 }
 
 .startBtn:hover .startBtnCircle {
-  transform: translateX(0.125rem);
+  transform: translate(0.125rem, -50%);
 }
 
 .pkBtn {

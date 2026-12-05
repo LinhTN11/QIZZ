@@ -1,6 +1,10 @@
 .container {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
+  width: fit-content;
+  min-width: 8.5rem;
+  align-self: flex-start;
   background: var(--color-surface-card);
   border-radius: var(--radius-full);
   overflow: hidden;
@@ -35,6 +39,10 @@
   background: var(--color-surface-hover);
 }
 
+[data-theme="dark"] .stepBtn {
+  background: var(--color-bg-elevated);
+}
+
 .stepBtn:active:not(:disabled) {
   transform: scale(0.92);
 }
@@ -45,9 +53,11 @@
 }
 
 .input {
+  flex: 1;
   background: transparent;
   border: 0;
   color: var(--color-text-primary);
+  min-width: 3.25rem;
   width: 3.25rem;
   height: 100%;
   font-family: var(--font-family-numeric);

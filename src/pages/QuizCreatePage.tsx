@@ -16,28 +16,28 @@ import {
 import styles from './QuizCreatePage.module.css';
 
 const visibilityOptions = [
-  { value: QuizVisibility.PRIVATE, label: 'Private (Only Me)' },
-  { value: QuizVisibility.PUBLIC, label: 'Public (Everyone)' },
-  { value: QuizVisibility.RESTRICTED, label: 'Restricted (Shared Code Only)' },
+  { value: QuizVisibility.PRIVATE, label: 'Riêng tư (Chỉ mình tôi)' },
+  { value: QuizVisibility.PUBLIC, label: 'Công khai (Mọi người)' },
+  { value: QuizVisibility.RESTRICTED, label: 'Giới hạn (Qua mã chia sẻ)' },
 ];
 
 const timerModeOptions = [
-  { value: TimerMode.NONE, label: 'No Timer' },
-  { value: TimerMode.PER_QUIZ, label: 'Timer for Entire Quiz' },
-  { value: TimerMode.PER_QUESTION, label: 'Timer per Question' },
+  { value: TimerMode.NONE, label: 'Không giới hạn thời gian' },
+  { value: TimerMode.PER_QUIZ, label: 'Tính giờ cho cả bộ đề' },
+  { value: TimerMode.PER_QUESTION, label: 'Tính giờ cho từng câu' },
 ];
 
 const timerExpiryActionOptions = [
-  { value: TimerExpiryAction.AUTO_SUBMIT, label: 'Auto-Submit' },
-  { value: TimerExpiryAction.ALLOW_RETRY, label: 'Allow Retry' },
-  { value: TimerExpiryAction.GRACE_PERIOD, label: 'Grace Period (15s)' },
+  { value: TimerExpiryAction.AUTO_SUBMIT, label: 'Tự động nộp bài' },
+  { value: TimerExpiryAction.ALLOW_RETRY, label: 'Cho phép làm lại' },
+  { value: TimerExpiryAction.GRACE_PERIOD, label: 'Gia hạn thêm (15 giây)' },
 ];
 
 const requeueStrategyOptions = [
-  { value: RequeueStrategy.NONE, label: 'None (Do not repeat)' },
-  { value: RequeueStrategy.AGGRESSIVE, label: 'Aggressive (Repeat quickly)' },
-  { value: RequeueStrategy.INTERLEAVED, label: 'Interleaved (Mixed in)' },
-  { value: RequeueStrategy.END_OF_SESSION, label: 'End of Session (Repeat at last)' },
+  { value: RequeueStrategy.NONE, label: 'Không lặp lại' },
+  { value: RequeueStrategy.AGGRESSIVE, label: 'Tích cực (Lặp lại ngay)' },
+  { value: RequeueStrategy.INTERLEAVED, label: 'Xen kẽ (Trộn vào bài)' },
+  { value: RequeueStrategy.END_OF_SESSION, label: 'Cuối phiên (Ôn lại sau cùng)' },
 ];
 
 export function QuizCreatePage() {
@@ -75,8 +75,8 @@ export function QuizCreatePage() {
       explanation: '',
       image_url: null,
       options: [
-        { option_text: 'Option 1', is_correct: true, order_index: 0 },
-        { option_text: 'Option 2', is_correct: false, order_index: 1 },
+        { option_text: 'Lựa chọn 1', is_correct: true, order_index: 0 },
+        { option_text: 'Lựa chọn 2', is_correct: false, order_index: 1 },
       ],
     },
   ]);
@@ -133,12 +133,12 @@ export function QuizCreatePage() {
     e.preventDefault();
 
     if (!title.trim()) {
-      alert('Please enter a quiz title');
+      alert('Vui lòng nhập tiêu đề bộ đề.');
       return;
     }
 
     if (editorQuestions.length === 0) {
-      alert('Please add at least one question');
+      alert('Vui lòng thêm ít nhất một câu hỏi.');
       return;
     }
 
@@ -146,26 +146,26 @@ export function QuizCreatePage() {
     for (let i = 0; i < editorQuestions.length; i++) {
       const q = editorQuestions[i];
       if (!q.question_text.trim()) {
-        alert(`Question ${i + 1} has no text`);
+        alert(`Câu hỏi ${i + 1} chưa có nội dung.`);
         return;
       }
 
       if (q.type === QuestionType.SINGLE_CHOICE || q.type === QuestionType.MULTIPLE_CHOICE) {
         if (!q.options || q.options.length < 2) {
-          alert(`Question ${i + 1} must have at least 2 options`);
+          alert(`Câu hỏi ${i + 1} phải có ít nhất 2 lựa chọn.`);
           return;
         }
         if (q.options.some((opt) => !opt.option_text.trim())) {
-          alert(`Question ${i + 1} has an option with empty text`);
+          alert(`Câu hỏi ${i + 1} có lựa chọn bị bỏ trống.`);
           return;
         }
         if (!q.options.some((opt) => opt.is_correct)) {
-          alert(`Question ${i + 1} has no correct answer selected`);
+          alert(`Câu hỏi ${i + 1} chưa chọn đáp án đúng.`);
           return;
         }
       } else if (q.type === QuestionType.FILL_IN_BLANK) {
         if (!q.fillInBlank || q.fillInBlank.acceptable_answers.some((ans) => !ans.trim())) {
-          alert(`Question ${i + 1} has an empty acceptable answer`);
+          alert(`Câu hỏi ${i + 1} có đáp án điền từ bị trống.`);
           return;
         }
       }
@@ -207,7 +207,7 @@ export function QuizCreatePage() {
       }
     } catch (err) {
       console.error('Failed to save quiz set:', err);
-      alert(`Failed to save quiz set: ${err instanceof Error ? err.message : String(err)}`);
+      alert(`Không thể lưu bộ đề: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -222,20 +222,20 @@ export function QuizCreatePage() {
   return (
     <ContentLayout
       showBackButton
-      title={isEditMode ? `Edit Quiz: ${title}` : 'Create New Quiz'}
+      title={isEditMode ? `Chỉnh sửa: ${title || 'Bộ đề'}` : 'Tạo bộ đề mới'}
     >
       <form onSubmit={handleSave} className={styles.container}>
         {/* Sidebar Info Card */}
         <div className={styles.sidebarCard}>
-          <h2 className={styles.editorTitle}>Quiz Settings</h2>
+          <h2 className={styles.editorTitle}>Thiết lập bộ đề</h2>
 
           {/* Title */}
           <div className={styles.formGroup}>
-            <label className={styles.label}>Quiz Title</label>
+            <label className={styles.label}>Tiêu đề bộ đề</label>
             <input
               type="text"
               className={styles.input}
-              placeholder="e.g. JavaScript Core Concepts"
+              placeholder="Ví dụ: Kiến thức nền tảng JavaScript"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
@@ -244,10 +244,10 @@ export function QuizCreatePage() {
 
           {/* Description */}
           <div className={styles.formGroup}>
-            <label className={styles.label}>Description</label>
+            <label className={styles.label}>Mô tả</label>
             <textarea
               className={styles.textarea}
-              placeholder="Brief overview of the quiz..."
+              placeholder="Giới thiệu ngắn gọn về bộ đề..."
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -256,7 +256,7 @@ export function QuizCreatePage() {
 
           {/* Cover Image */}
           <div className={styles.formGroup}>
-            <label className={styles.label}>Cover Image URL</label>
+            <label className={styles.label}>Đường dẫn ảnh bìa</label>
             <input
               type="text"
               className={styles.input}
@@ -268,11 +268,11 @@ export function QuizCreatePage() {
 
           {/* Tags */}
           <div className={styles.formGroup}>
-            <label className={styles.label}>Tags (comma-separated)</label>
+            <label className={styles.label}>Nhãn (phân cách bằng dấu phẩy)</label>
             <input
               type="text"
               className={styles.input}
-              placeholder="e.g. coding, javascript, loops"
+              placeholder="Ví dụ: y khoa, sinh học, đại cương"
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
             />
@@ -280,7 +280,7 @@ export function QuizCreatePage() {
 
           {/* Visibility */}
           <div className={styles.formGroup}>
-            <label className={styles.label}>Visibility</label>
+            <label className={styles.label}>Quyền hiển thị</label>
             <Select
               value={visibility}
               onChange={(val) => setVisibility(val as QuizVisibility)}
@@ -290,7 +290,7 @@ export function QuizCreatePage() {
 
           {/* Timer Settings */}
           <div className={styles.formGroup}>
-            <label className={styles.label}>Timer Mode</label>
+            <label className={styles.label}>Chế độ đếm giờ</label>
             <Select
               value={timerMode}
               onChange={(val) => setTimerMode(val as TimerMode)}
@@ -301,7 +301,7 @@ export function QuizCreatePage() {
           {timerMode !== TimerMode.NONE && (
             <>
               <div className={styles.formGroup}>
-                <label className={styles.label}>Time Limit (seconds)</label>
+                <label className={styles.label}>Giới hạn thời gian (giây)</label>
                 <NumberInput
                   min={5}
                   value={timerSeconds}
@@ -310,7 +310,7 @@ export function QuizCreatePage() {
               </div>
 
               <div className={styles.formGroup}>
-                <label className={styles.label}>Timer Expiry Action</label>
+                <label className={styles.label}>Hành động khi hết giờ</label>
                 <Select
                   value={timerExpiryAction}
                   onChange={(val) => setTimerExpiryAction(val as TimerExpiryAction)}
@@ -322,7 +322,7 @@ export function QuizCreatePage() {
 
           {/* Requeue Strategy */}
           <div className={styles.formGroup}>
-            <label className={styles.label}>Wrong Answer Requeue</label>
+            <label className={styles.label}>Lặp lại câu trả lời sai</label>
             <Select
               value={requeueStrategy}
               onChange={(val) => setRequeueStrategy(val as RequeueStrategy)}
@@ -332,17 +332,17 @@ export function QuizCreatePage() {
 
           <div className={styles.actions}>
             <button type="submit" className={styles.saveBtn} disabled={isLoading}>
-              {isLoading ? 'Saving...' : 'Save Quiz'}
+              {isLoading ? 'Đang lưu...' : 'Lưu bộ đề'}
             </button>
             <button type="button" className={styles.cancelBtn} onClick={handleCancel}>
-              Cancel
+              Hủy
             </button>
           </div>
         </div>
 
         {/* Right Column - Questions Editor */}
         <div className={styles.editorCard}>
-          <h2 className={styles.editorTitle}>Questions Editor</h2>
+          <h2 className={styles.editorTitle}>Trình soạn thảo câu hỏi</h2>
           <QuestionEditor questions={editorQuestions} onChange={setEditorQuestions} />
         </div>
       </form>

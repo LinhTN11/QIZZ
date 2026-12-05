@@ -21,7 +21,7 @@ export function OpenEndedInput({
         className={styles.textarea}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Type your answer or notes here..."
+        placeholder="Nhập câu trả lời hoặc ghi chú của bạn..."
         disabled={isDisabled || isFeedbackMode}
         rows={6}
         autoFocus
@@ -33,7 +33,7 @@ export function OpenEndedInput({
           onClick={onSubmit}
           disabled={isDisabled || !value.trim()}
         >
-          Reveal Answer & Continue
+          Xem đáp án &amp; Tiếp tục
         </button>
       )}
     </div>

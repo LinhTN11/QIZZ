@@ -115,6 +115,7 @@
   --transition-slow: 380ms cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Layering Scale */
+  --titlebar-height: 3rem;
   --z-base: 0;
   --z-dropdown: 100;
   --z-sticky: 200;
@@ -128,11 +129,11 @@
   /* Obsidian Atelier Studio Dark Surfaces */
   --color-bg-primary: #0F1110;
   --color-bg-secondary: #151816;
-  --color-bg-elevated: #212522;
+  --color-bg-elevated: #2C322E;
   --color-surface-card: #181B19;
   --color-surface-inset: #222724;
-  --color-surface-hover: #2A302C;
-  --color-surface-active: #323934;
+  --color-surface-hover: #2B312D;
+  --color-surface-active: #343C36;
 
   /* Sculptural Accent Planes (Dark) */
   --color-surface-obsidian: #090B0A;

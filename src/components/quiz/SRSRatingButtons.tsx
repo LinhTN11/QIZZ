@@ -14,9 +14,9 @@ export function SRSRatingButtons({ card, onSelectRating, isDisabled = false }: S
       const { updatedCard } = reviewCard(card, rating, new Date());
       const days = updatedCard.scheduled_days;
       if (days === 0) {
-        return '10m';
+        return '10 phút';
       }
-      return `${days}d`;
+      return `${days} ngày`;
     } catch {
       return '';
     }
@@ -31,7 +31,7 @@ export function SRSRatingButtons({ card, onSelectRating, isDisabled = false }: S
         onClick={() => onSelectRating(SRSRating.AGAIN)}
         disabled={isDisabled}
       >
-        <span className={styles.label}>Again</span>
+        <span className={styles.label}>Quên</span>
         <span className={styles.interval}>{getForecastLabel(SRSRating.AGAIN)}</span>
       </button>
 
@@ -42,7 +42,7 @@ export function SRSRatingButtons({ card, onSelectRating, isDisabled = false }: S
         onClick={() => onSelectRating(SRSRating.HARD)}
         disabled={isDisabled}
       >
-        <span className={styles.label}>Hard</span>
+        <span className={styles.label}>Khó</span>
         <span className={styles.interval}>{getForecastLabel(SRSRating.HARD)}</span>
       </button>
 
@@ -53,7 +53,7 @@ export function SRSRatingButtons({ card, onSelectRating, isDisabled = false }: S
         onClick={() => onSelectRating(SRSRating.GOOD)}
         disabled={isDisabled}
       >
-        <span className={styles.label}>Good</span>
+        <span className={styles.label}>Tốt</span>
         <span className={styles.interval}>{getForecastLabel(SRSRating.GOOD)}</span>
       </button>
 
@@ -64,7 +64,7 @@ export function SRSRatingButtons({ card, onSelectRating, isDisabled = false }: S
         onClick={() => onSelectRating(SRSRating.EASY)}
         disabled={isDisabled}
       >
-        <span className={styles.label}>Easy</span>
+        <span className={styles.label}>Dễ</span>
         <span className={styles.interval}>{getForecastLabel(SRSRating.EASY)}</span>
       </button>
     </div>

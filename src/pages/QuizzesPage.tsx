@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { motion } from 'framer-motion';
 import {
   FileText,
@@ -28,9 +28,19 @@ export function QuizzesPage() {
   const isLoading = useQuizStore((state) => state.isLoading);
   const fetchMyQuizSets = useQuizStore((state) => state.fetchMyQuizSets);
 
+  const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '');
   const [pkQuiz, setPkQuiz] = useState<QuizSet | null>(null);
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null) {
+      setSearchQuery(qParam);
+    } else {
+      setSearchQuery('');
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (user) {

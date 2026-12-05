@@ -1,8 +1,11 @@
 .fullscreenContainer {
   position: fixed;
-  inset: 0;
+  top: var(--titlebar-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100vw;
-  height: 100dvh;
+  height: calc(100dvh - var(--titlebar-height));
   background: var(--color-bg-primary);
   z-index: var(--z-overlay);
   display: flex;
@@ -464,9 +467,12 @@
 /* Pause Overlay */
 .pauseOverlayContainer {
   position: fixed;
-  inset: 0;
+  top: var(--titlebar-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100vw;
-  height: 100dvh;
+  height: calc(100dvh - var(--titlebar-height));
   background: var(--color-overlay-backdrop);
   backdrop-filter: blur(0.625rem);
   -webkit-backdrop-filter: blur(0.625rem);
@@ -844,14 +850,17 @@
 /* Slide-Over Question Drawer */
 .drawerBackdrop {
   position: fixed;
-  inset: 0;
+  top: var(--titlebar-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: calc(var(--z-modal) - 2);
   background: var(--color-overlay-backdrop);
 }
 
 .drawer {
   position: fixed;
-  top: var(--space-4);
+  top: calc(var(--titlebar-height) + var(--space-3));
   bottom: var(--space-4);
   left: var(--space-4);
   width: 20rem;
@@ -937,6 +946,7 @@
 .questionGrid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
   gap: var(--space-2);
   padding: var(--space-4);
   overflow-y: auto;
@@ -946,7 +956,9 @@
 
 .gridItem {
   position: relative;
+  width: 2.5rem;
   height: 2.5rem;
+  aspect-ratio: 1 / 1;
   border-radius: 50%;
   font-family: var(--font-family-numeric);
   font-variant-numeric: tabular-nums;
@@ -987,14 +999,16 @@
   color: var(--color-accent-warning);
 }
 
-.bookmarkDot {
+.bookmarkBadge {
   position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 50%;
-  background: var(--color-accent-warning);
+  top: -0.25rem;
+  right: -0.1875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent-warning);
+  filter: drop-shadow(0 0.0625rem 0.125rem rgb(0 0 0 / 0.35));
+  pointer-events: none;
 }
 
 @media (max-width: 48rem) {

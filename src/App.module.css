@@ -1,13 +1,30 @@
+.appFrame {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-bg-primary);
+}
+
+.appViewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .shell {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--titlebar-height));
   background: var(--color-bg-primary);
 }
 
 .loading {
   display: grid;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--titlebar-height));
   place-items: center;
   color: var(--color-text-secondary);
   background: var(--color-bg-primary);

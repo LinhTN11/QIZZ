@@ -191,17 +191,19 @@
 }
 
 .continueBtn {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   width: 100%;
   min-height: 3rem;
-  padding: 0.25rem 0.25rem 0.25rem var(--space-5);
+  padding: 0.25rem 3.25rem;
   background: var(--color-accent-primary);
   color: var(--color-text-on-accent);
   border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
   font-weight: 500;
+  line-height: 1;
   transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
@@ -214,6 +216,10 @@
 }
 
 .continueIconCircle {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
@@ -229,7 +235,7 @@
 }
 
 .continueBtn:hover .continueIconCircle {
-  transform: translateX(0.125rem);
+  transform: translate(0.125rem, -50%);
 }
 
 .secondaryActionsRow {

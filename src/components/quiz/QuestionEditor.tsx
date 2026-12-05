@@ -12,11 +12,18 @@ import { compressToWebP } from '@/utils/imageUtils';
 import { Select } from '@/components/ui/Select';
 
 const questionTypeOptions = [
-  { value: QuestionType.SINGLE_CHOICE, label: 'Single Choice' },
-  { value: QuestionType.MULTIPLE_CHOICE, label: 'Multiple Choice' },
-  { value: QuestionType.FILL_IN_BLANK, label: 'Fill In The Blank' },
-  { value: QuestionType.OPEN_ENDED, label: 'Open Ended' },
+  { value: QuestionType.SINGLE_CHOICE, label: 'Một đáp án' },
+  { value: QuestionType.MULTIPLE_CHOICE, label: 'Nhiều đáp án' },
+  { value: QuestionType.FILL_IN_BLANK, label: 'Điền vào chỗ trống' },
+  { value: QuestionType.OPEN_ENDED, label: 'Tự luận' },
 ];
+
+const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
+  [QuestionType.SINGLE_CHOICE]: 'Một đáp án',
+  [QuestionType.MULTIPLE_CHOICE]: 'Nhiều đáp án',
+  [QuestionType.FILL_IN_BLANK]: 'Điền vào chỗ trống',
+  [QuestionType.OPEN_ENDED]: 'Tự luận',
+};
 
 export interface EditableQuestion {
   id?: string;
@@ -155,8 +162,8 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
       explanation: '',
       image_url: null,
       options: [
-        { option_text: 'Option 1', is_correct: true, order_index: 0 },
-        { option_text: 'Option 2', is_correct: false, order_index: 1 },
+        { option_text: 'Lựa chọn 1', is_correct: true, order_index: 0 },
+        { option_text: 'Lựa chọn 2', is_correct: false, order_index: 1 },
       ],
     };
     onChange([...questions, newQuestion]);
@@ -207,8 +214,8 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
     if (type === QuestionType.SINGLE_CHOICE || type === QuestionType.MULTIPLE_CHOICE) {
       if (!options || options.length === 0) {
         options = [
-          { option_text: 'Option 1', is_correct: true, order_index: 0 },
-          { option_text: 'Option 2', is_correct: false, order_index: 1 },
+          { option_text: 'Lựa chọn 1', is_correct: true, order_index: 0 },
+          { option_text: 'Lựa chọn 2', is_correct: false, order_index: 1 },
         ];
       }
       fillInBlank = undefined;
@@ -353,12 +360,12 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                 }}
               >
                 <div className={styles.qHeaderLeft}>
-                  <span>Question {globalIdx + 1}</span>
+                  <span>Câu {globalIdx + 1}</span>
                   <span className={styles.qTypeBadge}>
-                    {q.type.replace('_', ' ').toUpperCase()}
+                    {QUESTION_TYPE_LABELS[q.type] || q.type}
                   </span>
                   <span className={styles.qHeaderText}>
-                    {q.question_text || 'Empty question text...'}
+                    {q.question_text || 'Chưa có nội dung câu hỏi...'}
                   </span>
                 </div>
                 <div className={styles.qHeaderRight} onClick={(e) => e.stopPropagation()}>
@@ -399,7 +406,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                 <div className={styles.qBody}>
                   {/* Type selector */}
                   <div className={styles.formGroup}>
-                    <label className={styles.label}>Question Type</label>
+                    <label className={styles.label}>Loại câu hỏi</label>
                     <Select
                       value={q.type}
                       onChange={(val) => handleTypeChange(globalIdx, val as QuestionType)}
@@ -409,11 +416,11 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
 
                   {/* Question Text */}
                   <div className={styles.formGroup}>
-                    <label className={styles.label}>Question Text</label>
+                    <label className={styles.label}>Nội dung câu hỏi</label>
                     <textarea
                       className={styles.textarea}
                       rows={3}
-                      placeholder="Type the question text here..."
+                      placeholder="Nhập nội dung câu hỏi tại đây..."
                       value={q.question_text}
                       onChange={(e) => handleQuestionFieldChange(globalIdx, 'question_text', e.target.value)}
                     />
@@ -421,13 +428,13 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
 
                   {/* Question Image Section */}
                   <div className={styles.formGroup}>
-                    <label className={styles.label}>Question Image</label>
+                    <label className={styles.label}>Hình ảnh minh họa</label>
                     
                     {q.image_url ? (
                       <div className={styles.imagePreviewContainer}>
                         <img 
                           src={q.image_url} 
-                          alt={`Question ${globalIdx + 1}`} 
+                          alt={`Câu ${globalIdx + 1}`} 
                           className={styles.imagePreview}
                         />
                         <div className={styles.imageActions}>
@@ -451,7 +458,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                         {uploadingIndices[globalIdx] ? (
                           <div className={styles.uploadSpinnerContainer}>
                             <div className={styles.spinner}></div>
-                            <span className={styles.uploadText}>Compressing & uploading...</span>
+                            <span className={styles.uploadText}>Đang nén và tải ảnh lên...</span>
                           </div>
                         ) : (
                           <>
@@ -501,7 +508,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                         <input
                           type="text"
                           className={styles.input}
-                          placeholder="Paste image URL here (e.g. https://example.com/image.jpg)"
+                          placeholder="Dán đường dẫn ảnh tại đây (ví dụ: https://example.com/image.jpg)"
                           value={q.image_url || ''}
                           onChange={(e) =>
                             handleQuestionFieldChange(globalIdx, 'image_url', e.target.value || null)
@@ -513,11 +520,11 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
 
                   {/* Explanation */}
                   <div className={styles.formGroup}>
-                    <label className={styles.label}>Explanation (Optional)</label>
+                    <label className={styles.label}>Giải thích (không bắt buộc)</label>
                     <textarea
                       className={styles.textarea}
                       rows={2}
-                      placeholder="Why is this answer correct? Explanations will be shown post-quiz."
+                      placeholder="Vì sao đáp án này đúng? Nội dung giải thích sẽ hiển thị sau khi trả lời."
                       value={q.explanation || ''}
                       onChange={(e) =>
                         handleQuestionFieldChange(globalIdx, 'explanation', e.target.value || null)
@@ -529,7 +536,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                   {(q.type === QuestionType.SINGLE_CHOICE || q.type === QuestionType.MULTIPLE_CHOICE) &&
                     q.options && (
                       <div className={styles.optionsSection}>
-                        <label className={styles.label}>Answer Options</label>
+                        <label className={styles.label}>Các lựa chọn đáp án</label>
                         {q.options.map((opt, oIdx) => (
                           <div key={oIdx} className={styles.optionRow}>
                             <input
@@ -542,7 +549,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                             <input
                               type="text"
                               className={`${styles.input} ${styles.optionInput}`}
-                              placeholder={`Option ${oIdx + 1}`}
+                              placeholder={`Lựa chọn ${oIdx + 1}`}
                               value={opt.option_text}
                               onChange={(e) => handleOptionChange(globalIdx, oIdx, e.target.value)}
                             />
@@ -562,7 +569,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                           className={styles.addOptBtn}
                           onClick={() => handleAddOption(globalIdx)}
                         >
-                          + Add Option
+                          + Thêm lựa chọn
                         </button>
                       </div>
                     )}
@@ -607,7 +614,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                           className={styles.addOptBtn}
                           onClick={() => handleAddFibAnswer(globalIdx)}
                         >
-                          + Add Acceptable Answer
+                          + Thêm đáp án chấp nhận
                         </button>
                       </div>
                     </div>
@@ -621,7 +628,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
 
       <div className={styles.footer}>
         <button type="button" className={styles.addQBtn} onClick={handleAddQuestion}>
-          + Add Question
+          + Thêm câu hỏi
         </button>
 
         {totalPages > 1 && (
@@ -631,7 +638,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
               className={styles.pageBtn}
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              aria-label="Previous Page"
+              aria-label="Trang trước"
             >
               &laquo;
             </button>
@@ -663,7 +670,7 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
               className={styles.pageBtn}
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              aria-label="Next Page"
+              aria-label="Trang sau"
             >
               &raquo;
             </button>

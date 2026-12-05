@@ -1,11 +1,11 @@
 .sidebar {
   position: sticky;
-  top: var(--space-4);
+  top: var(--space-2);
   display: flex;
   flex-direction: column;
   width: 4.5rem;
-  height: calc(100dvh - var(--space-8));
-  margin: var(--space-4) 0 var(--space-4) var(--space-4);
+  height: calc(100dvh - var(--titlebar-height) - var(--space-6));
+  margin: var(--space-2) 0 var(--space-4) var(--space-4);
   padding: var(--space-3) 0;
   overflow: visible;
   background: var(--color-surface-card);

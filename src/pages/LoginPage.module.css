@@ -2,7 +2,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--titlebar-height));
   padding: var(--space-8) var(--space-6);
   background: var(--color-bg-primary);
   overflow: hidden;

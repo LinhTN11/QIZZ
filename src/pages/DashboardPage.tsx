@@ -15,6 +15,7 @@ import { useSRSStore } from '@/stores/srsStore';
 import { quizRepository } from '@/data/repositories/quizRepository';
 import { attemptRepository } from '@/data/repositories/attemptRepository';
 import { QuizAttempt, QuizSet } from '@/types/models';
+import { resolveAttemptQuizTitles } from '@/utils/quizTitleResolver';
 import { staggerContainerVariants, staggerItemVariants } from '@/styles/motion';
 import styles from './DashboardPage.module.css';
 
@@ -86,8 +87,9 @@ export function DashboardPage() {
           averageTimeSpent,
         });
 
-        const recent = await attemptRepository.listRecentAttemptsWithQuizTitle(user.id, 8);
-        setRecentAttempts(recent.filter((a) => a.completed_at !== null));
+        const recent = await attemptRepository.listRecentAttemptsWithQuizTitle(user.id, 8, true);
+        const resolvedRecent = await resolveAttemptQuizTitles(recent);
+        setRecentAttempts(resolvedRecent.filter((a) => a.completed_at !== null));
 
         const getLocalDateStr = (date: Date) => {
           const y = date.getFullYear();

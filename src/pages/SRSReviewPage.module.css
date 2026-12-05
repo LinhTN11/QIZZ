@@ -1,8 +1,11 @@
 .fullscreenContainer {
   position: fixed;
-  inset: 0;
+  top: var(--titlebar-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100vw;
-  height: 100dvh;
+  height: calc(100dvh - var(--titlebar-height));
   background: var(--color-bg-primary);
   z-index: var(--z-overlay);
   display: flex;

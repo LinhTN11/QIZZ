@@ -167,16 +167,18 @@
 }
 
 .joinCodeBtn {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   min-height: 2.875rem;
-  padding: 0.25rem 0.25rem 0.25rem var(--space-5);
+  padding: 0.25rem 3.25rem;
   border-radius: var(--radius-full);
   background: var(--color-accent-primary);
   color: var(--color-text-on-accent);
   font-size: var(--font-size-sm);
   font-weight: 500;
+  line-height: 1;
 }
 
 .joinCodeBtn:disabled {
@@ -191,16 +193,25 @@
 }
 
 .joinCircle {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-grid;
   place-items: center;
   width: 2.375rem;
   height: 2.375rem;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.14);
+  transition: transform var(--transition-fast);
 }
 
 [data-theme="dark"] .joinCircle {
   background: rgb(17 19 17 / 0.14);
+}
+
+.joinCodeBtn:hover:not(:disabled) .joinCircle {
+  transform: translate(0.125rem, -50%);
 }
 
 .errorBox {

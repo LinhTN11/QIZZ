@@ -243,6 +243,12 @@
   font-family: var(--font-family-numeric);
   font-size: var(--font-size-xs);
   font-weight: 500;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.chip:hover:not(.chipActive) {
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
 }
 
 .chipActive {
@@ -266,11 +272,21 @@
   font-family: var(--font-family-numeric);
   font-size: var(--font-size-xs);
   font-weight: 500;
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.chunkBtn:hover:not(.chunkBtnActive) {
+  background: var(--color-bg-elevated);
+  box-shadow: inset 0 0 0 0.0625rem var(--color-border-default);
 }
 
 .chunkBtnActive {
   background: var(--color-surface-luminous);
   color: var(--color-text-on-luminous);
+}
+
+.chunkBtnActive:hover {
+  background: var(--color-surface-luminous-hover);
 }
 
 .customRangeRow {

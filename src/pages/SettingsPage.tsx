@@ -125,7 +125,7 @@ export function SettingsPage() {
             setIsImporting(false);
             return;
           }
-          newQuizId = await exportEngine.importFromCsv(text, titleInput || 'Imported CSV Quiz', user.id);
+          newQuizId = await exportEngine.importFromCsv(text, titleInput || 'Bộ đề nhập từ CSV', user.id);
         } else {
           throw new Error('Định dạng không hỗ trợ. Vui lòng chọn tệp .json hoặc .csv.');
         }

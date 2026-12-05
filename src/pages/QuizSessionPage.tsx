@@ -636,7 +636,9 @@ export function QuizSessionPage() {
               >
                 {idx + 1}
                 {isQBookmarked && (
-                  <span className={styles.bookmarkDot} aria-hidden="true" />
+                  <span className={styles.bookmarkBadge} aria-hidden="true">
+                    <BookmarkSimple size={14} weight="fill" />
+                  </span>
                 )}
               </button>
             );

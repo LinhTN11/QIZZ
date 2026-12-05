@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { ArrowRight, Brain, ChartBar, CheckCircle, Clock, Trophy } from '@phosphor-icons/react';
 import { ContentLayout } from '@/components/layout/ContentLayout';
+import { firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
 import { attemptRepository } from '@/data/repositories/attemptRepository';
 import { quizRepository } from '@/data/repositories/quizRepository';
 import { srsRepository } from '@/data/repositories/srsRepository';
 import { useAuthStore } from '@/stores/authStore';
 import { staggerContainerVariants, staggerItemVariants } from '@/styles/motion';
 import { FSRSCardState, QuizAttempt, QuizSet, SRSCard } from '@/types/models';
+import { resolveAttemptQuizTitles } from '@/utils/quizTitleResolver';
 import styles from './StatisticsPage.module.css';
 
 type AttemptWithTitle = QuizAttempt & { quiz_title: string };
@@ -30,17 +33,60 @@ export function StatisticsPage() {
     const load = async () => {
       try {
         setIsLoading(true);
-        const [loadedQuizzes, loadedAttempts, loadedRecent, loadedCards] = await Promise.all([
+        const [quizzesRes, attemptsRes, recentRes, cardsRes] = await Promise.allSettled([
           quizRepository.listByUser(user.id),
           attemptRepository.listAllAttempts(user.id),
-          attemptRepository.listRecentAttemptsWithQuizTitle(user.id, 8),
+          attemptRepository.listRecentAttemptsWithQuizTitle(user.id, 8, true),
           srsRepository.listAll(user.id),
         ]);
+
         if (!active) return;
-        setQuizSets(loadedQuizzes);
-        setAttempts(loadedAttempts);
-        setRecentAttempts(loadedRecent);
-        setSrsCards(loadedCards);
+
+        if (quizzesRes.status === 'fulfilled') {
+          setQuizSets(quizzesRes.value);
+        }
+        if (attemptsRes.status === 'fulfilled') {
+          setAttempts(attemptsRes.value);
+        }
+        if (recentRes.status === 'fulfilled') {
+          const resolvedRecent = await resolveAttemptQuizTitles(recentRes.value);
+          if (active) setRecentAttempts(resolvedRecent);
+        }
+
+        let resolvedCards = cardsRes.status === 'fulfilled' ? cardsRes.value : [];
+        if (resolvedCards.length === 0 && isFirebaseConfigured() && navigator.onLine) {
+          try {
+            const snap = await getDocs(
+              query(collection(firestoreDb, 'qizz_srs_cards'), where('user_id', '==', user.id)),
+            );
+            resolvedCards = snap.docs.map((d) => {
+              const sd = d.data();
+              return {
+                id: d.id,
+                user_id: String(sd.user_id || user.id),
+                question_id: String(sd.question_id || ''),
+                quiz_set_id: String(sd.quiz_set_id || ''),
+                stability: Number(sd.stability || 0),
+                difficulty: Number(sd.difficulty || 5),
+                elapsed_days: Number(sd.elapsed_days || 0),
+                scheduled_days: Number(sd.scheduled_days || 0),
+                reps: Number(sd.reps || 0),
+                lapses: Number(sd.lapses || 0),
+                state: Number(sd.state || 0) as FSRSCardState,
+                last_review_at: typeof sd.last_review_at === 'string' ? sd.last_review_at : null,
+                next_review_at: String(sd.next_review_at || ''),
+                created_at: String(sd.created_at || ''),
+                updated_at: String(sd.updated_at || ''),
+              };
+            });
+          } catch (remoteErr) {
+            console.error('Failed to fetch remote SRS cards fallback:', remoteErr);
+          }
+        }
+
+        if (active) {
+          setSrsCards(resolvedCards);
+        }
       } catch (err) {
         console.error('Failed to load statistics:', err);
       } finally {
@@ -49,8 +95,11 @@ export function StatisticsPage() {
     };
 
     void load();
+    const handleSynced = () => void load();
+    window.addEventListener('qizz:data-synced', handleSynced);
     return () => {
       active = false;
+      window.removeEventListener('qizz:data-synced', handleSynced);
     };
   }, [user]);
 

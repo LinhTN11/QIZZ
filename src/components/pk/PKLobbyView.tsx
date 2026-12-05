@@ -136,11 +136,11 @@ export function PKLobbyView({
                     <div className={styles.playerRole}>
                       {p.is_host ? (
                         <>
-                          <Crown size={13} weight="regular" aria-hidden="true" />
+                          <Crown size={13} weight="fill" aria-hidden="true" />
                           <span>Chủ phòng</span>
                         </>
                       ) : (
-                        'Thách đấu'
+                        <span>Người chơi</span>
                       )}
                     </div>
                   </div>
@@ -149,9 +149,7 @@ export function PKLobbyView({
                       p.is_host || p.is_ready ? styles.readyActive : styles.readyWaiting
                     }`}
                   >
-                    {p.is_host ? (
-                      'Chủ phòng'
-                    ) : p.is_ready ? (
+                    {p.is_host || p.is_ready ? (
                       <>
                         <span>Sẵn sàng</span>
                         <Check size={12} weight="bold" aria-hidden="true" />

@@ -10,7 +10,7 @@ export function PlaceholderPage({ title, description }: PlaceholderPageProps) {
   return (
     <ContentLayout title={title}>
       <div className={styles.panel}>
-        <p className={styles.eyebrow}>Phase 1 foundation</p>
+        <p className={styles.eyebrow}>Đang phát triển</p>
         <p className={styles.description}>{description}</p>
       </div>
     </ContentLayout>

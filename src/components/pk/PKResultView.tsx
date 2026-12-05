@@ -96,7 +96,7 @@ export function PKResultView({
         <div className={styles.actions}>
           {isHost && (
             <button type="button" className={styles.primaryBtn} onClick={onRematch}>
-              Đấu lại (Rematch)
+              Đấu lại
             </button>
           )}
           <button type="button" className={styles.secondaryBtn} onClick={onBackToArena}>
