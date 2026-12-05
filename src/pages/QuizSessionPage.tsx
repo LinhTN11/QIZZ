@@ -7,10 +7,12 @@ import { FillInBlank } from '@/components/quiz/FillInBlank';
 import { OpenEndedInput } from '@/components/quiz/OpenEndedInput';
 import { TimerDisplay } from '@/components/quiz/TimerDisplay';
 import { ProgressBar } from '@/components/quiz/ProgressBar';
-import { QuestionType, TimerMode } from '@/types/models';
+import { AnswerOption as AnswerOptionModel, QuestionType, TimerMode } from '@/types/models';
 import { useQuestionTranslator } from '@/hooks/useQuestionTranslator';
 import { TranslationControl } from '@/components/quiz/TranslationControl';
 import styles from './QuizSessionPage.module.css';
+
+const EMPTY_OPTIONS: AnswerOptionModel[] = [];
 
 export function QuizSessionPage() {
   const navigate = useNavigate();
@@ -19,6 +21,7 @@ export function QuizSessionPage() {
     sessionId,
     quizSet,
     questions,
+    answerOptionsMap,
     currentIndex,
     questionQueue,
     answeredMap,
@@ -136,12 +139,9 @@ export function QuizSessionPage() {
     }
   }, [currentIndex, questionQueue, answeredMap]);
 
-  if (!sessionId || !quizSet) return null;
-
-  // Active question details
   const activeQuestionId = questionQueue[currentIndex];
   const activeQuestion = questions.find((q) => q.id === activeQuestionId);
-  const options = useQuizSessionStore.getState().answerOptionsMap[activeQuestionId] || [];
+  const options = activeQuestionId ? (answerOptionsMap[activeQuestionId] || EMPTY_OPTIONS) : EMPTY_OPTIONS;
 
   const {
     mode: translationMode,
@@ -153,6 +153,8 @@ export function QuizSessionPage() {
     activeQuestion?.explanation || null,
     options
   );
+
+  if (!sessionId || !quizSet) return null;
 
   const handleChoiceSelect = (optionId: string) => {
     if (feedbackState !== 'none' || isSubmitting || Boolean(answeredMap[currentIndex])) return;

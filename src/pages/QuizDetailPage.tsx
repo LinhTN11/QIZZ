@@ -187,6 +187,16 @@ export function QuizDetailPage() {
     }
   }, [id, fetchQuizSetById]);
 
+  const childQuizSets = useMemo(
+    () =>
+      selectedQuizSet
+        ? quizSets
+            .filter((q) => q.parent_quiz_id === selectedQuizSet.id)
+            .sort((a, b) => a.created_at.localeCompare(b.created_at))
+        : EMPTY_QUIZ_SETS,
+    [selectedQuizSet, quizSets],
+  );
+
   if (isLoading) {
     return (
       <ContentLayout showBackButton>
@@ -203,15 +213,6 @@ export function QuizDetailPage() {
     );
   }
 
-  const childQuizSets = useMemo(
-    () =>
-      selectedQuizSet
-        ? quizSets
-            .filter((q) => q.parent_quiz_id === selectedQuizSet.id)
-            .sort((a, b) => a.created_at.localeCompare(b.created_at))
-        : EMPTY_QUIZ_SETS,
-    [selectedQuizSet, quizSets],
-  );
   const parentQuizSet = selectedQuizSet?.parent_quiz_id
     ? quizSets.find((q) => q.id === selectedQuizSet.parent_quiz_id) ?? null
     : null;
