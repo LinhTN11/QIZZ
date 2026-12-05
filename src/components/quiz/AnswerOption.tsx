@@ -1,4 +1,7 @@
+import { motion } from 'framer-motion';
+import { Check, X } from '@phosphor-icons/react';
 import { TranslationMode } from '@/hooks/useQuestionTranslator';
+import { SPRING_TACTILE } from '@/styles/motion';
 import styles from './AnswerOption.module.css';
 
 interface AnswerOptionProps {
@@ -37,14 +40,17 @@ export function AnswerOption({
   }
 
   const showOriginal = translationMode !== 'translated';
-  const showTranslation = translationMode !== 'off' && !!translatedText;
+  const showTranslation = translationMode !== 'off' && Boolean(translatedText);
 
   return (
-    <button
+    <motion.button
       type="button"
       className={`${styles.optionBtn} ${statusClass}`}
       onClick={onClick}
       disabled={isDisabled}
+      whileTap={isDisabled ? undefined : { scale: 0.992 }}
+      animate={isIncorrectFeedback ? { x: [0, -5, 4, -2, 0] } : { x: 0 }}
+      transition={isIncorrectFeedback ? { duration: 0.28 } : SPRING_TACTILE}
     >
       <span className={styles.badge}>{labelLetter}</span>
       <span className={styles.text}>
@@ -55,7 +61,15 @@ export function AnswerOption({
           </div>
         )}
       </span>
-    </button>
+      {(isCorrectFeedback || isIncorrectFeedback) && (
+        <span className={styles.statusIcon} aria-hidden="true">
+          {isCorrectFeedback ? (
+            <Check size={16} weight="bold" />
+          ) : (
+            <X size={16} weight="bold" />
+          )}
+        </span>
+      )}
+    </motion.button>
   );
 }
-

@@ -2,21 +2,30 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-6);
-  max-width: 50rem;
+  max-width: 56rem;
+  margin: 0 auto;
 }
 
 @media (min-width: 48rem) {
   .container {
-    grid-template-columns: 1.2fr 1fr;
+    grid-template-columns: 1.15fr 1fr;
   }
 }
 
-.statusCard {
-  background: var(--color-surface-card);
-  border: 1px solid var(--color-bg-secondary);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
+.statusBezel {
+  padding: 0.3125rem;
+  background: var(--color-surface-inset);
+  border: 0.0625rem solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
+}
+
+.statusCard {
+  height: 100%;
+  background: var(--color-surface-card);
+  border: 0.0625rem solid var(--color-border-default);
+  border-radius: calc(var(--radius-xl) - 0.25rem);
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -25,74 +34,98 @@
   gap: var(--space-4);
 }
 
+.statusTag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-2xs);
+  font-weight: 700;
+  color: var(--color-accent-text);
+  background: var(--color-accent-subtle);
+  border: 0.0625rem solid var(--color-accent-border);
+  padding: 0.25rem var(--space-3);
+  border-radius: var(--radius-full);
+}
+
 .dueNumber {
+  font-family: var(--font-family-display);
+  font-variant-numeric: tabular-nums;
   font-size: var(--font-size-4xl);
   font-weight: 800;
-  color: var(--color-accent-primary);
-  width: 7rem;
-  height: 7rem;
+  color: var(--color-text-primary);
+  width: 6.5rem;
+  height: 6.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-bg-secondary);
+  background: var(--color-surface-inset);
+  border: 0.0625rem solid var(--color-border-default);
   border-radius: var(--radius-full);
 }
 
 .dueTitle {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-xl);
-  font-weight: 700;
+  font-weight: 800;
   color: var(--color-text-primary);
 }
 
 .dueDesc {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
-  max-width: 18rem;
+  max-width: 22rem;
+  line-height: 1.5;
 }
 
 .reviewBtn {
-  min-height: 3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.875rem;
   width: 100%;
-  max-width: 15rem;
+  max-width: 16rem;
   background: var(--color-accent-primary);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   font-weight: 700;
-  font-size: var(--font-size-base);
-  box-shadow: var(--shadow-sm);
-  transition: all var(--transition-fast);
+  font-size: var(--font-size-sm);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .reviewBtn:hover:not(:disabled) {
-  opacity: 0.9;
-  transform: translateY(-1px);
+  background: var(--color-accent-primary-hover);
+}
+
+.reviewBtn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .reviewBtn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-/* Forecast Card styling */
 .forecastCard {
   background: var(--color-surface-card);
-  border: 1px solid var(--color-bg-secondary);
-  border-radius: var(--radius-lg);
+  border: 0.0625rem solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
   padding: var(--space-6);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
 .forecastTitle {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 800;
   color: var(--color-text-primary);
-  border-bottom: 1px solid var(--color-bg-secondary);
+  border-bottom: 0.0625rem solid var(--color-border-subtle);
   padding-bottom: var(--space-3);
-  margin-bottom: var(--space-2);
 }
 
 .forecastList {
@@ -108,29 +141,35 @@
 }
 
 .dateLabel {
-  width: 6rem;
-  font-size: var(--font-size-sm);
+  width: 6.5rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  font-weight: 500;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 .barTrack {
   flex: 1;
-  height: 0.75rem;
-  background: var(--color-bg-secondary);
+  height: 0.625rem;
+  background: var(--color-surface-inset);
+  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-full);
   overflow: hidden;
   position: relative;
 }
 
 .barFill {
+  width: 100%;
   height: 100%;
   background: var(--color-accent-primary);
   border-radius: var(--radius-full);
+  transform-origin: left center;
 }
 
 .barVal {
-  width: 2rem;
+  width: 2.25rem;
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--font-size-xs);
   font-weight: 700;
   color: var(--color-text-primary);

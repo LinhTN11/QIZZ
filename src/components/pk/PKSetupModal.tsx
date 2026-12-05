@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { X } from '@phosphor-icons/react';
+import { AnimatedModal } from '@/components/ui/AnimatedModal';
 import { Select } from '@/components/ui/Select';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { buildPKQuestionSet, getPKChunkRanges } from '@/engines/pkEngine';
@@ -160,8 +162,6 @@ export function PKSetupModal({
     }
   }, [chunkIndex, chunkRanges.length]);
 
-  if (!isOpen) return null;
-
   const activeRangeCount = (() => {
     if (totalPoolQuestions <= 0) return 0;
     if (rangeMode === 'chunk' && chunkRanges[chunkIndex]) {
@@ -283,19 +283,18 @@ export function PKSetupModal({
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.header}>
-          <div>
-            <h2 className={styles.title}>Thiết lập đấu PK</h2>
-            <p className={styles.subtitle}>
-              Chọn bộ đề, tách bộ đề con hoặc giới hạn số câu và tìm đối thủ thời gian thực
-            </p>
-          </div>
-          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Đóng">
-            ✕
-          </button>
+    <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="lg" ariaLabel="Thiết lập đấu PK">
+      <div className={styles.header}>
+        <div>
+          <h2 className={styles.title}>Thiết lập đấu PK</h2>
+          <p className={styles.subtitle}>
+            Chọn bộ đề, tách bộ đề con hoặc giới hạn số câu và tìm đối thủ thời gian thực
+          </p>
         </div>
+        <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Đóng">
+          <X size={18} weight="bold" aria-hidden="true" />
+        </button>
+      </div>
 
         <div className={styles.body}>
           {/* 1. Quiz Picker (shown when no initialQuizSet or user clicks Đổi bộ đề) */}
@@ -681,7 +680,6 @@ export function PKSetupModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </AnimatedModal>
   );
 }

@@ -2,26 +2,21 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  padding: var(--space-8) var(--space-8) var(--space-12) var(--space-8);
-  max-width: 92rem;
+  padding: var(--space-8) var(--space-8) var(--space-12);
+  max-width: 84rem;
   margin: 0 auto;
-  animation: fadeIn 0.3s ease;
   width: 100%;
   box-sizing: border-box;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .header {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .title {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-2xl);
   font-weight: 800;
   color: var(--color-text-primary);
@@ -42,7 +37,7 @@
 
 @media (min-width: 64rem) {
   .layout {
-    grid-template-columns: 1fr 300px;
+    grid-template-columns: 1fr 19.5rem;
   }
 }
 
@@ -62,18 +57,18 @@
   width: 100%;
   padding: var(--space-3) var(--space-4) var(--space-3) 2.5rem;
   font-size: var(--font-size-sm);
-  border: 1px solid var(--color-bg-secondary);
+  border: 0.0625rem solid var(--color-border-default);
   border-radius: var(--radius-md);
   background: var(--color-surface-card);
   color: var(--color-text-primary);
-  box-shadow: var(--shadow-sm);
-  transition: all var(--transition-fast);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   outline: none;
 }
 
 .searchInput:focus {
   border-color: var(--color-accent-primary);
-  box-shadow: var(--shadow-glow-accent);
+  box-shadow: var(--focus-ring);
 }
 
 .searchIcon {
@@ -83,39 +78,54 @@
   pointer-events: none;
 }
 
-/* Quiz Card Responsive Grid */
+.errorBanner {
+  color: var(--color-accent-error);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.loadingState {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
 .feedList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
   gap: var(--space-4);
 }
 
 .quizCard {
   background: var(--color-surface-card);
-  border: 1px solid var(--color-bg-secondary);
-  border-radius: var(--radius-md);
+  border: 0.0625rem solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-sm);
-  transition: all var(--transition-fast);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
   overflow: hidden;
   height: 100%;
 }
 
 .quizCard:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-accent-primary);
+  transform: translateY(-0.125rem);
+  border-color: var(--color-accent-border);
   box-shadow: var(--shadow-md);
 }
 
 .cardCover {
   height: 6rem;
-  background: var(--color-bg-secondary);
+  background-color: var(--color-surface-inset);
+  background-image: radial-gradient(var(--color-border-default) 0.0625rem, transparent 0.0625rem);
+  background-size: 0.75rem 0.75rem;
+  border-bottom: 0.0625rem solid var(--color-border-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  position: relative;
 }
 
 .coverImg {
@@ -125,17 +135,19 @@
 }
 
 .coverPlaceholder {
-  font-size: var(--font-size-2xl);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-xl);
   font-weight: 800;
-  color: var(--color-text-secondary);
-  background: var(--color-bg-secondary);
-  width: 100%;
-  height: 100%;
+  color: var(--color-accent-text);
+  background: var(--color-surface-card);
+  border: 0.0625rem solid var(--color-border-default);
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
   user-select: none;
 }
 
@@ -154,11 +166,12 @@
 }
 
 .quizTitle {
+  font-family: var(--font-family-display);
   font-size: var(--font-size-base);
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -169,7 +182,7 @@
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.45;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -181,38 +194,34 @@
   gap: var(--space-4);
   align-items: center;
   flex-wrap: wrap;
-  border-top: 1px solid var(--color-bg-secondary);
-  border-bottom: 1px solid var(--color-bg-secondary);
+  border-top: 0.0625rem solid var(--color-border-subtle);
+  border-bottom: 0.0625rem solid var(--color-border-subtle);
   padding: var(--space-2) 0;
 }
 
 .metricItem {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-tertiary);
-}
-
-.metricItem span {
+  gap: 0.375rem;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-2xs);
   color: var(--color-text-secondary);
   font-weight: 600;
 }
 
 .tagsRow {
   display: flex;
-  gap: 6px;
+  gap: 0.375rem;
   flex-wrap: wrap;
-  margin-bottom: var(--space-1);
 }
 
 .tag {
-  font-size: 10px;
-  color: var(--color-text-secondary);
-  background: var(--color-bg-secondary);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  font-weight: 500;
+  font-size: var(--font-size-2xs);
+  color: var(--color-accent-text);
+  background: var(--color-accent-subtle);
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius-xs);
+  font-weight: 600;
 }
 
 .cardFooter {
@@ -231,16 +240,15 @@
 }
 
 .playBtn {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: #ffffff;
+  background: var(--color-accent-primary);
+  color: var(--color-text-on-accent);
   border: none;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   font-size: var(--font-size-xs);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -248,9 +256,7 @@
 }
 
 .playBtn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
-  transform: translateY(-1px);
+  background: var(--color-accent-primary-hover);
 }
 
 .playBtn:disabled {
@@ -259,36 +265,38 @@
 }
 
 .pkBtn {
-  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
-  color: #ffffff;
-  border: none;
+  background: var(--color-warning-subtle);
+  border: 0.0625rem solid var(--color-warning-border);
+  color: var(--color-accent-warning);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: all var(--transition-fast);
-  display: flex;
+  transition: background-color var(--transition-fast);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.25rem;
 }
 
 .pkBtn:hover {
-  opacity: 0.92;
-  transform: translateY(-1px);
+  background: var(--color-warning-solid);
+  border-color: var(--color-warning-solid);
+  color: var(--color-text-on-accent);
 }
 
 .cloneBtn {
-  background: var(--color-bg-secondary);
+  background: var(--color-surface-inset);
+  border: 0.0625rem solid var(--color-border-default);
   color: var(--color-text-primary);
-  border: none;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   font-size: var(--font-size-xs);
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -296,8 +304,7 @@
 }
 
 .cloneBtn:hover:not(:disabled) {
-  background: var(--color-surface-active);
-  color: var(--color-text-primary);
+  background: var(--color-surface-hover);
 }
 
 .cloneBtn:disabled {
@@ -313,20 +320,21 @@
 }
 
 .loadMoreBtn {
+  grid-column: 1 / -1;
   min-height: 2.75rem;
-  background: transparent;
-  border: 1px solid var(--color-bg-secondary);
+  background: var(--color-surface-card);
+  border: 0.0625rem solid var(--color-border-default);
   color: var(--color-text-primary);
   font-weight: 700;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast);
   width: 100%;
 }
 
 .loadMoreBtn:hover {
-  background: var(--color-bg-secondary);
+  background: var(--color-surface-hover);
 }
 
 .sidebarSection {
@@ -335,23 +343,16 @@
   gap: var(--space-5);
 }
 
-/* Success Redeem Box */
 .successBox {
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid var(--color-accent-success);
-  border-radius: var(--radius-md);
+  background: var(--color-success-subtle);
+  border: 0.0625rem solid var(--color-success-border);
+  border-radius: var(--radius-lg);
   padding: var(--space-4);
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  animation: slideIn 0.3s ease;
-}
-
-@keyframes slideIn {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .successTitle {
@@ -362,10 +363,16 @@
   gap: var(--space-1);
 }
 
+.successDesc {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
 .viewQuizBtn {
   align-self: flex-start;
-  background: var(--color-accent-success);
-  color: white;
+  background: var(--color-success-solid);
+  color: var(--color-text-on-accent);
   border: none;
   padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-xs);

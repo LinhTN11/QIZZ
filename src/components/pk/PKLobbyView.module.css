@@ -62,10 +62,10 @@
   display: inline-block;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
-  background: rgb(99 102 241 / 0.14);
-  color: var(--color-accent-primary);
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-text);
   font-size: var(--font-size-xs);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .quizTitle {
@@ -169,7 +169,7 @@
 
 .playerCardMe {
   border-color: var(--color-accent-primary);
-  background: rgb(99 102 241 / 0.08);
+  background: var(--color-accent-subtle);
 }
 
 .emptySlot {
@@ -254,18 +254,16 @@
 .readyBtn {
   width: 100%;
   min-height: 3rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   font-size: var(--font-size-base);
-  font-weight: 800;
+  font-weight: 700;
   background: var(--color-accent-primary);
-  color: #ffffff;
-  box-shadow: var(--shadow-glow-accent);
-  transition: transform var(--transition-fast);
+  color: var(--color-text-on-accent);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .readyBtnActive {
-  background: var(--color-accent-success);
-  box-shadow: var(--shadow-glow-success);
+  background: var(--color-success-solid);
 }
 
 .startBtn:hover:not(:disabled),

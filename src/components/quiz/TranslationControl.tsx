@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { TranslationMode } from '@/hooks/useQuestionTranslator';
+import { SPRING_SNAPPY } from '@/styles/motion';
 import styles from './TranslationControl.module.css';
 
 interface TranslationControlProps {
@@ -32,7 +33,7 @@ export function TranslationControl({ mode, onChange, isLoading = false }: Transl
                 <motion.div
                   layoutId="activeTranslationMode"
                   className={styles.activeBg}
-                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  transition={SPRING_SNAPPY}
                 />
               )}
               <span className={styles.label}>{opt.label}</span>

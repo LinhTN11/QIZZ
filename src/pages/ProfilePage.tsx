@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { ShieldCheck } from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores/authStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
+import { AnimatedModal } from '@/components/ui/AnimatedModal';
 import { quizRepository } from '@/data/repositories/quizRepository';
 import { attemptRepository } from '@/data/repositories/attemptRepository';
 import styles from './ProfilePage.module.css';
 
-// Predefined set of beautiful Dicebear avatars for quick selection
 const PRESET_AVATARS = [
   'https://api.dicebear.com/7.x/bottts/svg?seed=Qizz1',
   'https://api.dicebear.com/7.x/bottts/svg?seed=Qizz2',
@@ -25,7 +26,6 @@ export function ProfilePage() {
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
   const updateProfile = useAuthStore((state) => state.updateProfile);
-  const authIsLoading = useAuthStore((state) => state.isLoading);
   const authError = useAuthStore((state) => state.error);
 
   const [isEditing, setIsEditing] = useState(false);
@@ -35,13 +35,11 @@ export function ProfilePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  // Statistics
   const [stats, setStats] = useState({
     quizzesCount: 0,
     attemptsCount: 0,
   });
 
-  // Load stats and set default input fields
   useEffect(() => {
     if (!user) return;
     setDisplayName(user.display_name || '');
@@ -65,10 +63,10 @@ export function ProfilePage() {
 
   if (!user) {
     return (
-      <ContentLayout title="Profile">
+      <ContentLayout title="Hồ sơ">
         <div className={styles.container}>
           <div className={styles.card}>
-            <p className={styles.email}>No user session found.</p>
+            <p className={styles.email}>Chưa có phiên đăng nhập.</p>
           </div>
         </div>
       </ContentLayout>
@@ -77,7 +75,6 @@ export function ProfilePage() {
 
   const handleEditToggle = () => {
     if (isEditing) {
-      // Revert changes
       setDisplayName(user.display_name || '');
       setAvatarUrl(user.avatar_url || '');
       setLocalError(null);
@@ -88,7 +85,7 @@ export function ProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!displayName.trim()) {
-      setLocalError('Display name cannot be empty.');
+      setLocalError('Tên hiển thị không được để trống.');
       return;
     }
 
@@ -102,7 +99,7 @@ export function ProfilePage() {
       });
       setIsEditing(false);
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Failed to update profile.');
+      setLocalError(err instanceof Error ? err.message : 'Cập nhật hồ sơ thất bại.');
     } finally {
       setIsSaving(false);
     }
@@ -117,27 +114,25 @@ export function ProfilePage() {
     }
   };
 
-  // Extract initial for avatar placeholder
   const getInitial = () => {
     if (user.display_name) return user.display_name.charAt(0).toUpperCase();
     if (user.email) return user.email.charAt(0).toUpperCase();
     return 'U';
   };
 
-  const formattedJoinDate = new Date(user.created_at).toLocaleDateString(undefined, {
+  const formattedJoinDate = new Date(user.created_at).toLocaleDateString('vi-VN', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   });
 
   return (
-    <ContentLayout title="Profile">
+    <ContentLayout title="Hồ sơ">
       <div className={styles.container}>
         <div className={styles.card}>
           <div className={styles.cardDecoration} />
 
           {!isEditing ? (
-            // View Mode
             <>
               <div className={styles.profileHeader}>
                 <div className={styles.avatarWrapper}>
@@ -148,31 +143,32 @@ export function ProfilePage() {
                   )}
                 </div>
                 <div className={styles.userInfo}>
-                  <h2 className={styles.displayName}>{user.display_name || 'Learner'}</h2>
+                  <h2 className={styles.displayName}>{user.display_name || 'Học viên'}</h2>
                   <p className={styles.email}>{user.email}</p>
                   <div className={styles.badge}>
-                    <span>🔥</span> Firebase Account
+                    <ShieldCheck size={14} weight="duotone" aria-hidden="true" />
+                    <span>Tài khoản đồng bộ Firebase</span>
                   </div>
                 </div>
               </div>
 
               <div className={styles.detailsGrid}>
                 <div className={styles.detailItem}>
-                  <span className={styles.detailLabel}>Quizzes Created</span>
+                  <span className={styles.detailLabel}>Bộ đề đã tạo</span>
                   <span className={styles.detailValue}>{stats.quizzesCount}</span>
                 </div>
                 <div className={styles.detailItem}>
-                  <span className={styles.detailLabel}>Play Sessions</span>
+                  <span className={styles.detailLabel}>Phiên luyện tập</span>
                   <span className={styles.detailValue}>{stats.attemptsCount}</span>
                 </div>
                 <div className={styles.detailItem}>
-                  <span className={styles.detailLabel}>PK Wins / Draws / Losses</span>
+                  <span className={styles.detailLabel}>Thành tích PK (T/H/B)</span>
                   <span className={styles.detailValue}>
-                    {user.pk_wins ?? 0}W / {user.pk_draws ?? 0}D / {user.pk_losses ?? 0}L
+                    {user.pk_wins ?? 0}T / {user.pk_draws ?? 0}H / {user.pk_losses ?? 0}B
                   </span>
                 </div>
                 <div className={styles.detailItem}>
-                  <span className={styles.detailLabel}>Member Since</span>
+                  <span className={styles.detailLabel}>Ngày tham gia</span>
                   <span className={styles.detailValue}>{formattedJoinDate}</span>
                 </div>
               </div>
@@ -183,34 +179,33 @@ export function ProfilePage() {
                   className={`${styles.btn} ${styles.btnSecondary}`}
                   onClick={handleEditToggle}
                 >
-                  Edit Profile
+                  Chỉnh sửa hồ sơ
                 </button>
                 <button
                   type="button"
                   className={`${styles.btn} ${styles.btnDanger}`}
                   onClick={() => setShowLogoutModal(true)}
                 >
-                  Log Out
+                  Đăng xuất
                 </button>
               </div>
             </>
           ) : (
-            // Edit Mode
             <form onSubmit={handleSave} className={styles.form}>
               <div className={styles.profileHeader}>
                 <div className={styles.avatarWrapper}>
                   {avatarUrl ? (
-                    <img src={avatarUrl} alt="Avatar Preview" className={styles.avatar} />
+                    <img src={avatarUrl} alt="Xem trước ảnh đại diện" className={styles.avatar} />
                   ) : (
                     <div className={styles.avatarPlaceholder}>{getInitial()}</div>
                   )}
                 </div>
-                <span className={styles.badge} style={{ marginTop: 0 }}>Avatar Preview</span>
+                <span className={`${styles.badge} ${styles.badgeCompact}`}>Xem trước ảnh đại diện</span>
               </div>
 
               <div className={styles.formGroup}>
                 <label htmlFor="displayName" className={styles.label}>
-                  Display Name
+                  Tên hiển thị
                 </label>
                 <input
                   type="text"
@@ -218,7 +213,7 @@ export function ProfilePage() {
                   className={styles.input}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Enter your name"
+                  placeholder="Nhập tên hiển thị"
                   maxLength={50}
                   required
                   disabled={isSaving}
@@ -226,7 +221,7 @@ export function ProfilePage() {
               </div>
 
               <div className={styles.formGroup}>
-                <label className={styles.label}>Choose Avatar</label>
+                <label className={styles.label}>Chọn ảnh đại diện mẫu</label>
                 <div className={styles.avatarPickerSection}>
                   <div className={styles.avatarPickerGrid}>
                     {PRESET_AVATARS.map((url) => (
@@ -237,9 +232,9 @@ export function ProfilePage() {
                           avatarUrl === url ? styles.pickerAvatarSelected : ''
                         }`}
                         onClick={() => setAvatarUrl(url)}
-                        aria-label="Select avatar preset"
+                        aria-label="Chọn ảnh đại diện mẫu"
                       >
-                        <img src={url} alt="Preset avatar option" className={styles.pickerAvatar} />
+                        <img src={url} alt="Ảnh đại diện mẫu" className={styles.pickerAvatar} />
                       </button>
                     ))}
                   </div>
@@ -248,7 +243,7 @@ export function ProfilePage() {
 
               <div className={styles.formGroup}>
                 <label htmlFor="customAvatarUrl" className={styles.label}>
-                  Custom Avatar URL
+                  URL ảnh đại diện tùy chỉnh
                 </label>
                 <input
                   type="url"
@@ -272,14 +267,14 @@ export function ProfilePage() {
                   onClick={handleEditToggle}
                   disabled={isSaving}
                 >
-                  Cancel
+                  Hủy
                 </button>
                 <button
                   type="submit"
                   className={`${styles.btn} ${styles.btnPrimary}`}
                   disabled={isSaving}
                 >
-                  {isSaving ? 'Saving...' : 'Save Changes'}
+                  {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
                 </button>
               </div>
             </form>
@@ -287,33 +282,35 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {/* Logout Confirmation Modal */}
-      {showLogoutModal && (
-        <div className={styles.modalOverlay} onClick={() => setShowLogoutModal(false)}>
-          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-            <h3 className={styles.modalTitle}>Confirm Logout</h3>
-            <p className={styles.modalDesc}>
-              Are you sure you want to log out of QIZZ? Offline caching and cloud synchronization will be paused.
-            </p>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnSecondary}`}
-                onClick={() => setShowLogoutModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnDangerSolid}`}
-                onClick={handleLogout}
-              >
-                Log Out
-              </button>
-            </div>
+      <AnimatedModal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        maxWidth="sm"
+        ariaLabel="Xác nhận đăng xuất"
+      >
+        <div className={styles.modalBody}>
+          <h3 className={styles.modalTitle}>Xác nhận đăng xuất</h3>
+          <p className={styles.modalDesc}>
+            Bạn có chắc chắn muốn đăng xuất khỏi QIZZ? Bộ nhớ đệm ngoại tuyến và đồng bộ đám mây sẽ tạm dừng.
+          </p>
+          <div className={styles.modalActions}>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnSecondary}`}
+              onClick={() => setShowLogoutModal(false)}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnDangerSolid}`}
+              onClick={handleLogout}
+            >
+              Đăng xuất
+            </button>
           </div>
         </div>
-      )}
+      </AnimatedModal>
     </ContentLayout>
   );
 }

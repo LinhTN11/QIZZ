@@ -1,20 +1,29 @@
-@keyframes skeleton-shimmer {
+@keyframes skeleton-sweep {
   0% {
-    background-position: -12rem 0;
+    transform: translateX(-100%);
   }
 
   100% {
-    background-position: 12rem 0;
+    transform: translateX(100%);
   }
 }
 
 .skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-bg-secondary);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
   background: linear-gradient(
     90deg,
-    var(--color-bg-secondary) 0%,
+    transparent 0%,
     var(--color-surface-hover) 50%,
-    var(--color-bg-secondary) 100%
+    transparent 100%
   );
-  background-size: 24rem 100%;
-  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  animation: skeleton-sweep 1.4s var(--ease-emphasized) infinite;
 }

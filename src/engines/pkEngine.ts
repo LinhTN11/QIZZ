@@ -1,5 +1,8 @@
 import { AnswerOption, FillInBlankAnswer, Question, QuestionType } from '@/types/models';
 import { PKPlayer, PKQuestion, PKSetupConfig } from '@/types/pk';
+import { normalizeQuestionOrder, shuffleArray } from '@/engines/sessionSplitEngine';
+
+export { shuffleArray };
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -9,15 +12,6 @@ export function generateRoomCode(): string {
     code += ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)];
   }
   return code;
-}
-
-export function shuffleArray<T>(items: T[]): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
 }
 
 export interface BuildPKQuestionResult {
@@ -43,7 +37,7 @@ export function buildPKQuestionSet(
     | 'shuffleAnswers'
   >,
 ): BuildPKQuestionResult {
-  const sorted = [...questions].sort((a, b) => a.order_index - b.order_index);
+  const sorted = normalizeQuestionOrder(questions);
   const autoGradable = sorted.filter((q) => q.type !== QuestionType.OPEN_ENDED);
   const excludedOpenEndedCount = sorted.length - autoGradable.length;
 

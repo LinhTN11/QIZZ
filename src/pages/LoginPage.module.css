@@ -1,65 +1,108 @@
 .page {
   display: grid;
-  min-height: 100vh;
+  min-height: 100dvh;
   place-items: center;
   padding: var(--space-6);
-  background:
-    radial-gradient(circle at 50% 0%, var(--color-bg-secondary), transparent 34rem),
-    var(--color-bg-primary);
+  background-color: var(--color-bg-primary);
+  background-image: radial-gradient(var(--color-border-subtle) 0.0625rem, transparent 0.0625rem);
+  background-size: 1.25rem 1.25rem;
+}
+
+.bezel {
+  width: min(100%, 28rem);
+  padding: 0.3125rem;
+  background: var(--color-surface-inset);
+  border: 0.0625rem solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
 }
 
 .card {
   display: grid;
   justify-items: center;
-  width: min(100%, 28rem);
+  width: 100%;
   padding: var(--space-8);
   text-align: center;
   background: var(--color-bg-elevated);
-  border: 0.0625rem solid var(--color-bg-secondary);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  border: 0.0625rem solid var(--color-border-default);
+  border-radius: calc(var(--radius-xl) - 0.25rem);
+  box-shadow: var(--shadow-inset-top);
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-primary);
+  color: var(--color-text-on-accent);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+  margin-bottom: var(--space-4);
 }
 
 .title {
   margin-top: 0;
+  font-family: var(--font-family-display);
   color: var(--color-text-primary);
   font-size: var(--font-size-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .copy {
   margin-top: var(--space-2);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: 1.5;
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+  max-width: 34ch;
 }
 
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-1);
+  gap: 0.25rem;
   width: 100%;
   margin-top: var(--space-5);
-  padding: var(--space-1);
-  background: var(--color-bg-secondary);
+  padding: 0.25rem;
+  background: var(--color-surface-inset);
+  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-md);
 }
 
 .tabBtn {
+  position: relative;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   background: transparent;
-  font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
 .tabActive {
-  background: var(--color-bg-elevated);
   color: var(--color-text-primary);
-  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+}
+
+.tabIndicator {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg-elevated);
+  border: 0.0625rem solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
+  z-index: 0;
+}
+
+.tabLabel {
+  position: relative;
+  z-index: 1;
 }
 
 .form {
@@ -85,7 +128,7 @@
 
 .label {
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-secondary);
 }
 
@@ -94,7 +137,7 @@
   cursor: pointer;
   font-size: var(--font-size-xs);
   font-weight: 600;
-  color: var(--color-accent-primary);
+  color: var(--color-accent-text);
 }
 
 .forgotBtn:hover:not(:disabled) {
@@ -109,23 +152,23 @@
 
 .input {
   width: 100%;
-  padding: var(--space-3) var(--space-3);
+  padding: 0.625rem var(--space-3);
   font-size: var(--font-size-sm);
-  border: 0.0625rem solid var(--color-bg-secondary);
+  border: 0.0625rem solid var(--color-border-default);
   border-radius: var(--radius-md);
-  background: var(--color-bg-primary);
+  background: var(--color-surface-card);
   color: var(--color-text-primary);
   outline: none;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .passwordWrap .input {
-  padding-right: 3.5rem;
+  padding-right: 2.75rem;
 }
 
 .input:focus {
   border-color: var(--color-accent-primary);
-  box-shadow: var(--shadow-glow-accent);
+  box-shadow: var(--focus-ring);
 }
 
 .togglePwdBtn {
@@ -133,32 +176,38 @@
   right: var(--space-3);
   background: transparent;
   cursor: pointer;
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  color: var(--color-text-secondary);
+  color: var(--color-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+}
+
+.togglePwdBtn:hover {
+  color: var(--color-text-primary);
 }
 
 .submitButton {
   width: 100%;
-  min-height: 2.875rem;
+  min-height: 2.75rem;
   margin-top: var(--space-2);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background: var(--color-accent-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-glow-accent);
-  font-weight: 800;
+  border-radius: var(--radius-full);
+  font-weight: 700;
   font-size: var(--font-size-sm);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .submitButton:hover:not(:disabled) {
-  transform: translateY(-0.0625rem);
-  box-shadow: var(--shadow-lg);
+  background: var(--color-accent-primary-hover);
+}
+
+.submitButton:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .submitButton:disabled {
   cursor: not-allowed;
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 .divider {
@@ -176,7 +225,7 @@
   content: '';
   flex: 1;
   height: 0.0625rem;
-  background: var(--color-bg-secondary);
+  background: var(--color-border-subtle);
 }
 
 .googleButton {
@@ -185,24 +234,24 @@
   justify-content: center;
   gap: var(--space-2);
   width: 100%;
-  min-height: 2.75rem;
+  min-height: 2.625rem;
   color: var(--color-text-primary);
-  background: var(--color-bg-primary);
-  border: 0.0625rem solid var(--color-bg-secondary);
+  background: var(--color-surface-card);
+  border: 0.0625rem solid var(--color-border-default);
   border-radius: var(--radius-md);
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--font-size-sm);
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .googleButton:hover:not(:disabled) {
   background: var(--color-surface-hover);
-  border-color: var(--color-accent-primary);
+  border-color: var(--color-border-strong);
 }
 
 .googleButton:disabled {
   cursor: not-allowed;
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 .configNotice,
@@ -211,20 +260,26 @@
   width: 100%;
   margin-top: var(--space-4);
   padding: var(--space-3) var(--space-4);
-  background: var(--color-bg-secondary);
   border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
+  border: 0.0625rem solid transparent;
+  font-size: var(--font-size-xs);
   line-height: 1.5;
 }
 
 .configNotice {
+  background: var(--color-warning-subtle);
+  border-color: var(--color-warning-border);
   color: var(--color-accent-warning);
 }
 
 .error {
+  background: var(--color-error-subtle);
+  border-color: var(--color-error-border);
   color: var(--color-accent-error);
 }
 
 .info {
+  background: var(--color-success-subtle);
+  border-color: var(--color-success-border);
   color: var(--color-accent-success);
 }

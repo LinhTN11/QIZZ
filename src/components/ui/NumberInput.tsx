@@ -1,4 +1,5 @@
 import React from 'react';
+import { Minus, Plus } from '@phosphor-icons/react';
 import styles from './NumberInput.module.css';
 
 interface NumberInputProps {
@@ -25,21 +26,13 @@ export function NumberInput({
   const handleDecrement = () => {
     if (disabled) return;
     const newValue = value - step;
-    if (min !== undefined && newValue < min) {
-      onChange(min);
-    } else {
-      onChange(newValue);
-    }
+    onChange(min !== undefined && newValue < min ? min : newValue);
   };
 
   const handleIncrement = () => {
     if (disabled) return;
     const newValue = value + step;
-    if (max !== undefined && newValue > max) {
-      onChange(max);
-    } else {
-      onChange(newValue);
-    }
+    onChange(max !== undefined && newValue > max ? max : newValue);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -71,9 +64,7 @@ export function NumberInput({
         disabled={isMinusDisabled}
         aria-label="Giảm"
       >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
+        <Minus size={13} weight="bold" aria-hidden="true" />
       </button>
       <input
         id={id}
@@ -94,10 +85,7 @@ export function NumberInput({
         disabled={isPlusDisabled}
         aria-label="Tăng"
       >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
+        <Plus size={13} weight="bold" aria-hidden="true" />
       </button>
     </div>
   );

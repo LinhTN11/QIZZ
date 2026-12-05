@@ -1,75 +1,117 @@
+.container {
+  max-width: 50rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .panel {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-6);
-  max-width: 48rem;
-  padding: var(--space-6);
+  padding: var(--space-5) var(--space-6);
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-bg-secondary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  border: 0.0625rem solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xs);
+  flex-wrap: wrap;
 }
 
 .label {
   margin-bottom: var(--space-1);
   color: var(--color-text-primary);
   font-weight: 700;
+  font-size: var(--font-size-sm);
 }
 
 .help {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
 }
 
 .statusText {
   margin-top: var(--space-2);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-xs);
   font-weight: 600;
 }
 
 .segmented {
   display: inline-flex;
-  padding: var(--space-1);
-  background: var(--color-bg-secondary);
+  padding: 0.25rem;
+  background: var(--color-surface-inset);
+  border: 0.0625rem solid var(--color-border-subtle);
   border-radius: var(--radius-md);
+  gap: 0.25rem;
 }
 
 .option {
-  min-height: 2.25rem;
+  position: relative;
+  min-height: 2.125rem;
   padding: 0 var(--space-4);
   color: var(--color-text-secondary);
   background: transparent;
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-  text-transform: capitalize;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  transition: color var(--transition-fast);
 }
 
 .selected {
   color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.optionPill {
+  position: absolute;
+  inset: 0;
   background: var(--color-bg-elevated);
-  box-shadow: var(--shadow-sm);
+  border: 0.0625rem solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
+  z-index: 0;
+}
+
+.optionLabel {
+  position: relative;
+  z-index: 1;
 }
 
 .sectionTitle {
-  font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-base);
+  font-weight: 800;
   color: var(--color-text-primary);
-  margin: var(--space-8) 0 var(--space-4) 0;
+  margin: var(--space-4) 0 0;
 }
 
 .importExportSection {
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-bg-secondary);
-  border-radius: var(--radius-md);
+  border: 0.0625rem solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
   padding: var(--space-6);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  max-width: 48rem;
+  gap: var(--space-5);
+}
+
+.errorBanner {
+  color: var(--color-accent-error);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.divider {
+  border: 0;
+  border-top: 0.0625rem solid var(--color-border-subtle);
+  margin: 0;
+}
+
+.hiddenFileInput {
+  display: none;
 }
 
 .actionRow {
@@ -87,52 +129,53 @@
 }
 
 .select {
-  min-width: 15rem;
+  min-width: 14rem;
 }
 
 .buttonGroup {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .btn {
   padding: var(--space-2) var(--space-4);
   background: var(--color-accent-primary);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   border: none;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
   font-weight: 700;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .btn:hover:not(:disabled) {
-  opacity: 0.9;
+  background: var(--color-accent-primary-hover);
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .btnOutline {
   padding: var(--space-2) var(--space-4);
-  background: transparent;
-  border: 1px solid var(--color-bg-secondary);
+  background: var(--color-surface-inset);
+  border: 0.0625rem solid var(--color-border-default);
   color: var(--color-text-primary);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  font-weight: 700;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .btnOutline:hover:not(:disabled) {
-  background: var(--color-bg-secondary);
+  background: var(--color-surface-hover);
 }
 
 .btnOutline:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }

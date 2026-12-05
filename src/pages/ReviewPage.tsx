@@ -1,15 +1,18 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
+import { motion } from 'framer-motion';
+import { ArrowRight, Brain } from '@phosphor-icons/react';
 import { useSRSStore } from '@/stores/srsStore';
 import { useAuthStore } from '@/stores/authStore';
 import { getReviewForecast } from '@/engines/fsrsEngine';
 import { ContentLayout } from '@/components/layout/ContentLayout';
+import { SPRING_SURFACE } from '@/styles/motion';
 import styles from './ReviewPage.module.css';
 
 export function ReviewPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  
+
   const dueCount = useSRSStore((state) => state.dueCount);
   const allCards = useSRSStore((state) => state.allCards);
   const fetchDueCards = useSRSStore((state) => state.fetchDueCards);
@@ -27,60 +30,66 @@ export function ReviewPage() {
     navigate('/review/session');
   };
 
-  // Generate 7-day memory forecast
   const forecast = getReviewForecast(allCards, 7);
   const maxDueCount = Math.max(...forecast.map((f) => f.dueCount), 1);
 
   const formatForecastDate = (dateStr: string) => {
-    // Append T00:00:00 to parse as local date
     const d = new Date(`${dateStr}T00:00:00`);
-    
-    // Check if it is today
     const today = new Date();
     if (d.toDateString() === today.toDateString()) {
-      return 'Today';
+      return 'Hôm nay';
     }
-    
-    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    return d.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' });
   };
 
   return (
-    <ContentLayout title="Review">
+    <ContentLayout title="Ôn tập ngắt quãng (SRS)">
       <div className={styles.container}>
         {/* Due Status Card */}
-        <div className={styles.statusCard}>
-          <div className={styles.dueNumber}>
-            {isLoading ? '...' : dueCount}
+        <div className={styles.statusBezel}>
+          <div className={styles.statusCard}>
+            <div className={styles.statusTag}>
+              <Brain size={15} weight="duotone" aria-hidden="true" />
+              <span>FSRS Memory Engine</span>
+            </div>
+            <div className={styles.dueNumber}>{isLoading ? '...' : dueCount}</div>
+            <h2 className={styles.dueTitle}>Thẻ đến hạn hôm nay</h2>
+            <p className={styles.dueDesc}>
+              Ôn lại các câu hỏi đến ngưỡng quên để duy trì độ bền trí nhớ dài hạn.
+            </p>
+            <button
+              type="button"
+              className={styles.reviewBtn}
+              onClick={handleStartReview}
+              disabled={dueCount === 0 || isLoading}
+            >
+              <span>
+                {isLoading
+                  ? 'Đang tải...'
+                  : dueCount === 0
+                  ? 'Đã hoàn tất hôm nay'
+                  : 'Bắt đầu ôn tập'}
+              </span>
+              {dueCount > 0 && !isLoading && <ArrowRight size={15} weight="bold" aria-hidden="true" />}
+            </button>
           </div>
-          <h2 className={styles.dueTitle}>Due Reviews</h2>
-          <p className={styles.dueDesc}>
-            Review your saved questions to keep them fresh in your active memory.
-          </p>
-          <button
-            type="button"
-            className={styles.reviewBtn}
-            onClick={handleStartReview}
-            disabled={dueCount === 0 || isLoading}
-          >
-            {isLoading ? 'Loading...' : dueCount === 0 ? 'All Caught Up!' : 'Start Review'}
-          </button>
         </div>
 
         {/* Memory Forecast Card */}
         <div className={styles.forecastCard}>
-          <h2 className={styles.forecastTitle}>Memory Forecast</h2>
+          <h2 className={styles.forecastTitle}>Dự báo 7 ngày tới</h2>
           <div className={styles.forecastList}>
             {forecast.map((item) => {
-              const percentage = (item.dueCount / maxDueCount) * 100;
+              const ratio = Math.min(1, Math.max(0, item.dueCount / maxDueCount));
               return (
                 <div key={item.date} className={styles.forecastRow}>
-                  <span className={styles.dateLabel}>
-                    {formatForecastDate(item.date)}
-                  </span>
+                  <span className={styles.dateLabel}>{formatForecastDate(item.date)}</span>
                   <div className={styles.barTrack}>
-                    <div
+                    <motion.div
                       className={styles.barFill}
-                      style={{ width: `${percentage}%` }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: ratio }}
+                      transition={SPRING_SURFACE}
                     />
                   </div>
                   <span className={styles.barVal}>{item.dueCount}</span>

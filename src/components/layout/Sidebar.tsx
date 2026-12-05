@@ -1,20 +1,34 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import {
+  Books,
+  Brain,
+  CaretLeft,
+  CaretRight,
+  ChartBar,
+  Compass,
+  Lightning,
+  SignOut,
+  SlidersHorizontal,
+  SquaresFour,
+  UserCircle,
+} from '@phosphor-icons/react';
 import { SidebarItem } from '@/components/layout/SidebarItem';
 import { SyncStatus } from '@/components/layout/SyncStatus';
+import { AnimatedModal } from '@/components/ui/AnimatedModal';
 import { useSRSStore } from '@/stores/srsStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useAuthStore } from '@/stores/authStore';
 import styles from './Sidebar.module.css';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', icon: 'D', label: 'Dashboard' },
-  { to: '/quizzes', icon: 'Q', label: 'My Quizzes' },
-  { to: '/review', icon: 'R', label: 'Review' },
-  { to: '/explore', icon: 'E', label: 'Explore' },
-  { to: '/pk', icon: '⚔', label: 'Đấu PK' },
-  { to: '/statistics', icon: 'S', label: 'Statistics' },
-  { to: '/settings', icon: 'T', label: 'Settings' },
+  { to: '/dashboard', label: 'Tổng quan', icon: <SquaresFour size={18} weight="regular" /> },
+  { to: '/quizzes', label: 'Bộ đề', icon: <Books size={18} weight="regular" /> },
+  { to: '/review', label: 'Ôn tập SRS', icon: <Brain size={18} weight="regular" /> },
+  { to: '/explore', label: 'Khám phá', icon: <Compass size={18} weight="regular" /> },
+  { to: '/pk', label: 'Đấu PK', icon: <Lightning size={18} weight="regular" /> },
+  { to: '/statistics', label: 'Thống kê', icon: <ChartBar size={18} weight="regular" /> },
+  { to: '/settings', label: 'Cài đặt', icon: <SlidersHorizontal size={18} weight="regular" /> },
 ];
 
 export function Sidebar() {
@@ -40,22 +54,28 @@ export function Sidebar() {
 
   return (
     <>
-      <aside className={sidebarClassName} aria-label="Primary navigation">
-        <div className={styles.brand}>
-          <div className={styles.logo} aria-hidden="true">
-            Q
+      <aside className={sidebarClassName} aria-label="Điều hướng chính">
+        <div className={styles.brandRow}>
+          <div className={styles.brand}>
+            <div className={styles.logo} aria-hidden="true">
+              Q
+            </div>
+            {isExpanded ? <span className={styles.brandText}>QIZZ</span> : null}
           </div>
-          {isExpanded ? <span className={styles.brandText}>QIZZ</span> : null}
-        </div>
 
-        <button
-          className={styles.toggle}
-          type="button"
-          aria-label={isExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
-          onClick={() => setSidebarExpanded(!isExpanded)}
-        >
-          {isExpanded ? '<' : '>'}
-        </button>
+          <button
+            className={styles.toggle}
+            type="button"
+            aria-label={isExpanded ? 'Thu gọn thanh bên' : 'Mở rộng thanh bên'}
+            onClick={() => setSidebarExpanded(!isExpanded)}
+          >
+            {isExpanded ? (
+              <CaretLeft size={14} weight="bold" aria-hidden="true" />
+            ) : (
+              <CaretRight size={14} weight="bold" aria-hidden="true" />
+            )}
+          </button>
+        </div>
 
         <nav className={styles.nav}>
           {NAV_ITEMS.map((item) => (
@@ -72,49 +92,56 @@ export function Sidebar() {
 
         <div className={styles.profile}>
           {isExpanded ? <SyncStatus /> : null}
-          <SidebarItem to="/profile" icon="P" label="Profile" isExpanded={isExpanded} />
+          <SidebarItem
+            to="/profile"
+            icon={<UserCircle size={18} weight="regular" />}
+            label="Hồ sơ"
+            isExpanded={isExpanded}
+          />
           <button
             type="button"
             className={logoutBtnClassName}
             onClick={() => setShowLogoutModal(true)}
-            aria-label="Log Out"
+            aria-label="Đăng xuất"
+            title={!isExpanded ? 'Đăng xuất' : undefined}
           >
             <span className={styles.icon} aria-hidden="true">
-              ⎋
+              <SignOut size={18} weight="regular" />
             </span>
-            {isExpanded ? <span className={styles.label}>Log Out</span> : null}
+            {isExpanded ? <span className={styles.label}>Đăng xuất</span> : null}
           </button>
         </div>
       </aside>
 
-      {/* Logout Confirmation Modal */}
-      {showLogoutModal && (
-        <div className={styles.modalOverlay} onClick={() => setShowLogoutModal(false)}>
-          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-            <h3 className={styles.modalTitle}>Confirm Logout</h3>
-            <p className={styles.modalDesc}>
-              Are you sure you want to log out of QIZZ? Offline caching and cloud synchronization will be paused.
-            </p>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnSecondary}`}
-                onClick={() => setShowLogoutModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnDangerSolid}`}
-                onClick={handleLogout}
-              >
-                Log Out
-              </button>
-            </div>
+      <AnimatedModal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        maxWidth="sm"
+        ariaLabel="Xác nhận đăng xuất"
+      >
+        <div className={styles.modalBody}>
+          <h3 className={styles.modalTitle}>Xác nhận đăng xuất</h3>
+          <p className={styles.modalDesc}>
+            Bạn có chắc chắn muốn đăng xuất khỏi QIZZ? Quá trình lưu đệm ngoại tuyến và đồng bộ đám mây sẽ tạm dừng.
+          </p>
+          <div className={styles.modalActions}>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnSecondary}`}
+              onClick={() => setShowLogoutModal(false)}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnDangerSolid}`}
+              onClick={handleLogout}
+            >
+              Đăng xuất
+            </button>
           </div>
         </div>
-      )}
+      </AnimatedModal>
     </>
   );
 }
-

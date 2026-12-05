@@ -117,8 +117,8 @@
 
 .primaryBtn {
   background: var(--color-accent-primary);
-  color: #ffffff;
-  box-shadow: var(--shadow-glow-accent);
+  color: var(--color-text-on-accent);
+  border-radius: var(--radius-full);
 }
 
 .secondaryBtn {

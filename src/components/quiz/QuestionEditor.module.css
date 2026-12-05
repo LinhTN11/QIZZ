@@ -433,8 +433,8 @@
 
 .uploadZoneActive {
   border-color: var(--color-accent-primary);
-  background: rgba(var(--color-accent-primary-rgb, 99, 102, 241), 0.05);
-  box-shadow: 0 0 0 3px rgba(var(--color-accent-primary-rgb, 99, 102, 241), 0.15);
+  background: var(--color-accent-subtle);
+  box-shadow: var(--focus-ring);
   opacity: 1;
 }
 

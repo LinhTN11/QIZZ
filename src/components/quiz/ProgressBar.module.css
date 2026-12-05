@@ -2,28 +2,36 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0.375rem;
 }
 
 .label {
   display: flex;
   justify-content: space-between;
-  font-size: var(--font-size-sm);
+  align-items: baseline;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  font-weight: 500;
+  font-weight: 600;
+}
+
+.counter,
+.pct {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .track {
   width: 100%;
-  height: 0.5rem;
+  height: 0.375rem;
   background: var(--color-bg-secondary);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
 
 .fill {
+  width: 100%;
   height: 100%;
   background: var(--color-accent-primary);
   border-radius: var(--radius-full);
-  transition: width var(--transition-base);
+  transform-origin: left center;
 }

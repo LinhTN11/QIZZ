@@ -11,6 +11,8 @@
 
 html {
   font-family: var(--font-family-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -18,7 +20,7 @@ html {
 
 body {
   min-width: 20rem;
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 button,

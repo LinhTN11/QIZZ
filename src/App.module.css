@@ -1,14 +1,16 @@
 .shell {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .loading {
   display: grid;
-  min-height: 100vh;
+  min-height: 100dvh;
   place-items: center;
   color: var(--color-text-secondary);
   background: var(--color-bg-primary);
-  font-weight: 700;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }

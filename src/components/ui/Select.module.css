@@ -8,33 +8,51 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   width: 100%;
-  padding: 0.625rem 1rem;
+  min-height: 2.625rem;
+  padding: 0.5625rem 0.875rem;
   background-color: var(--color-surface-card);
-  border: 1px solid var(--color-bg-secondary);
+  border: 0.0625rem solid var(--color-border-default);
   color: var(--color-text-primary);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
   text-align: left;
 }
 
-.selectTrigger:focus {
+.selectTrigger:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface-hover);
+}
+
+.selectTrigger:focus-visible {
   outline: none;
   border-color: var(--color-accent-primary);
-  box-shadow: var(--shadow-glow-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.selectValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .selectArrow {
   color: var(--color-text-tertiary);
-  transition: transform var(--transition-fast);
+  flex-shrink: 0;
+  transition: transform var(--transition-fast), color var(--transition-fast);
 }
 
 .isOpen .selectArrow {
   transform: rotate(180deg);
-  color: var(--color-accent-primary);
+  color: var(--color-accent-text);
 }
 
 .isOpen .selectTrigger {
@@ -42,60 +60,56 @@
 }
 
 .disabled .selectTrigger {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-/* Dropdown Popup List */
 .selectDropdown {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 0.375rem);
   left: 0;
   width: 100%;
-  background-color: var(--color-surface-card);
-  border: 1px solid var(--color-bg-secondary);
+  background-color: var(--color-bg-elevated);
+  border: 0.0625rem solid var(--color-border-default);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg), 0 10px 15px -3px rgba(0, 0, 0, 0.3);
-  z-index: 100;
-  padding: 4px;
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-dropdown);
+  padding: var(--space-1);
   margin: 0;
   list-style: none;
-  max-height: 200px;
+  max-height: 13.5rem;
   overflow-y: auto;
   box-sizing: border-box;
-  animation: dropdownFadeIn 0.15s ease-out;
-}
-
-@keyframes dropdownFadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  transform-origin: top center;
 }
 
 .selectOption {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   padding: 0.5rem 0.75rem;
   font-size: var(--font-size-sm);
   color: var(--color-text-primary);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
   font-weight: 500;
 }
 
 .selectOption:hover {
-  background-color: var(--color-bg-secondary);
-  color: var(--color-text-primary);
+  background-color: var(--color-surface-hover);
 }
 
 .selectOption.isSelected {
-  background-color: rgba(99, 102, 241, 0.15);
-  color: var(--color-accent-primary);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent-text);
   font-weight: 700;
 }
 
 .checkIcon {
-  color: var(--color-accent-primary);
+  color: var(--color-accent-text);
   flex-shrink: 0;
 }

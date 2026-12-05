@@ -1,10 +1,12 @@
-import { memo } from 'react';
+import { memo, ReactNode } from 'react';
 import { NavLink } from 'react-router';
+import { motion } from 'framer-motion';
+import { SPRING_SNAPPY } from '@/styles/motion';
 import styles from './SidebarItem.module.css';
 
 interface SidebarItemProps {
   to: string;
-  icon: string;
+  icon: ReactNode;
   label: string;
   isExpanded: boolean;
   badge?: number;
@@ -24,16 +26,29 @@ export const SidebarItem = memo(function SidebarItem({
         `${styles.item} ${isActive ? styles.active : ''} ${!isExpanded ? styles.collapsed : ''}`
       }
       aria-label={label}
+      title={!isExpanded ? label : undefined}
     >
-      <span className={styles.icon} aria-hidden="true">
-        {icon}
-      </span>
-      {isExpanded ? <span className={styles.label}>{label}</span> : null}
-      {badge && badge > 0 ? (
-        <span className={`${styles.badge} ${!isExpanded ? styles.collapsedBadge : ''}`}>
-          {badge}
-        </span>
-      ) : null}
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <motion.span
+              layoutId="sidebarActiveIndicator"
+              className={styles.activeIndicator}
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+            />
+          )}
+          <span className={styles.icon} aria-hidden="true">
+            {icon}
+          </span>
+          {isExpanded ? <span className={styles.label}>{label}</span> : null}
+          {badge && badge > 0 ? (
+            <span className={`${styles.badge} ${!isExpanded ? styles.collapsedBadge : ''}`}>
+              {badge}
+            </span>
+          ) : null}
+        </>
+      )}
     </NavLink>
   );
 });

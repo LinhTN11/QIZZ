@@ -24,6 +24,8 @@ import { createNewCard, reviewCard } from '@/engines/fsrsEngine';
 import { queueSyncOperation, toSyncPayload } from '@/data/syncQueue';
 import { doc, setDoc } from 'firebase/firestore';
 import { firebaseAuth, firestoreDb, isFirebaseConfigured, stripUndefined } from '@/data/firebaseClient';
+import { applySessionSplit, SessionSplitConfig, shuffleArray } from '@/engines/sessionSplitEngine';
+import { markChunkCompleted } from '@/utils/splitProgress';
 
 type SessionState = 'idle' | 'countdown' | 'active' | 'paused' | 'timer_expired' | 'results';
 type FeedbackState = 'none' | 'correct' | 'wrong';
@@ -32,6 +34,16 @@ export interface SessionConfig {
   shuffleQuestions?: boolean;
   shuffleAnswers?: boolean;
   questionLimit?: number | null;
+  splitConfig?: SessionSplitConfig;
+}
+
+export interface SessionSourceInput {
+  questions: Question[];
+  options: AnswerOption[];
+  fibs: FillInBlankAnswer[];
+  shuffleQuestions: boolean;
+  shuffleAnswers: boolean;
+  isRemoteSession: boolean;
 }
 
 export interface CompletedSessionResult {
@@ -42,6 +54,11 @@ export interface CompletedSessionResult {
   fillInBlankMap: Record<string, FillInBlankAnswer | null>;
   attemptAnswers: AttemptAnswer[];
   isRemoteSession: boolean;
+  splitLabel: string | null;
+  splitConfig: SessionSplitConfig | null;
+  nextChunkConfig: SessionSplitConfig | null;
+  nextChunkLabel: string | null;
+  sourceSessionInput: SessionSourceInput | null;
 }
 
 interface QuizSessionState {
@@ -55,6 +72,13 @@ interface QuizSessionState {
 
   // Remote session flag (direct play from Explore, no clone)
   isRemoteSession: boolean;
+
+  // Split Metadata
+  splitLabel: string | null;
+  splitConfig: SessionSplitConfig | null;
+  nextChunkConfig: SessionSplitConfig | null;
+  nextChunkLabel: string | null;
+  sourceSessionInput: SessionSourceInput | null;
 
   // Question Queue
   currentIndex: number;
@@ -110,15 +134,6 @@ interface QuizSessionState {
 let pendingInitialAttemptPromise: Promise<void> | null = null;
 let currentInitialAttempt: QuizAttempt | null = null;
 
-function shuffleArray<T>(array: T[]): T[] {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
-
 export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
   return {
     sessionId: null,
@@ -128,6 +143,11 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
     fillInBlankMap: {},
     isRemoteSession: false,
     startedAt: null,
+    splitLabel: null,
+    splitConfig: null,
+    nextChunkConfig: null,
+    nextChunkLabel: null,
+    sourceSessionInput: null,
 
     currentIndex: 0,
     questionQueue: [],
@@ -159,26 +179,18 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
       }
 
       const sessionId = uuidv4();
-      
-      // 1. Process questions (shuffle / order)
-      let processedQuestions = [...questions];
-      if (config?.shuffleQuestions) {
-        processedQuestions = shuffleArray(processedQuestions);
-      } else {
-        processedQuestions.sort((a, b) => a.order_index - b.order_index);
-      }
 
-      // 2. Limit number of questions (split)
-      const limit = config?.questionLimit;
-      if (typeof limit === 'number' && limit > 0 && limit < processedQuestions.length) {
-        if (config?.shuffleQuestions) {
-          processedQuestions = processedQuestions.slice(0, limit);
-        } else {
-          // Select random subset but keep original order sequence
-          const randomSubset = shuffleArray(processedQuestions).slice(0, limit);
-          processedQuestions = randomSubset.sort((a, b) => a.order_index - b.order_index);
-        }
-      }
+      // 1 & 2. Order normalization, sequential or random splitting, and optional shuffle
+      const splitResult = applySessionSplit(questions, {
+        splitConfig: config?.splitConfig,
+        shuffleQuestions: config?.shuffleQuestions,
+        questionLimit: config?.questionLimit,
+      });
+      const processedQuestions = splitResult.questions;
+      const effectiveSplitConfig: SessionSplitConfig = config?.splitConfig ?? {
+        mode: splitResult.mode,
+        ...(splitResult.mode === 'random_subset' ? { randomCount: processedQuestions.length } : {}),
+      };
 
       const questionQueue = processedQuestions.map((q) => q.id);
       const answerOptionsMap: Record<string, AnswerOption[]> = {};
@@ -265,6 +277,18 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
         fillInBlankMap,
         startedAt: nowStr,
         isRemoteSession: isRemote,
+        splitLabel: splitResult.label,
+        splitConfig: effectiveSplitConfig,
+        nextChunkConfig: splitResult.nextChunkConfig,
+        nextChunkLabel: splitResult.nextChunkLabel,
+        sourceSessionInput: {
+          questions,
+          options,
+          fibs,
+          shuffleQuestions: Boolean(config?.shuffleQuestions),
+          shuffleAnswers: Boolean(config?.shuffleAnswers),
+          isRemoteSession: isRemote,
+        },
         currentIndex: 0,
         questionQueue,
         answeredMap: {},
@@ -496,6 +520,11 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
         answeredMap,
         wrongCountMap,
         isRemoteSession,
+        splitLabel,
+        splitConfig,
+        nextChunkConfig,
+        nextChunkLabel,
+        sourceSessionInput,
       } = get();
 
       if (timerIntervalId) {
@@ -545,7 +574,20 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
         fillInBlankMap,
         attemptAnswers: orderedAnswers,
         isRemoteSession,
+        splitLabel,
+        splitConfig,
+        nextChunkConfig,
+        nextChunkLabel,
+        sourceSessionInput,
       };
+
+      if (
+        splitConfig?.mode === 'sequential_chunk' &&
+        typeof splitConfig.chunkSize === 'number' &&
+        typeof splitConfig.chunkIndex === 'number'
+      ) {
+        markChunkCompleted(quizSet.id, splitConfig.chunkSize, splitConfig.chunkIndex, score);
+      }
 
       if (isRemoteSession && isFirebaseConfigured()) {
         try {
@@ -723,6 +765,11 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
         fillInBlankMap: {},
         startedAt: null,
         isRemoteSession: false,
+        splitLabel: null,
+        splitConfig: null,
+        nextChunkConfig: null,
+        nextChunkLabel: null,
+        sourceSessionInput: null,
         currentIndex: 0,
         questionQueue: [],
         answeredMap: {},

@@ -1,5 +1,6 @@
 import { lazy, ReactNode, Suspense, useEffect } from 'react';
 import { Navigate, Route, HashRouter as Router, Routes } from 'react-router';
+import { MotionConfig } from 'framer-motion';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { UpdateBanner } from '@/components/common/UpdateBanner';
 import { useTheme } from '@/hooks/useTheme';
@@ -97,53 +98,55 @@ export function App() {
   }, [restoreSession]);
 
   return (
-    <Router>
-      <UpdateBanner />
-      <Suspense fallback={<div className={styles.loading}>Loading QIZZ...</div>}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-            <Route
-              path="/quiz/session/:id"
-              element={
-                <ProtectedRoute>
-                  <QuizSessionPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/quiz/results/:attemptId"
-              element={
-                <ProtectedRoute>
-                  <ResultsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/review/session"
-              element={
-                <ProtectedRoute>
-                  <SRSReviewPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/pk/room/:roomId"
-              element={
-                <ProtectedRoute>
-                  <PKRoomPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/*"
-              element={
-                <ProtectedRoute>
-                  <AppShell />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-      </Suspense>
-    </Router>
+    <MotionConfig reducedMotion="user">
+      <Router>
+        <UpdateBanner />
+        <Suspense fallback={<div className={styles.loading}>Đang tải QIZZ...</div>}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/quiz/session/:id"
+                element={
+                  <ProtectedRoute>
+                    <QuizSessionPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/quiz/results/:attemptId"
+                element={
+                  <ProtectedRoute>
+                    <ResultsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/review/session"
+                element={
+                  <ProtectedRoute>
+                    <SRSReviewPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/pk/room/:roomId"
+                element={
+                  <ProtectedRoute>
+                    <PKRoomPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/*"
+                element={
+                  <ProtectedRoute>
+                    <AppShell />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+        </Suspense>
+      </Router>
+    </MotionConfig>
   );
 }

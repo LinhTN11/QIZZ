@@ -1,10 +1,28 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { motion } from 'framer-motion';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BellRinging,
+  BookOpenText,
+  Books,
+  Brain,
+  Check,
+  Clock,
+  Compass,
+  Fire,
+  Lightning,
+  PlayCircle,
+  Plus,
+  Target,
+} from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores/authStore';
 import { useSRSStore } from '@/stores/srsStore';
 import { quizRepository } from '@/data/repositories/quizRepository';
 import { attemptRepository } from '@/data/repositories/attemptRepository';
 import { QuizAttempt } from '@/types/models';
+import { staggerContainerVariants, staggerItemVariants } from '@/styles/motion';
 import styles from './DashboardPage.module.css';
 
 interface DashboardStats {
@@ -19,7 +37,7 @@ type AttemptWithTitle = QuizAttempt & { quiz_title: string };
 export function DashboardPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  
+
   const dueCount = useSRSStore((state) => state.dueCount);
   const fetchDueCards = useSRSStore((state) => state.fetchDueCards);
 
@@ -32,7 +50,9 @@ export function DashboardPage() {
   });
   const [recentAttempts, setRecentAttempts] = useState<AttemptWithTitle[]>([]);
   const [streak, setStreak] = useState(0);
-  const [weekStatus, setWeekStatus] = useState<{ dayLabel: string; active: boolean; isToday: boolean; isFuture: boolean }[]>([]);
+  const [weekStatus, setWeekStatus] = useState<
+    { dayLabel: string; active: boolean; isToday: boolean; isFuture: boolean }[]
+  >([]);
 
   useEffect(() => {
     if (!user) return;
@@ -40,14 +60,11 @@ export function DashboardPage() {
     const loadDashboardData = async () => {
       try {
         setIsLoading(true);
-        // Load SRS due count
         void fetchDueCards(user.id);
 
-        // Load quiz sets
         const quizSets = await quizRepository.listByUser(user.id);
         const quizSetCount = quizSets.length;
 
-        // Load attempts
         const allAttempts = await attemptRepository.listAllAttempts(user.id);
         const completedAttempts = allAttempts.filter((a) => a.completed_at !== null);
         const totalAttempts = allAttempts.length;
@@ -70,11 +87,9 @@ export function DashboardPage() {
           averageTimeSpent,
         });
 
-        // Load 5 recent attempts with quiz set titles
         const recent = await attemptRepository.listRecentAttemptsWithQuizTitle(user.id, 5);
         setRecentAttempts(recent);
 
-        // Calculate Study Streak (local timezone-safe)
         const getLocalDateStr = (date: Date) => {
           const y = date.getFullYear();
           const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -82,9 +97,7 @@ export function DashboardPage() {
           return `${y}-${m}-${d}`;
         };
 
-        const attemptDates = new Set(
-          allAttempts.map((a) => getLocalDateStr(new Date(a.started_at)))
-        );
+        const attemptDates = new Set(allAttempts.map((a) => getLocalDateStr(new Date(a.started_at))));
 
         let currentStreak = 0;
         const today = new Date();
@@ -94,7 +107,7 @@ export function DashboardPage() {
         yesterday.setDate(yesterday.getDate() - 1);
         const yesterdayStr = getLocalDateStr(yesterday);
 
-        let checkDate = new Date(today);
+        const checkDate = new Date(today);
         if (attemptDates.has(todayStr)) {
           while (attemptDates.has(getLocalDateStr(checkDate))) {
             currentStreak++;
@@ -110,18 +123,18 @@ export function DashboardPage() {
 
         const weekStatusList = [];
         const dayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-        const todayDay = today.getDay(); // 0 is Sunday, 1 is Monday, etc.
+        const todayDay = today.getDay();
         const mondayOffset = todayDay === 0 ? -6 : 1 - todayDay;
 
         for (let i = 0; i < 7; i++) {
           const d = new Date(today);
           d.setDate(today.getDate() + mondayOffset + i);
           const dateStr = getLocalDateStr(d);
-          
+
           const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
           const startOfD = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
           const isFuture = startOfD > startOfToday;
-          
+
           weekStatusList.push({
             dayLabel: dayLabels[i],
             active: attemptDates.has(dateStr),
@@ -147,23 +160,30 @@ export function DashboardPage() {
 
   const getGreeting = () => {
     const hours = new Date().getHours();
-    if (hours < 12) return 'Good Morning';
-    if (hours < 18) return 'Good Afternoon';
-    return 'Good Evening';
+    if (hours < 12) return 'Chào buổi sáng';
+    if (hours < 18) return 'Chào buổi chiều';
+    return 'Chào buổi tối';
   };
+
+  const todayFormatted = new Date().toLocaleDateString('vi-VN', {
+    weekday: 'long',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 
   const formatRelativeTime = (isoString: string) => {
     const date = new Date(isoString);
     const now = new Date();
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    if (seconds < 60) return 'Just now';
+    if (seconds < 60) return 'Vừa xong';
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
+    if (minutes < 60) return `${minutes} phút trước`;
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
+    if (hours < 24) return `${hours} giờ trước`;
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${days}d ago`;
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    if (days < 7) return `${days} ngày trước`;
+    return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
   };
 
   const formatTimeSpent = (seconds: number) => {
@@ -182,331 +202,235 @@ export function DashboardPage() {
   if (isLoading) {
     return (
       <div className={styles.container}>
-        <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-          Loading dashboard data...
+        <div className={styles.loadingGrid}>
+          <div className={`${styles.skeletonBanner} skeleton`} />
+          <div className={styles.statsGrid}>
+            <div className={`${styles.skeletonCard} skeleton`} />
+            <div className={`${styles.skeletonCard} skeleton`} />
+            <div className={`${styles.skeletonCard} skeleton`} />
+            <div className={`${styles.skeletonCard} skeleton`} />
+          </div>
         </div>
       </div>
     );
   }
 
-  const displayName = user?.display_name || user?.email || 'Learner';
+  const displayName = user?.display_name || user?.email || 'Học viên';
 
   return (
-    <div className={styles.container}>
-      {/* Greeting Banner */}
-      <section className={styles.banner}>
-        {/* Animated clouds background */}
-        <div className={styles.bannerClouds}>
-          <svg className={styles.cloudOne} width="120" height="40" viewBox="0 0 120 40" fill="rgba(255, 255, 255, 0.12)">
-            <path d="M20,30 Q30,15 45,20 Q55,5 75,12 Q90,10 100,25 Q110,25 105,35 L20,35 Z" />
-          </svg>
-          <svg className={styles.cloudTwo} width="80" height="30" viewBox="0 0 80 30" fill="rgba(255, 255, 255, 0.1)">
-            <path d="M10,22 Q18,10 30,15 Q38,5 50,10 Q60,8 68,18 Q75,18 72,25 L10,25 Z" />
-          </svg>
-        </div>
-
-        <div className={styles.bannerContent}>
+    <motion.div
+      className={styles.container}
+      variants={staggerContainerVariants}
+      initial="hidden"
+      animate="visible"
+    >
+      {/* Swiss Editorial Command Header */}
+      <motion.section className={styles.commandHeader} variants={staggerItemVariants}>
+        <div className={styles.commandAccentBar} aria-hidden="true" />
+        <div className={styles.commandIdentity}>
+          <span className={styles.dateMeta}>{todayFormatted}</span>
           <h1 className={styles.bannerTitle}>
-            {getGreeting()}, {displayName}!
+            {getGreeting()}, {displayName}
           </h1>
           <p className={styles.bannerSubtitle}>
-            Welcome back to QIZZ. What would you like to master today?
+            Không gian ôn luyện tập trung. Chia nhỏ lộ trình, ghi nhớ chủ động theo chu kỳ FSRS.
           </p>
+        </div>
 
-          {dueCount > 0 && (
-            <div className={styles.bannerActions}>
-              <div className={styles.srsCta}>
-                <span className={styles.srsCtaText}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: '6px' }}>
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                  </svg>
-                  You have{" "}<strong>{dueCount}</strong>{" "}review card{dueCount > 1 ? 's' : ''} due!
-                </span>
-                <button
-                  type="button"
-                  className={styles.srsCtaBtn}
-                  onClick={() => navigate('/review')}
-                >
-                  Review Now
-                </button>
+        <div className={styles.focusModule}>
+          {dueCount > 0 ? (
+            <div className={styles.srsFocusActive}>
+              <div className={styles.srsFocusTop}>
+                <BellRinging size={16} weight="duotone" className={styles.srsIcon} aria-hidden="true" />
+                <span className={styles.srsLabel}>Ôn tập đến hạn</span>
               </div>
+              <div className={styles.srsCountRow}>
+                <strong className={styles.srsNumber}>{dueCount}</strong>
+                <span className={styles.srsUnit}>thẻ cần củng cố</span>
+              </div>
+              <button
+                type="button"
+                className={styles.primaryPillBtn}
+                onClick={() => navigate('/review')}
+              >
+                <span>Ôn tập ngay</span>
+                <span className={styles.btnCircleIcon}>
+                  <ArrowRight size={13} weight="bold" aria-hidden="true" />
+                </span>
+              </button>
+            </div>
+          ) : (
+            <div className={styles.srsFocusCalm}>
+              <div className={styles.srsFocusTop}>
+                <Brain size={16} weight="duotone" className={styles.calmIcon} aria-hidden="true" />
+                <span className={styles.srsLabel}>Trạng thái ghi nhớ</span>
+              </div>
+              <p className={styles.calmText}>Đã hoàn tất toàn bộ thẻ đến hạn hôm nay.</p>
+              <button
+                type="button"
+                className={styles.secondaryPillBtn}
+                onClick={() => navigate('/quizzes')}
+              >
+                <span>Mở thư viện bộ đề</span>
+                <ArrowRight size={13} weight="bold" aria-hidden="true" />
+              </button>
             </div>
           )}
         </div>
+      </motion.section>
 
-        {/* Mascot Column */}
-        <div className={styles.mascotContainer}>
-          <svg className={styles.mascotSvg} width="160" height="160" viewBox="0 0 160 160">
-            {/* Sparkles */}
-            <polygon className={styles.sparkleOne} points="30,40 33,47 40,50 33,53 30,60 27,53 20,50 27,47" fill="#fef08a" />
-            <polygon className={styles.sparkleTwo} points="135,115 137,120 142,122 137,124 135,129 133,124 128,122 133,120" fill="#fef08a" />
-
-            {/* Mascot Legs/Feet */}
-            <path d="M60 138 Q65 146 70 138" fill="none" stroke="#f97316" strokeWidth="4" strokeLinecap="round"/>
-            <path d="M90 138 Q95 146 100 138" fill="none" stroke="#f97316" strokeWidth="4" strokeLinecap="round"/>
-            
-            {/* Mascot Body group for floating */}
-            <g className={styles.mascotBody}>
-              {/* Ears / Feather tufts */}
-              <polygon points="45,55 35,35 60,45" fill="#06b6d4" />
-              <polygon points="115,55 125,35 100,45" fill="#06b6d4" />
-
-              {/* Main Body */}
-              <ellipse cx="80" cy="95" rx="46" ry="50" fill="#06b6d4" />
-              
-              {/* Belly */}
-              <ellipse cx="80" cy="105" rx="30" ry="34" fill="#e0f2fe" />
-              
-              {/* Belly feather detail */}
-              <path d="M72 100 Q80 108 88 100" fill="none" stroke="#bae6fd" strokeWidth="3" strokeLinecap="round" />
-              <path d="M72 112 Q80 120 88 112" fill="none" stroke="#bae6fd" strokeWidth="3" strokeLinecap="round" />
-
-              {/* Left Eye */}
-              <circle cx="58" cy="78" r="16" fill="#ffffff" />
-              {/* Right Eye */}
-              <circle cx="102" cy="78" r="16" fill="#ffffff" />
-              
-              {/* Animated Eyes Group */}
-              <g className={styles.mascotEyes}>
-                {/* Pupils */}
-                <circle cx="58" cy="78" r="7" fill="#1e293b" />
-                <circle cx="102" cy="78" r="7" fill="#1e293b" />
-                
-                {/* Highlights */}
-                <circle cx="56" cy="75" r="2.5" fill="#ffffff" />
-                <circle cx="100" cy="75" r="2.5" fill="#ffffff" />
-              </g>
-              
-              {/* Cute cheeks */}
-              <circle cx="44" cy="90" r="5" fill="#f43f5e" opacity="0.4" />
-              <circle cx="116" cy="90" r="5" fill="#f43f5e" opacity="0.4" />
-
-              {/* Beak */}
-              <polygon points="80,84 72,94 88,94" fill="#f97316" />
-
-              {/* Left Wing */}
-              <path d="M36 95 Q20 102 28 114 Q38 118 42 106" fill="#0891b2" />
-              
-              {/* Right Wing (Animated Wave) */}
-              <path className={styles.mascotWingRight} d="M124 95 Q140 102 132 114 Q122 118 118 106" fill="#0891b2" />
-
-              {/* Graduation Cap */}
-              {/* Cap diamond */}
-              <polygon points="80,24 112,34 80,44 48,34" fill="#1e293b" />
-              {/* Cap base band */}
-              <path d="M62,35 L62,42 Q80,47 98,42 L98,35" fill="#1e293b" />
-              {/* Tassel line */}
-              <path d="M80,34 L105,44 L104,54" fill="none" stroke="#eab308" strokeWidth="2.5" strokeLinecap="round" />
-              {/* Tassel circle */}
-              <circle cx="104" cy="54" r="3" fill="#eab308" />
-            </g>
-          </svg>
-        </div>
-      </section>
-
-      {/* Stats Cards */}
-      <section className={styles.statsGrid} aria-label="Learning Statistics">
+      {/* 4-Column KPI Strip */}
+      <motion.section
+        className={styles.statsGrid}
+        aria-label="Thống kê học tập"
+        variants={staggerItemVariants}
+      >
         <div className={styles.statCard}>
           <div className={styles.statHeader}>
             <span className={styles.statLabel}>Bộ câu hỏi</span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--color-accent-primary)' }}>
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="3" y1="9" x2="21" y2="9"></line>
-              <line x1="9" y1="21" x2="9" y2="9"></line>
-            </svg>
+            <Books size={18} weight="duotone" className={styles.statIconAccent} aria-hidden="true" />
           </div>
           <span className={styles.statVal}>{stats.quizSetCount}</span>
         </div>
+
         <div className={styles.statCard}>
           <div className={styles.statHeader}>
             <span className={styles.statLabel}>Lượt làm bài</span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--color-accent-success)' }}>
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
+            <PlayCircle size={18} weight="duotone" className={styles.statIconSuccess} aria-hidden="true" />
           </div>
           <span className={styles.statVal}>{stats.totalAttempts}</span>
         </div>
+
         <div className={styles.statCard}>
           <div className={styles.statHeader}>
             <span className={styles.statLabel}>Điểm trung bình</span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--color-accent-warning)' }}>
-              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
-              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
-              <path d="M4 22h16"></path>
-              <path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34"></path>
-              <path d="M12 2a5 5 0 0 0-5 5v3c0 3 2.5 4.66 5 4.66s5-1.66 5-4.66V7a5 5 0 0 0-5-5z"></path>
-            </svg>
+            <Target size={18} weight="duotone" className={styles.statIconWarning} aria-hidden="true" />
           </div>
           <span className={styles.statVal}>{Math.round(stats.averageScore)}%</span>
         </div>
+
         <div className={styles.statCard}>
           <div className={styles.statHeader}>
             <span className={styles.statLabel}>Thời gian trung bình</span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--color-accent-error)' }}>
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
+            <Clock size={18} weight="duotone" className={styles.statIconNeutral} aria-hidden="true" />
           </div>
           <span className={styles.statVal}>{formatTimeSpent(stats.averageTimeSpent)}</span>
         </div>
-      </section>
+      </motion.section>
 
-      {/* Main Grid Section */}
+      {/* Main 2-Column Asymmetric Content Grid */}
       <div className={styles.contentLayout}>
-        {/* Recent Activity */}
-        <section className={styles.sectionCard} aria-label="Recent Attempts">
-          <h2 className={styles.sectionTitle}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
-            <span>Hoạt động gần đây</span>
-          </h2>
+        {/* Left: Recent Activity */}
+        <motion.section
+          className={styles.sectionCard}
+          aria-label="Hoạt động gần đây"
+          variants={staggerItemVariants}
+        >
+          <div className={styles.sectionHeaderRow}>
+            <h2 className={styles.sectionTitle}>Hoạt động gần đây</h2>
+            {recentAttempts.length > 0 && (
+              <span className={styles.sectionCount}>{recentAttempts.length} phiên gần nhất</span>
+            )}
+          </div>
+
           {recentAttempts.length === 0 ? (
             <div className={styles.emptyStateContainer}>
-              <div className={styles.emptyStateIllustration}>
-                <svg width="120" height="120" viewBox="0 0 120 120">
-                  <circle cx="60" cy="45" r="15" fill="#fef08a" className={styles.emptyGlow} />
-                  <path d="M60 25 C50 25 48 35 48 42 C48 50 54 53 54 58 L66 58 C66 53 72 50 72 42 C72 35 70 25 60 25 Z" fill="#fef08a" stroke="#eab308" strokeWidth="3" />
-                  <path d="M56 58 L64 58 L62 65 L58 65 Z" fill="#94a3b8" />
-                  <line x1="60" y1="12" x2="60" y2="18" stroke="#eab308" strokeWidth="3" strokeLinecap="round" className={styles.ray} />
-                  <line x1="30" y1="42" x2="36" y2="42" stroke="#eab308" strokeWidth="3" strokeLinecap="round" className={styles.ray} />
-                  <line x1="90" y1="42" x2="84" y2="42" stroke="#eab308" strokeWidth="3" strokeLinecap="round" className={styles.ray} />
-                  <line x1="39" y1="21" x2="44" y2="26" stroke="#eab308" strokeWidth="3" strokeLinecap="round" className={styles.ray} />
-                  <line x1="81" y1="21" x2="76" y2="26" stroke="#eab308" strokeWidth="3" strokeLinecap="round" className={styles.ray} />
-                  
-                  <path d="M20 90 C35 85 55 90 60 95 C65 90 85 85 100 90 L100 70 C85 65 65 70 60 75 C55 70 35 65 20 70 Z" fill="#ffffff" stroke="#334155" strokeWidth="3" />
-                  <path d="M60 75 L60 95" stroke="#334155" strokeWidth="3" />
-                  <path d="M25 78 C35 75 45 77 52 80" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M68 80 C75 77 85 75 95 78" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" />
-                </svg>
+              <div className={styles.emptyIconBox}>
+                <BookOpenText size={24} weight="duotone" aria-hidden="true" />
               </div>
-              <div className={styles.emptyState}>
-                Chưa có lượt làm bài nào. Hãy chọn một bộ câu hỏi để bắt đầu luyện tập!
-              </div>
+              <p className={styles.emptyState}>
+                Chưa có lượt làm bài nào. Chọn một bộ câu hỏi để bắt đầu phiên luyện tập đầu tiên.
+              </p>
+              <button
+                type="button"
+                className={styles.secondaryPillBtn}
+                onClick={() => navigate('/quizzes')}
+              >
+                <span>Chọn bộ đề</span>
+                <ArrowRight size={13} weight="bold" aria-hidden="true" />
+              </button>
             </div>
           ) : (
             <div className={styles.attemptsList}>
               {recentAttempts.map((attempt) => (
-                <div key={attempt.id} className={styles.attemptRow}>
+                <button
+                  key={attempt.id}
+                  type="button"
+                  className={styles.attemptRow}
+                  onClick={() => navigate(`/quiz/results/${attempt.id}`)}
+                >
                   <div className={styles.attemptInfo}>
                     <span className={styles.attemptTitle}>{attempt.quiz_title}</span>
                     <span className={styles.attemptMeta}>
-                      <span>Thời gian: {formatTimeSpent(attempt.time_spent_seconds)}</span>
-                      <span>•</span>
+                      <span>{formatTimeSpent(attempt.time_spent_seconds)}</span>
+                      <span aria-hidden="true">·</span>
                       <span>{formatRelativeTime(attempt.started_at)}</span>
                     </span>
                   </div>
-                  <div className={getScoreBadgeClass(attempt.score)}>
-                    {Math.round(attempt.score)}%
+                  <div className={styles.attemptRight}>
+                    <span className={getScoreBadgeClass(attempt.score)}>
+                      {Math.round(attempt.score)}%
+                    </span>
+                    <ArrowUpRight size={14} weight="bold" className={styles.rowArrow} aria-hidden="true" />
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}
-        </section>
+        </motion.section>
 
-        {/* Sidebar Column: Streak & Actions */}
+        {/* Right Column: Cadence + Quick Actions */}
         <div className={styles.sidebarColumn}>
-          {/* Study Streak */}
-          <section className={styles.sectionCard} aria-label="Học tập hằng ngày">
-            <h2 className={styles.sectionTitle}>
-              <svg className={styles.streakFlame} width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-              </svg>
-              <span>Chuỗi học tập</span>
-            </h2>
-            
-            <div className={styles.streakCardBody}>
-              <div className={styles.streakTextSide}>
-                <div className={styles.streakSummary}>
-                  <span className={styles.streakCount}>{streak}</span>
-                  <span className={styles.streakLabel}>ngày liên tiếp</span>
-                </div>
-                <p className={styles.streakHint}>
-                  {streak > 0 
-                    ? 'Tuyệt vời! Hãy duy trì ngọn lửa học tập mỗi ngày nhé.' 
-                    : 'Làm bài ôn tập hôm nay để bắt đầu chuỗi ngày học!'}
-                </p>
-              </div>
-              <div className={styles.streakMascotSide}>
-                <svg className={styles.streakMascot} width="80" height="80" viewBox="0 0 100 100">
-                  {/* Feet */}
-                  <path d="M38 82 Q42 88 45 82" fill="none" stroke="#ea580c" strokeWidth="3" strokeLinecap="round"/>
-                  <path d="M55 82 Q58 88 61 82" fill="none" stroke="#ea580c" strokeWidth="3" strokeLinecap="round"/>
-                  
-                  {/* Body */}
-                  <ellipse cx="50" cy="55" rx="28" ry="32" fill="#ff781e" />
-                  <ellipse cx="50" cy="61" rx="18" ry="20" fill="#fff7ed" />
-                  
-                  {/* Eyes */}
-                  <circle cx="38" cy="45" r="10" fill="#ffffff" />
-                  <circle cx="62" cy="45" r="10" fill="#ffffff" />
-                  
-                  <g className={styles.streakMascotEyes}>
-                    <circle cx="38" cy="45" r="4.5" fill="#1e293b" />
-                    <circle cx="62" cy="45" r="4.5" fill="#1e293b" />
-                    <circle cx="36" cy="43" r="1.5" fill="#ffffff" />
-                    <circle cx="60" cy="43" r="1.5" fill="#ffffff" />
-                  </g>
-                  
-                  <polygon points="50,50 45,56 55,56" fill="#ea580c" />
-                  
-                  {/* Left Wing */}
-                  <path d="M22 55 Q10 58 16 66 Q26 68 28 60" fill="#ea580c" />
-
-                  {/* Right Wing & Torch Group (waving together) */}
-                  <g className={styles.streakMascotWingGroup}>
-                    {/* Wing */}
-                    <path d="M78 55 Q90 58 84 66 Q74 68 72 60" fill="#ea580c" />
-                    
-                    {/* Torch Stick */}
-                    <path d="M78 60 L86 44 L82 42 L74 58 Z" fill="#d97706" />
-                    
-                    {/* Torch Cup */}
-                    <polygon points="82,42 88,45 92,38 86,35" fill="#64748b" />
-                    
-                    {/* Flame */}
-                    <g className={styles.streakTorchFlame}>
-                      <path d="M89 35 C85 30 89 20 91 15 C95 22 99 28 97 35 Z" fill="#ef4444" />
-                      <path d="M91 35 C88 32 91 25 92 22 C95 26 97 30 95 35 Z" fill="#f97316" />
-                    </g>
-                  </g>
-                </svg>
-              </div>
+          <motion.section
+            className={styles.sectionCard}
+            aria-label="Nhịp độ học tập"
+            variants={staggerItemVariants}
+          >
+            <div className={styles.sectionHeaderRow}>
+              <h2 className={styles.sectionTitle}>Nhịp độ học tập</h2>
+              <Fire size={18} weight="duotone" className={styles.streakIcon} aria-hidden="true" />
             </div>
+
+            <div className={styles.streakSummary}>
+              <span className={styles.streakCount}>{streak}</span>
+              <span className={styles.streakLabel}>ngày liên tiếp</span>
+            </div>
+            <p className={styles.streakHint}>
+              {streak > 0
+                ? 'Duy trì nhịp độ hằng ngày giúp tăng độ bền trí nhớ dài hạn.'
+                : 'Hoàn thành một phiên làm bài hôm nay để khởi tạo chuỗi ngày học.'}
+            </p>
 
             <div className={styles.weekStreakRow}>
               {weekStatus.map((day, idx) => (
-                <div 
-                  key={idx} 
-                  className={`${styles.weekDayBubble} ${day.active ? styles.dayActive : ''} ${day.isToday ? styles.dayToday : ''}`}
+                <div
+                  key={idx}
+                  className={`${styles.weekDayBubble} ${day.active ? styles.dayActive : ''} ${
+                    day.isToday ? styles.dayToday : ''
+                  } ${day.isFuture ? styles.dayFuture : ''}`}
                   title={day.active ? 'Đã hoàn thành bài ôn tập' : 'Chưa ôn tập'}
                 >
                   <span className={styles.weekDayLabel}>{day.dayLabel}</span>
                   <div className={styles.weekDayStatusIndicator}>
                     {day.active ? (
-                      <svg className={styles.flameIndicator} viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-                      </svg>
+                      <Check size={13} weight="bold" aria-hidden="true" />
                     ) : (
-                      <span className={styles.dotIndicator} />
+                      <span className={styles.emptyDayDash} aria-hidden="true" />
                     )}
                   </div>
                 </div>
               ))}
             </div>
-          </section>
+          </motion.section>
 
-          {/* Quick Actions */}
-          <section className={styles.sectionCard} aria-label="Quick Actions">
-            <h2 className={styles.sectionTitle}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-              </svg>
-              <span>Thao tác nhanh</span>
-            </h2>
+          <motion.section
+            className={styles.sectionCard}
+            aria-label="Thao tác nhanh"
+            variants={staggerItemVariants}
+          >
+            <div className={styles.sectionHeaderRow}>
+              <h2 className={styles.sectionTitle}>Thao tác nhanh</h2>
+            </div>
             <div className={styles.quickActionsGrid}>
               <button
                 type="button"
@@ -514,78 +438,63 @@ export function DashboardPage() {
                 onClick={() => navigate('/quizzes/create')}
               >
                 <span className={styles.actionIcon}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                  </svg>
+                  <Plus size={17} weight="bold" aria-hidden="true" />
                 </span>
-                <div>
-                  <div style={{ fontWeight: 700 }}>Tạo bộ đề mới</div>
-                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', fontWeight: 400 }}>
-                    Xây dựng câu hỏi & câu trả lời
-                  </div>
+                <div className={styles.actionCopy}>
+                  <div className={styles.actionTitle}>Tạo bộ đề mới</div>
+                  <div className={styles.actionDesc}>Biên soạn câu hỏi & đáp án</div>
                 </div>
+                <ArrowUpRight size={15} weight="bold" className={styles.actionArrow} aria-hidden="true" />
               </button>
+
               <button
                 type="button"
                 className={styles.actionBtn}
                 onClick={() => navigate('/explore')}
               >
                 <span className={styles.actionIcon}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-                  </svg>
+                  <Compass size={17} weight="duotone" aria-hidden="true" />
                 </span>
-                <div>
-                  <div style={{ fontWeight: 700 }}>Khám phá bộ đề</div>
-                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', fontWeight: 400 }}>
-                    Sao chép các bộ đề công khai
-                  </div>
+                <div className={styles.actionCopy}>
+                  <div className={styles.actionTitle}>Khám phá bộ đề</div>
+                  <div className={styles.actionDesc}>Tìm kiếm & lưu từ cộng đồng</div>
                 </div>
+                <ArrowUpRight size={15} weight="bold" className={styles.actionArrow} aria-hidden="true" />
               </button>
+
               <button
                 type="button"
                 className={styles.actionBtn}
                 onClick={() => navigate('/pk')}
               >
                 <span className={styles.actionIcon}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M14.5 17.5 3 6V3h3l11.5 11.5"></path>
-                    <path d="m13 19 6-6"></path>
-                    <path d="m16 16 4 4"></path>
-                    <path d="m19 21 2-2"></path>
-                  </svg>
+                  <Lightning size={17} weight="duotone" aria-hidden="true" />
                 </span>
-                <div>
-                  <div style={{ fontWeight: 700 }}>Đấu PK 1v1 & Nhóm</div>
-                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', fontWeight: 400 }}>
-                    Thách đấu thời gian thực với người khác
-                  </div>
+                <div className={styles.actionCopy}>
+                  <div className={styles.actionTitle}>Đấu PK 1v1 & Nhóm</div>
+                  <div className={styles.actionDesc}>Thi đấu phản xạ thời gian thực</div>
                 </div>
+                <ArrowUpRight size={15} weight="bold" className={styles.actionArrow} aria-hidden="true" />
               </button>
+
               <button
                 type="button"
                 className={styles.actionBtn}
                 onClick={() => navigate('/review')}
               >
                 <span className={styles.actionIcon}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                  </svg>
+                  <Brain size={17} weight="duotone" aria-hidden="true" />
                 </span>
-                <div>
-                  <div style={{ fontWeight: 700 }}>Luyện tập thông minh</div>
-                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', fontWeight: 400 }}>
-                    Học lặp lại ngắt quãng (SRS)
-                  </div>
+                <div className={styles.actionCopy}>
+                  <div className={styles.actionTitle}>Ôn tập ngắt quãng</div>
+                  <div className={styles.actionDesc}>Thuật toán ghi nhớ FSRS</div>
                 </div>
+                <ArrowUpRight size={15} weight="bold" className={styles.actionArrow} aria-hidden="true" />
               </button>
             </div>
-          </section>
+          </motion.section>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

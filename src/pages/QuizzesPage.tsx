@@ -1,16 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { motion } from 'framer-motion';
+import {
+  FileText,
+  FolderSimple,
+  Lightning,
+  ListBullets,
+  MagnifyingGlass,
+  Play,
+  Plus,
+  SquaresFour,
+  Timer,
+} from '@phosphor-icons/react';
 import { useQuizStore } from '@/stores/quizStore';
 import { useAuthStore } from '@/stores/authStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
 import { PKSetupModal } from '@/components/pk/PKSetupModal';
 import { QuizSet } from '@/types/models';
+import { staggerContainerVariants, staggerItemVariants } from '@/styles/motion';
 import styles from './QuizzesPage.module.css';
 
 export function QuizzesPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  
+
   const quizSets = useQuizStore((state) => state.quizSets);
   const isLoading = useQuizStore((state) => state.isLoading);
   const fetchMyQuizSets = useQuizStore((state) => state.fetchMyQuizSets);
@@ -57,16 +70,18 @@ export function QuizzesPage() {
       children.length > 0
         ? children.reduce((sum, c) => sum + c.question_count, 0)
         : quiz.question_count;
-    
+
     return (
-      <div
+      <motion.div
         key={quiz.id}
+        variants={staggerItemVariants}
         className={`${styles.card} ${isList ? styles.listRow : ''}`}
         onClick={() => handleCardClick(quiz.id)}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
             handleCardClick(quiz.id);
           }
         }}
@@ -75,52 +90,46 @@ export function QuizzesPage() {
           {quiz.cover_image_url ? (
             <img src={quiz.cover_image_url} alt={quiz.title} className={styles.cardImage} />
           ) : (
-            quiz.title.charAt(0).toUpperCase()
+            <span className={styles.coverMonogram}>{quiz.title.charAt(0).toUpperCase()}</span>
           )}
         </div>
         <div className={styles.cardBody}>
           <div className={styles.listInfo}>
             <h2 className={styles.cardTitle}>{quiz.title}</h2>
             <p className={styles.cardDesc}>
-              {quiz.description || 'No description provided.'}
+              {quiz.description || 'Chưa có mô tả cho bộ đề này.'}
             </p>
-            <div className={styles.tags}>
-              {quiz.tags.map((tag) => (
-                <span key={tag} className={styles.tag}>
-                  #{tag}
-                </span>
-              ))}
-            </div>
+            {quiz.tags.length > 0 && (
+              <div className={styles.tags}>
+                {quiz.tags.map((tag) => (
+                  <span key={tag} className={styles.tag}>
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           <div className={isList ? styles.listMeta : styles.metaInfo}>
             <div className={styles.metaBadge}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={styles.metaIcon}>
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="16" y1="13" x2="8" y2="13"></line>
-                <line x1="16" y1="17" x2="8" y2="17"></line>
-                <polyline points="10 9 9 9 8 9"></polyline>
-              </svg>
-              <span>{displayQuestionCount} Qs</span>
+              <FileText size={13} weight="duotone" className={styles.metaIcon} aria-hidden="true" />
+              <span>{displayQuestionCount} câu</span>
             </div>
             {children.length > 0 && (
               <div className={styles.subDeckBadge}>
-                📁 {children.length} bộ đề con
+                <FolderSimple size={13} weight="duotone" aria-hidden="true" />
+                <span>{children.length} bộ con</span>
               </div>
             )}
             <div className={styles.metaBadge}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={styles.metaIcon}>
-                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
-              </svg>
-              <span>{quiz.attempt_count} Plays</span>
+              <Play size={13} weight="duotone" className={styles.metaIcon} aria-hidden="true" />
+              <span>{quiz.attempt_count} lượt</span>
             </div>
             {quiz.timer_mode !== 'none' && (
               <div className={styles.metaBadge}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={styles.metaIcon}>
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-                <span>{quiz.timer_seconds}s ({quiz.timer_mode === 'per_quiz' ? 'Quiz' : 'Q'})</span>
+                <Timer size={13} weight="duotone" className={styles.metaIcon} aria-hidden="true" />
+                <span>
+                  {quiz.timer_seconds}s ({quiz.timer_mode === 'per_quiz' ? 'Đề' : 'Câu'})
+                </span>
               </div>
             )}
             <button
@@ -131,23 +140,25 @@ export function QuizzesPage() {
                 setPkQuiz(quiz);
               }}
             >
-              ⚔️ PK
+              <Lightning size={12} weight="fill" aria-hidden="true" />
+              <span>PK</span>
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     );
   };
 
   return (
-    <ContentLayout title="My Quizzes">
+    <ContentLayout title="Thư viện bộ đề">
       <div className={styles.container}>
         <div className={styles.actionBar}>
           <div className={styles.searchBox}>
+            <MagnifyingGlass size={15} weight="bold" className={styles.searchIcon} aria-hidden="true" />
             <input
               type="text"
               className={styles.searchInput}
-              placeholder="Search quizzes by title, description or tag..."
+              placeholder="Tìm theo tiêu đề, mô tả hoặc nhãn..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -158,31 +169,47 @@ export function QuizzesPage() {
               className={styles.toggleBtn}
               onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
             >
-              {viewMode === 'grid' ? 'List View' : 'Grid View'}
+              {viewMode === 'grid' ? (
+                <>
+                  <ListBullets size={15} weight="bold" aria-hidden="true" />
+                  <span>Danh sách</span>
+                </>
+              ) : (
+                <>
+                  <SquaresFour size={15} weight="bold" aria-hidden="true" />
+                  <span>Lưới</span>
+                </>
+              )}
             </button>
             <button
               type="button"
               className={styles.createBtn}
               onClick={() => navigate('/quizzes/create')}
             >
-              Create New
+              <Plus size={15} weight="bold" aria-hidden="true" />
+              <span>Tạo bộ đề</span>
             </button>
           </div>
         </div>
 
         {isLoading ? (
-          <div>Loading quizzes...</div>
+          <div className={styles.loadingState}>Đang tải thư viện bộ đề...</div>
         ) : filteredQuizzes.length > 0 ? (
-          <div className={viewMode === 'grid' ? styles.grid : styles.list}>
+          <motion.div
+            className={viewMode === 'grid' ? styles.grid : styles.list}
+            variants={staggerContainerVariants}
+            initial="hidden"
+            animate="visible"
+          >
             {filteredQuizzes.map(renderQuizCard)}
-          </div>
+          </motion.div>
         ) : (
           <div className={styles.emptyState}>
-            <div className={styles.emptyTitle}>No Quizzes Found</div>
+            <div className={styles.emptyTitle}>Chưa có bộ đề nào</div>
             <p className={styles.emptyText}>
               {searchQuery
-                ? "We couldn't find any quizzes matching your search query."
-                : 'Create your very first quiz and start playing immediately!'}
+                ? 'Không tìm thấy bộ đề phù hợp với từ khóa của bạn.'
+                : 'Tạo bộ câu hỏi đầu tiên để bắt đầu luyện tập và ôn tập ngắt quãng.'}
             </p>
             {!searchQuery && (
               <button
@@ -190,7 +217,8 @@ export function QuizzesPage() {
                 className={styles.createBtn}
                 onClick={() => navigate('/quizzes/create')}
               >
-                Create New Quiz
+                <Plus size={15} weight="bold" aria-hidden="true" />
+                <span>Tạo bộ đề mới</span>
               </button>
             )}
           </div>

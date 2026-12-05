@@ -1,4 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { CaretDown, Check } from '@phosphor-icons/react';
+import { dropdownVariants } from '@/styles/motion';
 import styles from './Select.module.css';
 
 interface SelectOption {
@@ -21,16 +24,22 @@ export function Select({ value, onChange, options, disabled = false, className =
 
   const selectedOption = options.find((opt) => opt.value === value);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
@@ -63,34 +72,39 @@ export function Select({ value, onChange, options, disabled = false, className =
         <span className={styles.selectValue}>
           {selectedOption ? selectedOption.label : 'Chọn tùy chọn...'}
         </span>
-        <svg className={styles.selectArrow} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
+        <CaretDown size={15} weight="bold" className={styles.selectArrow} aria-hidden="true" />
       </button>
 
-      {isOpen && (
-        <ul className={styles.selectDropdown} role="listbox">
-          {options.map((option) => {
-            const isSelected = option.value === value;
-            return (
-              <li
-                key={option.value}
-                className={`${styles.selectOption} ${isSelected ? styles.isSelected : ''}`}
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => handleSelect(option.value)}
-              >
-                <span>{option.label}</span>
-                {isSelected && (
-                  <svg className={styles.checkIcon} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.ul
+            className={styles.selectDropdown}
+            role="listbox"
+            variants={dropdownVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            {options.map((option) => {
+              const isSelected = option.value === value;
+              return (
+                <li
+                  key={option.value}
+                  className={`${styles.selectOption} ${isSelected ? styles.isSelected : ''}`}
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelect(option.value)}
+                >
+                  <span>{option.label}</span>
+                  {isSelected && (
+                    <Check size={14} weight="bold" className={styles.checkIcon} aria-hidden="true" />
+                  )}
+                </li>
+              );
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

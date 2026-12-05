@@ -2,16 +2,18 @@
   max-width: 48rem;
   padding: var(--space-8);
   background: var(--color-surface-card);
-  border: 0.0625rem solid var(--color-bg-secondary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  border: 0.0625rem solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xs);
 }
 
 .eyebrow {
   margin-bottom: var(--space-3);
-  color: var(--color-accent-primary);
-  font-size: var(--font-size-sm);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-xs);
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .description {

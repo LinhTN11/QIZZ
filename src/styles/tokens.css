@@ -1,19 +1,56 @@
 :root {
-  --color-bg-primary: #FAFBFC;
-  --color-bg-secondary: #F0F2F5;
+  /* Swiss Archival Light Surfaces */
+  --color-bg-primary: #F8F9FA;
+  --color-bg-secondary: #EFEFF2;
   --color-bg-elevated: #FFFFFF;
   --color-surface-card: #FFFFFF;
-  --color-surface-hover: #F5F7FA;
-  --color-surface-active: #EEF1F6;
-  --color-text-primary: #1A1D23;
-  --color-text-secondary: #6B7280;
-  --color-text-tertiary: #9CA3AF;
-  --color-accent-primary: #6366F1;
-  --color-accent-success: #10B981;
-  --color-accent-error: #EF4444;
-  --color-accent-warning: #F59E0B;
-  --font-family-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-family-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --color-surface-inset: #F3F4F6;
+  --color-surface-hover: #F1F2F5;
+  --color-surface-active: #E6E8ED;
+
+  /* Structural Hairline Borders */
+  --color-border-subtle: rgb(17 19 23 / 0.08);
+  --color-border-default: rgb(17 19 23 / 0.14);
+  --color-border-strong: rgb(17 19 23 / 0.24);
+
+  /* Ink & Contrast Scale (WCAG AA/AAA) */
+  --color-text-primary: #111317;
+  --color-text-secondary: #4E5562;
+  --color-text-tertiary: #6C7484;
+  --color-text-on-accent: #FFFFFF;
+
+  /* Single Brand Accent: International Swiss Cobalt */
+  --color-accent-primary: #1D54D8;
+  --color-accent-primary-hover: #1644B4;
+  --color-accent-text: #1D54D8;
+  --color-accent-subtle: rgb(29 84 216 / 0.08);
+  --color-accent-border: rgb(29 84 216 / 0.28);
+
+  /* Semantic Feedback Palette */
+  --color-accent-success: #157A54;
+  --color-success-solid: #157A54;
+  --color-success-subtle: rgb(21 122 84 / 0.09);
+  --color-success-border: rgb(21 122 84 / 0.30);
+
+  --color-accent-error: #C93532;
+  --color-error-solid: #C93532;
+  --color-error-subtle: rgb(201 53 50 / 0.08);
+  --color-error-border: rgb(201 53 50 / 0.28);
+
+  --color-accent-warning: #B4690E;
+  --color-warning-solid: #B4690E;
+  --color-warning-subtle: rgb(180 105 14 / 0.10);
+  --color-warning-border: rgb(180 105 14 / 0.32);
+
+  /* Modal & Drawer Backdrop */
+  --color-overlay-backdrop: rgb(13 14 16 / 0.56);
+
+  /* Typography */
+  --font-family-display: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-family-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --font-size-2xs: 0.6875rem;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
@@ -22,6 +59,8 @@
   --font-size-2xl: 1.5rem;
   --font-size-3xl: 2rem;
   --font-size-4xl: 2.5rem;
+
+  /* Spacing Scale */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -33,22 +72,36 @@
   --space-12: 3rem;
   --space-16: 4rem;
   --space-20: 5rem;
+
+  /* Unified Shape Scale */
+  --radius-xs: 0.25rem;
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.5rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
   --radius-full: 9999px;
-  --shadow-sm: 0 0.0625rem 0.125rem rgb(16 24 40 / 0.06);
-  --shadow-md: 0 0.5rem 1.5rem rgb(16 24 40 / 0.08);
-  --shadow-lg: 0 1rem 2.5rem rgb(16 24 40 / 0.12);
-  --shadow-xl: 0 1.5rem 4rem rgb(16 24 40 / 0.16);
-  --shadow-glow-accent: 0 0 1.5rem rgb(99 102 241 / 0.28);
-  --shadow-glow-success: 0 0 1.5rem rgb(16 185 129 / 0.25);
-  --shadow-glow-error: 0 0 1.5rem rgb(239 68 68 / 0.24);
-  --transition-fast: 150ms ease;
-  --transition-base: 250ms ease;
-  --transition-slow: 400ms ease;
-  --transition-spring: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Background-Tinted Elevation */
+  --shadow-xs: 0 0.0625rem 0.125rem rgb(17 19 23 / 0.04);
+  --shadow-sm: 0 0.0625rem 0.1875rem rgb(17 19 23 / 0.05), 0 0.0625rem 0.125rem rgb(17 19 23 / 0.03);
+  --shadow-md: 0 0.375rem 1rem -0.125rem rgb(17 19 23 / 0.07), 0 0.125rem 0.375rem rgb(17 19 23 / 0.04);
+  --shadow-lg: 0 0.875rem 2rem -0.25rem rgb(17 19 23 / 0.10), 0 0.25rem 0.75rem rgb(17 19 23 / 0.05);
+  --shadow-xl: 0 1.5rem 3.5rem -0.5rem rgb(17 19 23 / 0.14), 0 0.5rem 1.25rem rgb(17 19 23 / 0.06);
+  --shadow-inset-top: inset 0 0.0625rem 0 rgb(255 255 255 / 0.85);
+  --focus-ring: 0 0 0 0.125rem var(--color-bg-elevated), 0 0 0 0.25rem var(--color-accent-primary);
+
+  /* Physics-Calibrated Motion Tokens */
+  --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --duration-instant: 120ms;
+  --duration-fast: 180ms;
+  --duration-base: 260ms;
+  --duration-slow: 380ms;
+  --transition-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-slow: 380ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Layering Scale */
   --z-base: 0;
   --z-dropdown: 100;
   --z-sticky: 200;
@@ -59,22 +112,75 @@
 }
 
 [data-theme="dark"] {
-  --color-bg-primary: #0F1117;
-  --color-bg-secondary: #1A1D27;
-  --color-bg-elevated: #21242F;
-  --color-surface-card: #1E2130;
-  --color-surface-hover: #262A3A;
-  --color-surface-active: #303548;
-  --color-text-primary: #F0F2F5;
-  --color-text-secondary: #B6BDCB;
-  --color-text-tertiary: #858CA0;
-  --color-accent-primary: #818CF8;
+  /* Braun Matte Obsidian Dark Surfaces */
+  --color-bg-primary: #0D0E10;
+  --color-bg-secondary: #15171A;
+  --color-bg-elevated: #1B1D22;
+  --color-surface-card: #16181C;
+  --color-surface-inset: #121417;
+  --color-surface-hover: #20232A;
+  --color-surface-active: #282C35;
+
+  /* Structural Hairline Borders */
+  --color-border-subtle: rgb(255 255 255 / 0.075);
+  --color-border-default: rgb(255 255 255 / 0.13);
+  --color-border-strong: rgb(255 255 255 / 0.22);
+
+  /* Ink & Contrast Scale */
+  --color-text-primary: #F2F3F5;
+  --color-text-secondary: #A1A7B3;
+  --color-text-tertiary: #787F8E;
+  --color-text-on-accent: #FFFFFF;
+
+  /* Single Brand Accent: Accessible Cobalt */
+  --color-accent-primary: #2D68E6;
+  --color-accent-primary-hover: #3B76F2;
+  --color-accent-text: #6BA1FF;
+  --color-accent-subtle: rgb(107 161 255 / 0.13);
+  --color-accent-border: rgb(107 161 255 / 0.34);
+
+  /* Semantic Feedback Palette */
+  --color-accent-success: #34C38F;
+  --color-success-solid: #168058;
+  --color-success-subtle: rgb(52 195 143 / 0.13);
+  --color-success-border: rgb(52 195 143 / 0.34);
+
+  --color-accent-error: #F0645E;
+  --color-error-solid: #C93532;
+  --color-error-subtle: rgb(240 100 94 / 0.13);
+  --color-error-border: rgb(240 100 94 / 0.34);
+
+  --color-accent-warning: #E5A23C;
+  --color-warning-solid: #B4690E;
+  --color-warning-subtle: rgb(229 162 60 / 0.14);
+  --color-warning-border: rgb(229 162 60 / 0.34);
+
+  /* Modal & Drawer Backdrop */
+  --color-overlay-backdrop: rgb(5 6 8 / 0.72);
+
+  /* Dark Elevation & Machined Top Highlight */
+  --shadow-xs: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.24);
+  --shadow-sm: 0 0.125rem 0.375rem rgb(0 0 0 / 0.30);
+  --shadow-md: 0 0.5rem 1.25rem -0.25rem rgb(0 0 0 / 0.42);
+  --shadow-lg: 0 1rem 2.25rem -0.25rem rgb(0 0 0 / 0.52);
+  --shadow-xl: 0 1.75rem 3.75rem -0.5rem rgb(0 0 0 / 0.64);
+  --shadow-inset-top: inset 0 0.0625rem 0 rgb(255 255 255 / 0.06);
 }
 
 @media (prefers-contrast: more) {
   :root {
     --color-text-primary: #000000;
-    --color-text-secondary: #333333;
-    --color-accent-primary: #4338CA;
+    --color-text-secondary: #2A2E35;
+    --color-border-subtle: rgb(0 0 0 / 0.22);
+    --color-border-default: rgb(0 0 0 / 0.36);
+    --color-accent-primary: #143FB0;
+    --color-accent-text: #143FB0;
+  }
+
+  [data-theme="dark"] {
+    --color-text-primary: #FFFFFF;
+    --color-text-secondary: #D4D8E0;
+    --color-border-subtle: rgb(255 255 255 / 0.22);
+    --color-border-default: rgb(255 255 255 / 0.36);
   }
 }

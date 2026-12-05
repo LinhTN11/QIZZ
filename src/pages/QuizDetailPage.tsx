@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import {
+  ArrowLeft,
+  Copy,
+  Lightning,
+  PencilSimple,
+  Play,
+  Plus,
+  Trash,
+  Users,
+  X,
+} from '@phosphor-icons/react';
 import { useQuizStore } from '@/stores/quizStore';
 import { useQuizSessionStore } from '@/stores/quizSessionStore';
 import { useAuthStore } from '@/stores/authStore';
@@ -8,8 +19,9 @@ import { collection, getDocs, limit as fsLimit, orderBy, query, where } from 'fi
 import { firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
 import { generateShareCode } from '@/engines/shareEngine';
 import { questionRepository } from '@/data/repositories/questionRepository';
-import { StartSessionModal } from '@/components/quiz/StartSessionModal';
+import { StartSessionConfirmConfig, StartSessionModal } from '@/components/quiz/StartSessionModal';
 import { PKSetupModal } from '@/components/pk/PKSetupModal';
+import { AnimatedModal } from '@/components/ui/AnimatedModal';
 import { AnswerOption, FillInBlankAnswer, Question, QuizAttempt, QuizSet } from '@/types/models';
 import { useQuizDetailTranslator } from '@/hooks/useQuizDetailTranslator';
 import { TranslationControl } from '@/components/quiz/TranslationControl';
@@ -33,7 +45,7 @@ export function QuizDetailPage() {
   const fillInBlankAnswers = useQuizStore((state) => state.fillInBlankAnswers);
   const isLoading = useQuizStore((state) => state.isLoading);
   const error = useQuizStore((state) => state.error);
-  
+
   const fetchQuizSetById = useQuizStore((state) => state.fetchQuizSetById);
   const deleteQuizSet = useQuizStore((state) => state.deleteQuizSet);
   const startSession = useQuizSessionStore((state) => state.startSession);
@@ -51,7 +63,6 @@ export function QuizDetailPage() {
     fibs: FillInBlankAnswer[];
   } | null>(null);
 
-  // Participants / Leaderboard state
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
   const [participants, setParticipants] = useState<ParticipantAttempt[]>([]);
   const [isLoadingParticipants, setIsLoadingParticipants] = useState(false);
@@ -61,6 +72,7 @@ export function QuizDetailPage() {
       void fetchMyQuizSets(user.id);
     }
   }, [user?.id, fetchMyQuizSets]);
+
   const ITEMS_PER_PAGE = 6;
 
   useEffect(() => {
@@ -68,10 +80,9 @@ export function QuizDetailPage() {
   }, [id, questions.length]);
 
   const totalPages = Math.ceil(questions.length / ITEMS_PER_PAGE);
-
   const paginatedQuestions = questions.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
   const {
@@ -82,7 +93,7 @@ export function QuizDetailPage() {
   } = useQuizDetailTranslator(
     selectedQuizSet?.title || '',
     selectedQuizSet?.description || null,
-    paginatedQuestions
+    paginatedQuestions,
   );
 
   const handlePageChange = (page: number) => {
@@ -103,17 +114,11 @@ export function QuizDetailPage() {
       }
     } else {
       pages.push(1);
-      if (currentPage > 3) {
-        pages.push('...');
-      }
+      if (currentPage > 3) pages.push('...');
       const start = Math.max(2, currentPage - 1);
       const end = Math.min(totalPages - 1, currentPage + 1);
-      for (let i = start; i <= end; i++) {
-        pages.push(i);
-      }
-      if (currentPage < totalPages - 2) {
-        pages.push('...');
-      }
+      for (let i = start; i <= end; i++) pages.push(i);
+      if (currentPage < totalPages - 2) pages.push('...');
       pages.push(totalPages);
     }
     return pages;
@@ -147,17 +152,11 @@ export function QuizDetailPage() {
             ),
           );
           if (isCurrent) {
-            if (!snap.empty) {
-              setShareCode(String(snap.docs[0].data().code || snap.docs[0].id));
-            } else {
-              setShareCode(null);
-            }
+            setShareCode(!snap.empty ? String(snap.docs[0].data().code || snap.docs[0].id) : null);
           }
         } catch (err) {
           console.error('Failed to fetch share code:', err);
-          if (isCurrent) {
-            setShareCode(null);
-          }
+          if (isCurrent) setShareCode(null);
         }
       };
       void fetchShareCode();
@@ -174,8 +173,8 @@ export function QuizDetailPage() {
     try {
       const code = await generateShareCode(selectedQuizSet.id);
       setShareCode(code);
-    } catch (err: any) {
-      alert(err.message || 'Failed to generate share code');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Không thể tạo mã chia sẻ');
     } finally {
       setIsGeneratingShareCode(false);
     }
@@ -200,7 +199,7 @@ export function QuizDetailPage() {
   if (isLoading) {
     return (
       <ContentLayout showBackButton>
-        <div>Loading quiz details...</div>
+        <div className={styles.loadingState}>Đang tải chi tiết bộ đề...</div>
       </ContentLayout>
     );
   }
@@ -208,7 +207,7 @@ export function QuizDetailPage() {
   if (error || !selectedQuizSet) {
     return (
       <ContentLayout showBackButton>
-        <div>Error: {error || 'Quiz not found'}</div>
+        <div className={styles.loadingState}>Lỗi: {error || 'Không tìm thấy bộ đề'}</div>
       </ContentLayout>
     );
   }
@@ -243,19 +242,13 @@ export function QuizDetailPage() {
     }
   };
 
-  const handleConfirmStart = async (config: {
-    shuffleQuestions: boolean;
-    shuffleAnswers: boolean;
-    questionLimit: number | null;
-    mergeQuizIds: string[];
-    selectedChildIds?: string[];
-  }) => {
+  const handleConfirmStart = async (config: StartSessionConfirmConfig) => {
     setIsConfigModalOpen(false);
 
     if (practiceSubDeck) {
-      let combinedQuestions = [...practiceSubDeck.questions];
-      let combinedOptions = [...practiceSubDeck.options];
-      let combinedFibs = [...practiceSubDeck.fibs];
+      const combinedQuestions = [...practiceSubDeck.questions];
+      const combinedOptions = [...practiceSubDeck.options];
+      const combinedFibs = [...practiceSubDeck.fibs];
 
       if (config.mergeQuizIds.length > 0) {
         for (const otherId of config.mergeQuizIds) {
@@ -273,15 +266,15 @@ export function QuizDetailPage() {
         shuffleQuestions: config.shuffleQuestions,
         shuffleAnswers: config.shuffleAnswers,
         questionLimit: config.questionLimit,
+        splitConfig: config.splitConfig,
       });
       navigate(`/quiz/session/${practiceSubDeck.quizSet.id}`);
       return;
     }
 
-    let combinedQuestions = [...questions];
-    let combinedOptions = [...answerOptions];
-    let combinedFibs = [...fillInBlankAnswers];
-
+    const combinedQuestions = [...questions];
+    const combinedOptions = [...answerOptions];
+    const combinedFibs = [...fillInBlankAnswers];
     const extraIds = [...(config.selectedChildIds ?? []), ...config.mergeQuizIds];
 
     if (extraIds.length > 0) {
@@ -307,17 +300,12 @@ export function QuizDetailPage() {
       }
     }
 
-    startSession(
-      selectedQuizSet,
-      combinedQuestions,
-      combinedOptions,
-      combinedFibs,
-      {
-        shuffleQuestions: config.shuffleQuestions,
-        shuffleAnswers: config.shuffleAnswers,
-        questionLimit: config.questionLimit,
-      }
-    );
+    startSession(selectedQuizSet, combinedQuestions, combinedOptions, combinedFibs, {
+      shuffleQuestions: config.shuffleQuestions,
+      shuffleAnswers: config.shuffleAnswers,
+      questionLimit: config.questionLimit,
+      splitConfig: config.splitConfig,
+    });
     navigate(`/quiz/session/${selectedQuizSet.id}`);
   };
 
@@ -326,7 +314,7 @@ export function QuizDetailPage() {
   };
 
   const handleDeleteQuiz = async () => {
-    if (confirm('Are you sure you want to delete this quiz set? This action cannot be undone.')) {
+    if (confirm('Bạn có chắc chắn muốn xóa bộ đề này? Thao tác này không thể hoàn tác.')) {
       await deleteQuizSet(selectedQuizSet.id);
       navigate('/quizzes');
     }
@@ -360,7 +348,8 @@ export function QuizDetailPage() {
             total_count: Number(row.total_count || 0),
             time_spent_seconds: Number(row.time_spent_seconds || 0),
             requeue_strategy_used: row.requeue_strategy_used,
-            display_name: typeof row.display_name === 'string' && row.display_name ? row.display_name : 'User',
+            display_name:
+              typeof row.display_name === 'string' && row.display_name ? row.display_name : 'Học viên',
             avatar_url: typeof row.avatar_url === 'string' ? row.avatar_url : null,
           };
         })
@@ -375,10 +364,25 @@ export function QuizDetailPage() {
     }
   };
 
+  const formatTime = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m}m ${s}s`;
+  };
+
+  const formatDate = (dateStr: string) =>
+    new Date(dateStr).toLocaleDateString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
   return (
     <ContentLayout showBackButton title={selectedQuizSet.title}>
       <div className={styles.container}>
-        {/* Left Column — Quiz Details */}
+        {/* Left Column: Quiz Details */}
         <div className={styles.detailsCard}>
           <div className={styles.cover}>
             {selectedQuizSet.cover_image_url ? (
@@ -388,7 +392,9 @@ export function QuizDetailPage() {
                 className={styles.coverImage}
               />
             ) : (
-              selectedQuizSet.title.charAt(0).toUpperCase()
+              <span className={styles.coverMonogram}>
+                {selectedQuizSet.title.charAt(0).toUpperCase()}
+              </span>
             )}
           </div>
           <div className={styles.body}>
@@ -398,80 +404,78 @@ export function QuizDetailPage() {
                 className={styles.parentBreadcrumb}
                 onClick={() => navigate(`/quizzes/${parentQuizSet.id}`)}
               >
-                ← Thuộc bộ đề lớn: {parentQuizSet.title}
+                <ArrowLeft size={13} weight="bold" aria-hidden="true" />
+                <span>Thuộc bộ đề lớn: {parentQuizSet.title}</span>
               </button>
             )}
-            <div style={{ marginBottom: 'var(--space-4)' }}>
-              <TranslationControl mode={translationMode} onChange={setTranslationMode} isLoading={isTranslating} />
+
+            <div className={styles.translationWrap}>
+              <TranslationControl
+                mode={translationMode}
+                onChange={setTranslationMode}
+                isLoading={isTranslating}
+              />
             </div>
+
             <h1 className={styles.title}>
               {translationMode !== 'translated' && <div>{selectedQuizSet.title}</div>}
               {translationMode !== 'off' && getTranslationOnly(selectedQuizSet.title) && (
-                <div style={{
-                  fontSize: translationMode === 'bilingual' ? 'var(--font-size-lg)' : 'inherit',
-                  color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
-                  marginTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
-                  fontWeight: 550
-                }}>
+                <div className={translationMode === 'bilingual' ? styles.bilingualTitle : undefined}>
                   {getTranslationOnly(selectedQuizSet.title)}
                 </div>
               )}
             </h1>
+
             <div className={styles.desc}>
-              {translationMode !== 'translated' && <div>{selectedQuizSet.description || 'No description provided.'}</div>}
+              {translationMode !== 'translated' && (
+                <div>{selectedQuizSet.description || 'Chưa có mô tả.'}</div>
+              )}
               {translationMode !== 'off' && getTranslationOnly(selectedQuizSet.description) && (
-                <div style={{
-                  fontSize: translationMode === 'bilingual' ? 'var(--font-size-sm)' : 'inherit',
-                  color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
-                  marginTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
-                  fontStyle: translationMode === 'bilingual' ? 'italic' : 'normal'
-                }}>
+                <div className={translationMode === 'bilingual' ? styles.bilingualDesc : undefined}>
                   {getTranslationOnly(selectedQuizSet.description)}
                 </div>
               )}
             </div>
 
             <div>
-              <h3 className={styles.sectionTitle}>Settings</h3>
+              <h3 className={styles.sectionTitle}>Thiết lập mặc định</h3>
               <div className={styles.settingsList}>
                 <div className={styles.settingItem}>
-                  <span>Visibility</span>
+                  <span>Hiển thị</span>
                   <span className={styles.settingValue}>
                     {selectedQuizSet.visibility.toUpperCase()}
                   </span>
                 </div>
                 <div className={styles.settingItem}>
-                  <span>Timer Mode</span>
+                  <span>Bộ đếm giờ</span>
                   <span className={styles.settingValue}>
                     {selectedQuizSet.timer_mode === 'none'
-                      ? 'OFF'
+                      ? 'TẮT'
                       : selectedQuizSet.timer_mode === 'per_quiz'
-                      ? 'Per Quiz'
-                      : 'Per Question'}
+                      ? 'Theo cả đề'
+                      : 'Theo từng câu'}
                   </span>
                 </div>
                 {selectedQuizSet.timer_mode !== 'none' && (
-                  <div className={styles.settingItem}>
-                    <span>Timer Limit</span>
-                    <span className={styles.settingValue}>
-                      {selectedQuizSet.timer_seconds} seconds
-                    </span>
-                  </div>
-                )}
-                {selectedQuizSet.timer_mode !== 'none' && (
-                  <div className={styles.settingItem}>
-                    <span>On Expiry</span>
-                    <span className={styles.settingValue}>
-                      {selectedQuizSet.timer_expiry_action === 'auto_submit'
-                        ? 'Auto Submit'
-                        : selectedQuizSet.timer_expiry_action === 'allow_retry'
-                        ? 'Allow Retry'
-                        : 'Grace Period (15s)'}
-                    </span>
-                  </div>
+                  <>
+                    <div className={styles.settingItem}>
+                      <span>Thời lượng</span>
+                      <span className={styles.settingValue}>{selectedQuizSet.timer_seconds}s</span>
+                    </div>
+                    <div className={styles.settingItem}>
+                      <span>Khi hết giờ</span>
+                      <span className={styles.settingValue}>
+                        {selectedQuizSet.timer_expiry_action === 'auto_submit'
+                          ? 'Tự nộp'
+                          : selectedQuizSet.timer_expiry_action === 'allow_retry'
+                          ? 'Cho làm lại'
+                          : 'Gia hạn 15s'}
+                      </span>
+                    </div>
+                  </>
                 )}
                 <div className={styles.settingItem}>
-                  <span>Requeue Strategy</span>
+                  <span>Lặp lại câu sai</span>
                   <span className={styles.settingValue}>
                     {selectedQuizSet.requeue_strategy.toUpperCase()}
                   </span>
@@ -481,7 +485,7 @@ export function QuizDetailPage() {
 
             {selectedQuizSet.visibility === 'restricted' && isOwner && (
               <div>
-                <h3 className={styles.sectionTitle}>Share Code</h3>
+                <h3 className={styles.sectionTitle}>Mã chia sẻ</h3>
                 <div className={styles.shareCodeBox}>
                   {shareCode ? (
                     <div className={styles.shareCodeDisplay}>
@@ -491,10 +495,11 @@ export function QuizDetailPage() {
                         className={styles.copyBtn}
                         onClick={() => {
                           void navigator.clipboard.writeText(shareCode);
-                          alert('Share code copied to clipboard!');
+                          alert('Đã sao chép mã chia sẻ!');
                         }}
                       >
-                        Copy
+                        <Copy size={13} weight="bold" aria-hidden="true" />
+                        <span>Sao chép</span>
                       </button>
                     </div>
                   ) : (
@@ -504,11 +509,11 @@ export function QuizDetailPage() {
                       onClick={handleGenerateShareCode}
                       disabled={isGeneratingShareCode}
                     >
-                      {isGeneratingShareCode ? 'Generating...' : 'Generate Code'}
+                      {isGeneratingShareCode ? 'Đang tạo mã...' : 'Tạo mã chia sẻ'}
                     </button>
                   )}
                   <p className={styles.shareCodeHint}>
-                    Share this code with others so they can redeem and clone this quiz set from the Explore page.
+                    Chia sẻ mã này để người khác có thể nhập tại trang Khám phá.
                   </p>
                 </div>
               </div>
@@ -516,7 +521,7 @@ export function QuizDetailPage() {
 
             {selectedQuizSet.tags.length > 0 && (
               <div>
-                <h3 className={styles.sectionTitle}>Tags</h3>
+                <h3 className={styles.sectionTitle}>Nhãn</h3>
                 <div className={styles.tags}>
                   {selectedQuizSet.tags.map((tag) => (
                     <span key={tag} className={styles.tag}>
@@ -529,7 +534,8 @@ export function QuizDetailPage() {
 
             <div className={styles.actions}>
               <button type="button" className={styles.startBtn} onClick={handleStartQuiz}>
-                Start Quiz
+                <Play size={16} weight="fill" aria-hidden="true" />
+                <span>Làm bài / Chia đề</span>
               </button>
               <button
                 type="button"
@@ -539,7 +545,8 @@ export function QuizDetailPage() {
                   setIsPKModalOpen(true);
                 }}
               >
-                ⚔️ Đấu PK (Tìm đối thủ)
+                <Lightning size={15} weight="fill" aria-hidden="true" />
+                <span>Đấu PK (Tìm đối thủ)</span>
               </button>
               {isOwner && childQuizSets.length > 0 && (
                 <button
@@ -547,29 +554,27 @@ export function QuizDetailPage() {
                   className={styles.editBtn}
                   onClick={() => navigate(`/quizzes/create?parentId=${selectedQuizSet.id}`)}
                 >
-                  + Thêm bộ đề con
+                  <Plus size={14} weight="bold" aria-hidden="true" />
+                  <span>Thêm bộ đề con</span>
                 </button>
               )}
               {isOwner && (
                 <>
                   <button type="button" className={styles.editBtn} onClick={handleEditQuiz}>
-                    Edit Quiz
+                    <PencilSimple size={14} weight="bold" aria-hidden="true" />
+                    <span>Chỉnh sửa bộ đề</span>
                   </button>
                   <button
                     type="button"
                     className={styles.participantsBtn}
                     onClick={handleOpenParticipants}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                      <circle cx="9" cy="7" r="4"></circle>
-                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                    </svg>
-                    Người tham gia
+                    <Users size={14} weight="bold" aria-hidden="true" />
+                    <span>Người tham gia</span>
                   </button>
                   <button type="button" className={styles.deleteBtn} onClick={handleDeleteQuiz}>
-                    Delete Quiz
+                    <Trash size={14} weight="bold" aria-hidden="true" />
+                    <span>Xóa bộ đề</span>
                   </button>
                 </>
               )}
@@ -577,13 +582,13 @@ export function QuizDetailPage() {
           </div>
         </div>
 
-        {/* Right Column — Sub-decks (if parent) + Questions Preview */}
+        {/* Right Column: Sub-decks or Questions Preview */}
         <div className={styles.previewContainer} id="questions-preview">
           {childQuizSets.length > 0 ? (
             <>
               <div className={styles.subDeckSectionHeader}>
                 <h2 className={styles.previewTitle} id="questions-preview-header">
-                  Các bộ đề con ({childQuizSets.length} đề • {totalQuestionsAcrossChildren} câu)
+                  Các bộ đề con ({childQuizSets.length} đề · {totalQuestionsAcrossChildren} câu)
                 </h2>
               </div>
               <div className={styles.subDeckGrid}>
@@ -595,7 +600,7 @@ export function QuizDetailPage() {
                         <div className={styles.subDeckTitle}>{child.title}</div>
                         <div className={styles.subDeckMeta}>
                           {child.question_count} câu hỏi
-                          {child.description ? ` • ${child.description}` : ''}
+                          {child.description ? ` · ${child.description}` : ''}
                         </div>
                       </div>
                     </div>
@@ -622,7 +627,8 @@ export function QuizDetailPage() {
                           setIsPKModalOpen(true);
                         }}
                       >
-                        ⚔️ PK
+                        <Lightning size={12} weight="fill" aria-hidden="true" />
+                        <span>PK</span>
                       </button>
                     </div>
                   </div>
@@ -631,95 +637,93 @@ export function QuizDetailPage() {
             </>
           ) : (
             <>
-              <h2 className={styles.previewTitle} id="questions-preview-header">Questions ({questions.length})</h2>
+              <h2 className={styles.previewTitle} id="questions-preview-header">
+                Danh sách câu hỏi ({questions.length})
+              </h2>
               {questions.length > 0 ? (
-            <>
-              <div className={styles.qList} id="questions-list">
-                {paginatedQuestions.map((q, idx) => {
-                  const qOptions = answerOptions.filter((o) => o.question_id === q.id);
-                  const globalIdx = (currentPage - 1) * ITEMS_PER_PAGE + idx + 1;
-                  return (
-                    <div key={q.id} className={styles.qRow}>
-                      <div className={styles.qIndex}>{globalIdx}</div>
-                      <div className={styles.qInfo}>
-                        <div className={styles.qText}>
-                          {translationMode !== 'translated' && <div>{q.question_text}</div>}
-                          {translationMode !== 'off' && getTranslationOnly(q.question_text) && (
-                            <div style={{
-                              fontSize: translationMode === 'bilingual' ? 'var(--font-size-sm)' : 'inherit',
-                              color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
-                              marginTop: translationMode === 'bilingual' ? 'var(--space-1)' : '0',
-                              fontWeight: translationMode === 'bilingual' ? 500 : 'inherit'
-                            }}>
-                              {getTranslationOnly(q.question_text)}
+                <>
+                  <div className={styles.qList} id="questions-list">
+                    {paginatedQuestions.map((q, idx) => {
+                      const qOptions = answerOptions.filter((o) => o.question_id === q.id);
+                      const globalIdx = (currentPage - 1) * ITEMS_PER_PAGE + idx + 1;
+                      return (
+                        <div key={q.id} className={styles.qRow}>
+                          <div className={styles.qIndex}>{globalIdx}</div>
+                          <div className={styles.qInfo}>
+                            <div className={styles.qText}>
+                              {translationMode !== 'translated' && <div>{q.question_text}</div>}
+                              {translationMode !== 'off' && getTranslationOnly(q.question_text) && (
+                                <div
+                                  className={
+                                    translationMode === 'bilingual' ? styles.bilingualQText : undefined
+                                  }
+                                >
+                                  {getTranslationOnly(q.question_text)}
+                                </div>
+                              )}
                             </div>
-                          )}
+                            <div className={styles.qMeta}>
+                              <span>Loại: {q.type.replace('_', ' ')}</span>
+                              {(q.type === 'single_choice' || q.type === 'multiple_choice') && (
+                                <span>{qOptions.length} lựa chọn</span>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                        <div className={styles.qMeta}>
-                          <span>Type: {q.type.replace('_', ' ')}</span>
-                          {q.type === 'single_choice' || q.type === 'multiple_choice' ? (
-                            <span>Options: {qOptions.length}</span>
-                          ) : null}
-                        </div>
-                      </div>
+                      );
+                    })}
+                  </div>
+
+                  {totalPages > 1 && (
+                    <div className={styles.pagination}>
+                      <button
+                        type="button"
+                        className={styles.pageBtn}
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage === 1}
+                        aria-label="Trang trước"
+                      >
+                        &laquo;
+                      </button>
+
+                      {getPageNumbers().map((page, idx) =>
+                        typeof page === 'number' ? (
+                          <button
+                            key={idx}
+                            type="button"
+                            className={`${styles.pageBtn} ${
+                              currentPage === page ? styles.pageBtnActive : ''
+                            }`}
+                            onClick={() => handlePageChange(page)}
+                          >
+                            {page}
+                          </button>
+                        ) : (
+                          <span key={idx} className={styles.pageEllipsis}>
+                            {page}
+                          </span>
+                        ),
+                      )}
+
+                      <button
+                        type="button"
+                        className={styles.pageBtn}
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                        aria-label="Trang sau"
+                      >
+                        &raquo;
+                      </button>
                     </div>
-                  );
-                })}
-              </div>
-
-              {totalPages > 1 && (
-                <div className={styles.pagination}>
-                  <button
-                    type="button"
-                    className={styles.pageBtn}
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    aria-label="Previous Page"
-                  >
-                    &laquo;
-                  </button>
-
-                  {getPageNumbers().map((page, idx) => {
-                    if (typeof page === 'number') {
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          className={`${styles.pageBtn} ${
-                            currentPage === page ? styles.pageBtnActive : ''
-                          }`}
-                          onClick={() => handlePageChange(page)}
-                        >
-                          {page}
-                        </button>
-                      );
-                    } else {
-                      return (
-                        <span key={idx} className={styles.pageEllipsis}>
-                          {page}
-                        </span>
-                      );
-                    }
-                  })}
-
-                  <button
-                    type="button"
-                    className={styles.pageBtn}
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    aria-label="Next Page"
-                  >
-                    &raquo;
-                  </button>
-                </div>
+                  )}
+                </>
+              ) : (
+                <div className={styles.loadingState}>Bộ đề này chưa có câu hỏi nào.</div>
               )}
-            </>
-          ) : (
-            <div>No questions in this quiz set yet.</div>
-          )}
             </>
           )}
         </div>
+
         <StartSessionModal
           isOpen={isConfigModalOpen}
           onClose={() => {
@@ -747,105 +751,82 @@ export function QuizDetailPage() {
         />
 
         {/* Participants / Leaderboard Modal */}
-        {isParticipantsOpen && (
-          <div className={styles.participantsModal}>
-            <div className={styles.participantsBackdrop} onClick={() => setIsParticipantsOpen(false)} />
-            <div className={styles.participantsContent}>
-              <div className={styles.participantsHeader}>
-                <h2 className={styles.participantsTitle}>
-                  Người tham gia
-                  <span className={styles.participantsCount}>{participants.length}</span>
-                </h2>
-                <button
-                  type="button"
-                  className={styles.participantsCloseBtn}
-                  onClick={() => setIsParticipantsOpen(false)}
-                  aria-label="Đóng"
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                  </svg>
-                </button>
-              </div>
-              <div className={styles.participantsBody}>
-                {isLoadingParticipants ? (
-                  <div className={styles.participantsLoading}>Đang tải dữ liệu...</div>
-                ) : participants.length === 0 ? (
-                  <div className={styles.participantsEmpty}>Chưa có ai tham gia bộ đề này.</div>
-                ) : (
-                  participants.map((p) => {
-                    const isCompleted = p.completed_at !== null;
-                    const scoreClass = p.score >= 80
-                      ? styles.scoreHigh
-                      : p.score >= 50
-                      ? styles.scoreMid
-                      : styles.scoreLow;
-                    const initial = (p.display_name || 'U').charAt(0).toUpperCase();
-
-                    const formatTime = (secs: number) => {
-                      const m = Math.floor(secs / 60);
-                      const s = secs % 60;
-                      return `${m}m ${s}s`;
-                    };
-
-                    const formatDate = (dateStr: string) => {
-                      const d = new Date(dateStr);
-                      return d.toLocaleDateString('vi-VN', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      });
-                    };
-
-                    return (
-                      <div key={p.id} className={styles.participantRow}>
-                        <div className={styles.participantAvatar}>
-                          {p.avatar_url ? (
-                            <img src={p.avatar_url} alt={p.display_name} />
-                          ) : (
-                            initial
-                          )}
-                        </div>
-                        <div className={styles.participantInfo}>
-                          <div className={styles.participantName}>{p.display_name || 'User'}</div>
-                          <div className={styles.participantDate}>{formatDate(p.started_at)}</div>
-                        </div>
-                        <div className={styles.participantStats}>
-                          {isCompleted ? (
-                            <>
-                              <span className={`${styles.participantScore} ${scoreClass}`}>
-                                {p.score}%
-                              </span>
-                              <div className={styles.participantDetail}>
-                                <div>{p.correct_count}/{p.total_count} đúng</div>
-                                <div>{formatTime(p.time_spent_seconds)}</div>
-                              </div>
-                              <span className={`${styles.statusBadge} ${styles.statusCompleted}`}>
-                                Hoan thanh
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <div className={styles.participantDetail}>
-                                {p.total_count} câu
-                              </div>
-                              <span className={`${styles.statusBadge} ${styles.statusInProgress}`}>
-                                Dang lam
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
+        <AnimatedModal
+          isOpen={isParticipantsOpen}
+          onClose={() => setIsParticipantsOpen(false)}
+          maxWidth="md"
+          ariaLabel="Người tham gia"
+        >
+          <div className={styles.participantsHeader}>
+            <h2 className={styles.participantsTitle}>
+              <span>Người tham gia</span>
+              <span className={styles.participantsCount}>{participants.length}</span>
+            </h2>
+            <button
+              type="button"
+              className={styles.participantsCloseBtn}
+              onClick={() => setIsParticipantsOpen(false)}
+              aria-label="Đóng"
+            >
+              <X size={18} weight="bold" aria-hidden="true" />
+            </button>
           </div>
-        )}
+          <div className={styles.participantsBody}>
+            {isLoadingParticipants ? (
+              <div className={styles.participantsLoading}>Đang tải dữ liệu...</div>
+            ) : participants.length === 0 ? (
+              <div className={styles.participantsEmpty}>Chưa có ai tham gia bộ đề này.</div>
+            ) : (
+              participants.map((p) => {
+                const isCompleted = p.completed_at !== null;
+                const scoreClass =
+                  p.score >= 80
+                    ? styles.scoreHigh
+                    : p.score >= 50
+                    ? styles.scoreMid
+                    : styles.scoreLow;
+                const initial = (p.display_name || 'U').charAt(0).toUpperCase();
+
+                return (
+                  <div key={p.id} className={styles.participantRow}>
+                    <div className={styles.participantAvatar}>
+                      {p.avatar_url ? <img src={p.avatar_url} alt={p.display_name} /> : initial}
+                    </div>
+                    <div className={styles.participantInfo}>
+                      <div className={styles.participantName}>{p.display_name || 'Học viên'}</div>
+                      <div className={styles.participantDate}>{formatDate(p.started_at)}</div>
+                    </div>
+                    <div className={styles.participantStats}>
+                      {isCompleted ? (
+                        <>
+                          <span className={`${styles.participantScore} ${scoreClass}`}>
+                            {p.score}%
+                          </span>
+                          <div className={styles.participantDetail}>
+                            <div>
+                              {p.correct_count}/{p.total_count} đúng
+                            </div>
+                            <div>{formatTime(p.time_spent_seconds)}</div>
+                          </div>
+                          <span className={`${styles.statusBadge} ${styles.statusCompleted}`}>
+                            Hoàn thành
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <div className={styles.participantDetail}>{p.total_count} câu</div>
+                          <span className={`${styles.statusBadge} ${styles.statusInProgress}`}>
+                            Đang làm
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </AnimatedModal>
       </div>
     </ContentLayout>
   );

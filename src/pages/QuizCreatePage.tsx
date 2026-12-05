@@ -222,7 +222,7 @@ export function QuizCreatePage() {
   return (
     <ContentLayout
       showBackButton
-      title={isEditMode ? `Edit Quiz — ${title}` : 'Create New Quiz'}
+      title={isEditMode ? `Edit Quiz: ${title}` : 'Create New Quiz'}
     >
       <form onSubmit={handleSave} className={styles.container}>
         {/* Sidebar Info Card */}

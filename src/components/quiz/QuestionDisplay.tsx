@@ -19,31 +19,35 @@ export function QuestionDisplay({
   translationMode = 'off',
 }: QuestionDisplayProps) {
   const showOriginal = translationMode !== 'translated';
-  const showTranslation = translationMode !== 'off' && !!translatedText;
-  
-  // Decide which text layout to display
-  const isLong = (showOriginal ? question.question_text : (translatedText || '')).length > 100;
-  const hasImage = !!question.image_url;
-  
+  const showTranslation = translationMode !== 'off' && Boolean(translatedText);
+
+  const isLong = (showOriginal ? question.question_text : translatedText || '').length > 100;
+  const hasImage = Boolean(question.image_url);
+
   return (
-    <div className={`${styles.questionCard} ${hasImage ? styles.hasImage : ''} ${isDrawerOpen ? styles.drawerOpenCard : ''}`}>
-      {hasImage && question.image_url && (
-        <div className={styles.imageSection}>
-          <img src={question.image_url} alt="Question visual" className={styles.image} />
+    <div
+      className={`${styles.bezel} ${hasImage ? styles.hasImage : ''} ${
+        isDrawerOpen ? styles.drawerOpenCard : ''
+      }`}
+    >
+      <div className={styles.questionCard}>
+        {hasImage && question.image_url && (
+          <div className={styles.imageSection}>
+            <img src={question.image_url} alt="Minh họa câu hỏi" className={styles.image} />
+          </div>
+        )}
+        <div className={styles.contentSection}>
+          <div className={`${styles.questionText} ${isLong ? styles.textLong : ''}`}>
+            {showOriginal && <div>{question.question_text}</div>}
+            {showTranslation && (
+              <div className={`${styles.translationText} ${showOriginal ? styles.bilingual : ''}`}>
+                {translatedText}
+              </div>
+            )}
+          </div>
+          {children}
         </div>
-      )}
-      <div className={styles.contentSection}>
-        <div className={`${styles.questionText} ${isLong ? styles.textLong : ''}`}>
-          {showOriginal && <div>{question.question_text}</div>}
-          {showTranslation && (
-            <div className={`${styles.translationText} ${showOriginal ? styles.bilingual : ''}`}>
-              {translatedText}
-            </div>
-          )}
-        </div>
-        {children}
       </div>
     </div>
   );
 }
-

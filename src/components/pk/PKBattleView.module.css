@@ -17,11 +17,12 @@
 }
 
 .countdownNumber {
+  font-family: var(--font-family-display);
+  font-variant-numeric: tabular-nums;
   font-size: 6rem;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   color: var(--color-accent-primary);
-  text-shadow: var(--shadow-glow-accent);
 }
 
 .countdownText {
@@ -127,7 +128,7 @@
 
 .miniPlayerMe {
   border: 0.0625rem solid var(--color-accent-primary);
-  background: rgb(99 102 241 / 0.12);
+  background: var(--color-accent-subtle);
 }
 
 .streakTag {

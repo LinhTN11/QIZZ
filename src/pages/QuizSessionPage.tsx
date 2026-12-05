@@ -1,5 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookmarkSimple,
+  CaretLeft,
+  CaretRight,
+  Check,
+  Clock,
+  ListBullets,
+  PaperPlaneTilt,
+  Pause,
+  Play,
+  X,
+} from '@phosphor-icons/react';
 import { useQuizSessionStore } from '@/stores/quizSessionStore';
 import { QuestionDisplay } from '@/components/quiz/QuestionDisplay';
 import { AnswerOption } from '@/components/quiz/AnswerOption';
@@ -10,6 +25,14 @@ import { ProgressBar } from '@/components/quiz/ProgressBar';
 import { AnswerOption as AnswerOptionModel, QuestionType, TimerMode } from '@/types/models';
 import { useQuestionTranslator } from '@/hooks/useQuestionTranslator';
 import { TranslationControl } from '@/components/quiz/TranslationControl';
+import {
+  EASE_EMPHASIZED,
+  feedbackRevealVariants,
+  modalOverlayVariants,
+  modalPanelVariants,
+  questionSlideVariants,
+  SPRING_SURFACE,
+} from '@/styles/motion';
 import styles from './QuizSessionPage.module.css';
 
 const EMPTY_OPTIONS: AnswerOptionModel[] = [];
@@ -30,12 +53,11 @@ export function QuizSessionPage() {
     timerMode,
     totalTimeRemaining,
     questionTimeRemaining,
-    isTimerPaused,
     isGraceActive,
-    graceSeconds,
     correctCount,
     totalAnswered,
     isRemoteSession,
+    splitLabel,
     completeCountdown,
     submitAnswer,
     nextQuestion,
@@ -54,12 +76,20 @@ export function QuizSessionPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [direction, setDirection] = useState(1);
+  const prevIndexRef = useRef(currentIndex);
 
   const [breakDuration, setBreakDuration] = useState<number | null>(null);
   const [breakSecondsLeft, setBreakSecondsLeft] = useState(0);
   const [breakSecondsElapsed, setBreakSecondsElapsed] = useState(0);
 
-  // Break timer effect
+  useEffect(() => {
+    if (currentIndex !== prevIndexRef.current) {
+      setDirection(currentIndex > prevIndexRef.current ? 1 : -1);
+      prevIndexRef.current = currentIndex;
+    }
+  }, [currentIndex]);
+
   useEffect(() => {
     if (sessionState !== 'paused') {
       setBreakDuration(null);
@@ -71,12 +101,7 @@ export function QuizSessionPage() {
     const interval = setInterval(() => {
       setBreakSecondsElapsed((prev) => prev + 1);
       if (breakDuration !== null) {
-        setBreakSecondsLeft((prev) => {
-          if (prev <= 1) {
-            return 0;
-          }
-          return prev - 1;
-        });
+        setBreakSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
       }
     }, 1000);
 
@@ -89,14 +114,12 @@ export function QuizSessionPage() {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // 1. Guard against non-initialized session
   useEffect(() => {
     if (!sessionId || !quizSet) {
       navigate('/quizzes');
     }
   }, [sessionId, quizSet, navigate]);
 
-  // 2. Countdown logic
   useEffect(() => {
     if (sessionState !== 'countdown') return;
 
@@ -115,14 +138,12 @@ export function QuizSessionPage() {
     return () => clearInterval(interval);
   }, [sessionState, completeCountdown]);
 
-  // 3. Navigation to results when session ends
   useEffect(() => {
     if (sessionState === 'results' && sessionId) {
       navigate(`/quiz/results/${sessionId}`);
     }
   }, [sessionState, sessionId, navigate]);
 
-  // 4. Reset or load options when question changes
   useEffect(() => {
     const activeQuestionId = questionQueue[currentIndex];
     if (activeQuestionId) {
@@ -141,7 +162,7 @@ export function QuizSessionPage() {
 
   const activeQuestionId = questionQueue[currentIndex];
   const activeQuestion = questions.find((q) => q.id === activeQuestionId);
-  const options = activeQuestionId ? (answerOptionsMap[activeQuestionId] || EMPTY_OPTIONS) : EMPTY_OPTIONS;
+  const options = activeQuestionId ? answerOptionsMap[activeQuestionId] || EMPTY_OPTIONS : EMPTY_OPTIONS;
 
   const {
     mode: translationMode,
@@ -151,41 +172,141 @@ export function QuizSessionPage() {
   } = useQuestionTranslator(
     activeQuestion?.question_text || '',
     activeQuestion?.explanation || null,
-    options
+    options,
   );
+
+  const handleAnswerSubmit = useCallback(
+    async (optionsToSubmit = selectedOptionIds, textToSubmit: string | null = textAnswer) => {
+      if (feedbackState !== 'none' || isSubmitting || !activeQuestion || Boolean(answeredMap[currentIndex])) {
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        await submitAnswer(activeQuestion.id, {
+          selectedOptionIds: optionsToSubmit,
+          textAnswer: textToSubmit,
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [feedbackState, isSubmitting, activeQuestion, answeredMap, currentIndex, selectedOptionIds, textAnswer, submitAnswer],
+  );
+
+  const handleChoiceSelect = useCallback(
+    (optionId: string) => {
+      if (feedbackState !== 'none' || isSubmitting || Boolean(answeredMap[currentIndex])) return;
+
+      if (activeQuestion?.type === QuestionType.SINGLE_CHOICE) {
+        setSelectedOptionIds([optionId]);
+        void handleAnswerSubmit([optionId], null);
+      } else {
+        setSelectedOptionIds((prev) =>
+          prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId],
+        );
+      }
+    },
+    [feedbackState, isSubmitting, answeredMap, currentIndex, activeQuestion?.type, handleAnswerSubmit],
+  );
+
+  const handleStepQuestion = useCallback(
+    (targetIdx: number) => {
+      if (targetIdx < 0 || targetIdx >= questionQueue.length) return;
+      setDirection(targetIdx >= currentIndex ? 1 : -1);
+      goToQuestion(targetIdx);
+    },
+    [currentIndex, goToQuestion, questionQueue.length],
+  );
+
+  // Desktop keyboard shortcuts (disabled when typing in inputs/textareas/selects)
+  useEffect(() => {
+    if (sessionState !== 'active' || !activeQuestion) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+
+      if (event.key === 'Escape' && isDrawerOpen) {
+        setIsDrawerOpen(false);
+        return;
+      }
+
+      if (event.key === 'ArrowLeft' && currentIndex > 0) {
+        event.preventDefault();
+        handleStepQuestion(currentIndex - 1);
+        return;
+      }
+
+      if (event.key === 'ArrowRight' && currentIndex < questionQueue.length - 1) {
+        event.preventDefault();
+        handleStepQuestion(currentIndex + 1);
+        return;
+      }
+
+      if (event.key === 'b' || event.key === 'B') {
+        event.preventDefault();
+        toggleBookmark(activeQuestion.id);
+        return;
+      }
+
+      const isAnswered = feedbackState !== 'none' || Boolean(answeredMap[currentIndex]);
+      if (
+        !isAnswered &&
+        (activeQuestion.type === QuestionType.SINGLE_CHOICE ||
+          activeQuestion.type === QuestionType.MULTIPLE_CHOICE)
+      ) {
+        const num = parseInt(event.key, 10);
+        if (!isNaN(num) && num >= 1 && num <= Math.min(8, options.length)) {
+          event.preventDefault();
+          handleChoiceSelect(options[num - 1].id);
+          return;
+        }
+      }
+
+      if (event.key === 'Enter') {
+        if (isAnswered) {
+          event.preventDefault();
+          setDirection(1);
+          void nextQuestion();
+        } else if (
+          activeQuestion.type === QuestionType.MULTIPLE_CHOICE &&
+          selectedOptionIds.length > 0
+        ) {
+          event.preventDefault();
+          void handleAnswerSubmit();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    sessionState,
+    activeQuestion,
+    isDrawerOpen,
+    currentIndex,
+    questionQueue.length,
+    feedbackState,
+    answeredMap,
+    options,
+    selectedOptionIds.length,
+    handleStepQuestion,
+    toggleBookmark,
+    handleChoiceSelect,
+    nextQuestion,
+    handleAnswerSubmit,
+  ]);
 
   if (!sessionId || !quizSet) return null;
 
-  const handleChoiceSelect = (optionId: string) => {
-    if (feedbackState !== 'none' || isSubmitting || Boolean(answeredMap[currentIndex])) return;
-
-    if (activeQuestion?.type === QuestionType.SINGLE_CHOICE) {
-      setSelectedOptionIds([optionId]);
-      // Single choice auto-submits on click
-      void handleAnswerSubmit([optionId], null);
-    } else {
-      setSelectedOptionIds((prev) =>
-        prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId]
-      );
-    }
-  };
-
-  const handleAnswerSubmit = async (optionsToSubmit = selectedOptionIds, textToSubmit: string | null = textAnswer) => {
-    if (feedbackState !== 'none' || isSubmitting || !activeQuestion || Boolean(answeredMap[currentIndex])) return;
-
-    setIsSubmitting(true);
-    try {
-      await submitAnswer(activeQuestion.id, {
-        selectedOptionIds: optionsToSubmit,
-        textAnswer: textToSubmit,
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const handleQuit = () => {
-    if (confirm('Are you sure you want to quit the quiz? Your progress will not be saved.')) {
+    if (confirm('Bạn có chắc muốn thoát phiên học? Tiến độ chưa nộp sẽ không được lưu.')) {
       cleanupSession();
       navigate(isRemoteSession ? '/explore' : `/quizzes/${quizSet.id}`);
     }
@@ -194,7 +315,7 @@ export function QuizSessionPage() {
   const handleFinish = async () => {
     if (isFinishing) return;
     const unansweredCount = questionQueue.length - Object.keys(answeredMap).length;
-    let message = 'Bạn có chắc chắn muốn nộp bài và kết thúc bài làm?';
+    let message = 'Bạn có chắc chắn muốn nộp bài và kết thúc phiên học?';
     if (unansweredCount > 0) {
       message = `Bạn còn ${unansweredCount} câu hỏi chưa trả lời. Bạn có chắc chắn muốn nộp bài?`;
     }
@@ -208,13 +329,23 @@ export function QuizSessionPage() {
     }
   };
 
-  // Render elements depending on current state
   if (sessionState === 'countdown') {
     return (
       <div className={styles.fullscreenContainer}>
         <div className={styles.countdownOverlay}>
-          {localCountdown}
-          <div className={styles.countdownLabel}>Prepare Yourself...</div>
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={localCountdown}
+              className={styles.countdownDigit}
+              initial={{ opacity: 0, y: 12, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: EASE_EMPHASIZED }}
+            >
+              {localCountdown}
+            </motion.span>
+          </AnimatePresence>
+          <div className={styles.countdownLabel}>Chuẩn bị bắt đầu...</div>
         </div>
       </div>
     );
@@ -222,168 +353,176 @@ export function QuizSessionPage() {
 
   if (sessionState === 'paused') {
     const accuracy = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
-    const strokeDashoffset = breakDuration && breakDuration > 0
-      ? 314.16 - (314.16 * breakSecondsLeft) / breakDuration
-      : 0;
+    const strokeDashoffset =
+      breakDuration && breakDuration > 0 ? 314.16 - (314.16 * breakSecondsLeft) / breakDuration : 0;
 
     return (
-      <div className={styles.pauseOverlayContainer}>
-        <button
-          type="button"
-          className={styles.backBtnTop}
-          onClick={resumeSession}
-          aria-label="Quay lại bài học"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
-          Quay lại
-        </button>
-        <div className={styles.pauseWrapper}>
-          {/* Header */}
-          <div className={styles.pauseHeader}>
-            <h1 className={styles.pauseTitle}>Quiz Paused</h1>
-            <p className={styles.pauseSubtitle}>Take a scientific break to rest your mind and restore focus.</p>
-          </div>
+      <motion.div
+        className={styles.pauseOverlayContainer}
+        variants={modalOverlayVariants}
+        initial="hidden"
+        animate="visible"
+      >
+        <motion.div className={styles.pauseBezel} variants={modalPanelVariants}>
+          <div className={styles.pauseWrapper}>
+            <div className={styles.pauseTopBar}>
+              <button
+                type="button"
+                className={styles.backBtnTop}
+                onClick={resumeSession}
+                aria-label="Quay lại bài học"
+              >
+                <ArrowLeft size={15} weight="bold" aria-hidden="true" />
+                <span>Quay lại bài học</span>
+              </button>
+              <span className={styles.pauseTag}>TẠM DỪNG</span>
+            </div>
 
-          <div className={styles.pauseMain}>
-            {/* Left column: Mindful break & Timer */}
-            <div className={styles.pauseLeft}>
-              <div className={styles.timerWidget}>
-                {breakDuration === null ? (
-                  <div className={styles.manualTimer}>
-                    <div className={styles.pulseDot} />
-                    <div className={styles.timerValue}>{formatMMSS(breakSecondsElapsed)}</div>
-                    <div className={styles.timerLabel}>Paused Time (Elapsed)</div>
-                  </div>
-                ) : (
-                  <div className={styles.countdownTimer}>
-                    <div className={styles.svgWrapper}>
-                      <svg width="120" height="120" viewBox="0 0 120 120" className={styles.timerSvg}>
-                        <circle cx="60" cy="60" r="50" className={styles.timerBgCircle} />
-                        <circle
-                          cx="60"
-                          cy="60"
-                          r="50"
-                          className={styles.timerProgressCircle}
-                          strokeDasharray="314.16"
-                          strokeDashoffset={strokeDashoffset}
-                          transform="rotate(-90 60 60)"
-                        />
-                      </svg>
-                      <div className={styles.countdownCenter}>
-                        <div className={styles.countdownValue}>{formatMMSS(breakSecondsLeft)}</div>
-                        <div className={styles.countdownLabel}>Break Timer</div>
+            <div className={styles.pauseHeader}>
+              <h1 className={styles.pauseTitle}>Nghỉ ngơi chủ động</h1>
+              <p className={styles.pauseSubtitle}>
+                Giảm tải nhận thức trong vài phút trước khi tiếp tục ghi nhớ.
+              </p>
+            </div>
+
+            <div className={styles.pauseMain}>
+              <div className={styles.pauseLeft}>
+                <div className={styles.timerWidget}>
+                  {breakDuration === null ? (
+                    <div className={styles.manualTimer}>
+                      <div className={styles.timerValue}>{formatMMSS(breakSecondsElapsed)}</div>
+                      <div className={styles.timerLabel}>Thời gian đã tạm dừng</div>
+                    </div>
+                  ) : (
+                    <div className={styles.countdownTimer}>
+                      <div className={styles.svgWrapper}>
+                        <svg width="120" height="120" viewBox="0 0 120 120" className={styles.timerSvg}>
+                          <circle cx="60" cy="60" r="50" className={styles.timerBgCircle} />
+                          <circle
+                            cx="60"
+                            cy="60"
+                            r="50"
+                            className={styles.timerProgressCircle}
+                            strokeDasharray="314.16"
+                            strokeDashoffset={strokeDashoffset}
+                            transform="rotate(-90 60 60)"
+                          />
+                        </svg>
+                        <div className={styles.countdownCenter}>
+                          <div className={styles.countdownValue}>{formatMMSS(breakSecondsLeft)}</div>
+                          <div className={styles.countdownSubLabel}>Nghỉ ngơi</div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Break controls */}
-                <div className={styles.breakControls}>
-                  {breakDuration === null ? (
+                  <div className={styles.breakControls}>
+                    {breakDuration === null ? (
+                      <>
+                        <div className={styles.controlHelp}>Đặt hẹn giờ nghỉ ngắn:</div>
+                        <div className={styles.breakOptions}>
+                          <button
+                            type="button"
+                            className={styles.breakBtn}
+                            onClick={() => {
+                              setBreakDuration(60);
+                              setBreakSecondsLeft(60);
+                            }}
+                          >
+                            1 phút
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.breakBtn}
+                            onClick={() => {
+                              setBreakDuration(180);
+                              setBreakSecondsLeft(180);
+                            }}
+                          >
+                            3 phút
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.breakBtn}
+                            onClick={() => {
+                              setBreakDuration(300);
+                              setBreakSecondsLeft(300);
+                            }}
+                          >
+                            5 phút
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.cancelBreakBtn}
+                        onClick={() => setBreakDuration(null)}
+                      >
+                        Chuyển về nghỉ không giới hạn
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className={styles.breathWidget}>
+                  <div className={styles.breathPulseContainer}>
+                    <div className={styles.breathRingOuter} />
+                    <div className={styles.breathRingInner} />
+                    <div className={styles.breathText}>Thư giãn</div>
+                  </div>
+                  <div className={styles.breathCaption}>
+                    Hít vào chậm rãi và thả lỏng mắt trong lúc đồng hồ đếm.
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.pauseRight}>
+                <h2 className={styles.statsTitle}>Tiến độ phiên hiện tại</h2>
+                <div className={styles.statsGrid}>
+                  <div className={styles.statCard}>
+                    <div className={styles.statVal}>
+                      {currentIndex} / {questionQueue.length}
+                    </div>
+                    <div className={styles.statLbl}>Vị trí câu</div>
+                  </div>
+                  <div className={styles.statCard}>
+                    <div className={styles.statVal}>{accuracy}%</div>
+                    <div className={styles.statLbl}>Chính xác</div>
+                  </div>
+                  <div className={styles.statCard}>
+                    <div className={styles.statVal}>{correctCount}</div>
+                    <div className={styles.statLbl}>Câu đúng</div>
+                  </div>
+                  <div className={styles.statCard}>
+                    <div className={styles.statVal}>{totalAnswered - correctCount}</div>
+                    <div className={styles.statLbl}>Câu sai</div>
+                  </div>
+                </div>
+
+                <div className={timerMode !== TimerMode.NONE ? styles.quizTimeCard : styles.quizTimeUntimedCard}>
+                  {timerMode !== TimerMode.NONE && totalTimeRemaining !== null ? (
                     <>
-                      <div className={styles.controlHelp}>Set a timed break to prevent over-resting:</div>
-                      <div className={styles.breakOptions}>
-                        <button
-                          type="button"
-                          className={styles.breakBtn}
-                          onClick={() => {
-                            setBreakDuration(60);
-                            setBreakSecondsLeft(60);
-                          }}
-                        >
-                          1 Min
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.breakBtn}
-                          onClick={() => {
-                            setBreakDuration(180);
-                            setBreakSecondsLeft(180);
-                          }}
-                        >
-                          3 Mins
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.breakBtn}
-                          onClick={() => {
-                            setBreakDuration(300);
-                            setBreakSecondsLeft(300);
-                          }}
-                        >
-                          5 Mins
-                        </button>
-                      </div>
+                      <div className={styles.quizTimeVal}>{formatMMSS(totalTimeRemaining)}</div>
+                      <div className={styles.quizTimeLbl}>Thời gian còn lại</div>
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      className={styles.cancelBreakBtn}
-                      onClick={() => setBreakDuration(null)}
-                    >
-                      Switch to Unlimited Break
-                    </button>
+                    <>
+                      <div className={styles.quizTimeVal}>Không giới hạn</div>
+                      <div className={styles.quizTimeLbl}>Chế độ thời gian</div>
+                    </>
                   )}
                 </div>
-              </div>
 
-              {/* Breathing visualization */}
-              <div className={styles.breathWidget}>
-                <div className={styles.breathPulseContainer}>
-                  <div className={styles.breathRingOuter} />
-                  <div className={styles.breathRingInner} />
-                  <div className={styles.breathText}>Relax</div>
-                </div>
-                <div className={styles.breathCaption}>Follow the breathing indicator to lower cognitive fatigue.</div>
+                <button type="button" className={styles.resumeActionBtn} onClick={resumeSession}>
+                  <Play size={16} weight="fill" aria-hidden="true" />
+                  <span>Tiếp tục làm bài</span>
+                </button>
               </div>
-            </div>
-
-            {/* Right column: Performance Stats & Actions */}
-            <div className={styles.pauseRight}>
-              <h2 className={styles.statsTitle}>Session Stats</h2>
-              <div className={styles.statsGrid}>
-                <div className={styles.statCard}>
-                  <div className={styles.statVal}>{currentIndex} / {questionQueue.length}</div>
-                  <div className={styles.statLbl}>Progress</div>
-                </div>
-                <div className={styles.statCard}>
-                  <div className={styles.statVal}>{accuracy}%</div>
-                  <div className={styles.statLbl}>Accuracy</div>
-                </div>
-                <div className={styles.statCard}>
-                  <div className={styles.statVal}>{correctCount}</div>
-                  <div className={styles.statLbl}>Correct Answers</div>
-                </div>
-                <div className={styles.statCard}>
-                  <div className={styles.statVal}>{totalAnswered - correctCount}</div>
-                  <div className={styles.statLbl}>Incorrect Answers</div>
-                </div>
-              </div>
-
-              <div className={timerMode !== TimerMode.NONE ? styles.quizTimeCard : styles.quizTimeUntimedCard}>
-                {timerMode !== TimerMode.NONE && totalTimeRemaining !== null ? (
-                  <>
-                    <div className={styles.quizTimeVal}>{formatMMSS(totalTimeRemaining)}</div>
-                    <div className={styles.quizTimeLbl}>Quiz Time Remaining</div>
-                  </>
-                ) : (
-                  <>
-                    <div className={styles.quizTimeVal}>Untimed</div>
-                    <div className={styles.quizTimeLbl}>Quiz Timer Mode</div>
-                  </>
-                )}
-              </div>
-
-              <button type="button" className={styles.resumeActionBtn} onClick={resumeSession}>
-                Resume Quiz
-              </button>
             </div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     );
   }
 
@@ -391,16 +530,13 @@ export function QuizSessionPage() {
     return (
       <div className={styles.fullscreenContainer}>
         <div className={styles.pausedOverlay}>
-          <h1 className={styles.pausedTitle}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '8px', display: 'inline-block', verticalAlign: 'middle' }}>
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
-            Time's Up!
-          </h1>
-          <p className={styles.pausedText}>The quiz timer has reached zero.</p>
+          <div className={styles.expiredIcon}>
+            <Clock size={32} weight="duotone" aria-hidden="true" />
+          </div>
+          <h1 className={styles.pausedTitle}>Hết thời gian!</h1>
+          <p className={styles.pausedText}>Thời gian quy định cho phiên làm bài đã kết thúc.</p>
           <button type="button" className={styles.resumeBtn} onClick={() => endSession()}>
-            View Results
+            Xem kết quả
           </button>
         </div>
       </div>
@@ -409,45 +545,64 @@ export function QuizSessionPage() {
 
   if (!activeQuestion) return null;
 
-  // Active question answers check status for feedback
   const submittedAnswer = answeredMap[currentIndex];
-  const isFeedbackMode = feedbackState !== 'none' || !!submittedAnswer;
-  const isCorrect = feedbackState === 'correct' || (submittedAnswer ? submittedAnswer.is_correct : false);
+  const isFeedbackMode = feedbackState !== 'none' || Boolean(submittedAnswer);
+  const isCorrect =
+    feedbackState === 'correct' || (submittedAnswer ? submittedAnswer.is_correct : false);
   const hasExplanation = Boolean(activeQuestion.explanation?.trim());
 
-  // Active timer details
   const timeLimit = quizSet.timer_seconds ?? 0;
   const timeRemaining =
-    timerMode === TimerMode.PER_QUIZ
-      ? totalTimeRemaining ?? 0
-      : questionTimeRemaining ?? 0;
+    timerMode === TimerMode.PER_QUIZ ? totalTimeRemaining ?? 0 : questionTimeRemaining ?? 0;
 
   return (
-    <div className={`${styles.fullscreenContainer} ${isDrawerOpen ? styles.containerWithDrawer : ''}`}>
-      {/* Left Drawer */}
-      <div className={`${styles.drawer} ${isDrawerOpen ? styles.drawerOpen : ''}`}>
+    <div className={styles.fullscreenContainer}>
+      {/* Slide-over Question Navigator Drawer */}
+      <AnimatePresence>
+        {isDrawerOpen && (
+          <motion.div
+            className={styles.drawerBackdrop}
+            variants={modalOverlayVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onClick={() => setIsDrawerOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <aside
+        className={`${styles.drawer} ${isDrawerOpen ? styles.drawerOpen : ''}`}
+        aria-label="Danh sách câu hỏi"
+      >
         <button
           type="button"
           className={styles.drawerToggleBtn}
           onClick={() => setIsDrawerOpen(!isDrawerOpen)}
-          aria-label={isDrawerOpen ? "Đóng danh sách" : "Mở danh sách"}
+          aria-label={isDrawerOpen ? 'Đóng danh sách câu hỏi' : 'Mở danh sách câu hỏi'}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            {isDrawerOpen ? (
-              <polyline points="15 18 9 12 15 6"></polyline>
-            ) : (
-              <polyline points="9 18 15 12 9 6"></polyline>
-            )}
-          </svg>
+          {isDrawerOpen ? (
+            <CaretLeft size={16} weight="bold" aria-hidden="true" />
+          ) : (
+            <CaretRight size={16} weight="bold" aria-hidden="true" />
+          )}
         </button>
 
         <div className={styles.drawerHeader}>
-          <span className={styles.drawerTitle}>Danh sách câu hỏi</span>
+          <span className={styles.drawerTitle}>Mục lục câu hỏi</span>
+          <button
+            type="button"
+            className={styles.drawerCloseIcon}
+            onClick={() => setIsDrawerOpen(false)}
+            aria-label="Đóng"
+          >
+            <X size={15} weight="bold" aria-hidden="true" />
+          </button>
         </div>
 
         <div className={styles.drawerStats}>
-          <div>Đã trả lời: {Object.keys(answeredMap).length} / {questionQueue.length}</div>
-          <div>Đã đánh dấu: {Object.keys(bookmarkedMap).filter(id => bookmarkedMap[id]).length}</div>
+          <span>Đã trả lời: {Object.keys(answeredMap).length} / {questionQueue.length}</span>
+          <span>Đánh dấu: {Object.keys(bookmarkedMap).filter((id) => bookmarkedMap[id]).length}</span>
         </div>
 
         <div className={styles.questionGrid}>
@@ -460,11 +615,9 @@ export function QuizSessionPage() {
             if (isQActive) {
               itemClass = `${styles.gridItem} ${styles.gridItemActive}`;
             } else if (qAnswer) {
-              if (qAnswer.is_correct) {
-                itemClass = `${styles.gridItem} ${styles.gridItemCorrect}`;
-              } else {
-                itemClass = `${styles.gridItem} ${styles.gridItemIncorrect}`;
-              }
+              itemClass = qAnswer.is_correct
+                ? `${styles.gridItem} ${styles.gridItemCorrect}`
+                : `${styles.gridItem} ${styles.gridItemIncorrect}`;
             } else if (isQBookmarked) {
               itemClass = `${styles.gridItem} ${styles.gridItemBookmarkedUnanswered}`;
             }
@@ -475,258 +628,309 @@ export function QuizSessionPage() {
                 type="button"
                 className={itemClass}
                 onClick={() => {
-                  goToQuestion(idx);
-                  if (window.innerWidth < 768) {
+                  handleStepQuestion(idx);
+                  if (window.innerWidth < 960) {
                     setIsDrawerOpen(false);
                   }
                 }}
               >
                 {idx + 1}
                 {isQBookmarked && (
-                  <div className={styles.bookmarkBadge}>
-                    <svg width="10" height="13" viewBox="0 0 10 13" fill="currentColor">
-                      <path d="M0 2Q0 0 2 0h6Q10 0 10 2v11l-5-3-5 3z" />
-                    </svg>
-                  </div>
+                  <span className={styles.bookmarkDot} aria-hidden="true" />
                 )}
               </button>
             );
           })}
         </div>
-      </div>
+      </aside>
 
       {/* Session Header */}
       <header className={styles.header}>
         <div className={styles.headerLeft}>
           <button type="button" className={styles.quitBtn} onClick={handleQuit}>
-            Quit
+            <ArrowLeft size={14} weight="bold" aria-hidden="true" />
+            <span>Thoát</span>
           </button>
-          <span>Score: {correctCount} / {totalAnswered}</span>
+          <button
+            type="button"
+            className={styles.indexTriggerBtn}
+            onClick={() => setIsDrawerOpen((prev) => !prev)}
+            aria-label="Mở danh sách câu hỏi"
+          >
+            <ListBullets size={15} weight="bold" aria-hidden="true" />
+          </button>
+          <span className={styles.scoreBadge}>
+            Đúng: <strong>{correctCount}</strong> / {totalAnswered}
+          </span>
+          {splitLabel && <span className={styles.splitBadge}>{splitLabel}</span>}
           <TranslationControl mode={translationMode} onChange={setTranslationMode} isLoading={isTranslating} />
         </div>
+
         <div className={styles.headerCenter}>
-          <ProgressBar current={currentIndex} total={questionQueue.length} answeredCount={Object.keys(answeredMap).length} />
+          <ProgressBar
+            current={currentIndex}
+            total={questionQueue.length}
+            answeredCount={Object.keys(answeredMap).length}
+          />
         </div>
+
         <div className={styles.headerRight}>
-          {(Object.keys(answeredMap).length > 0 || currentIndex > 0 || currentIndex === questionQueue.length - 1) && (
+          {(Object.keys(answeredMap).length > 0 ||
+            currentIndex > 0 ||
+            currentIndex === questionQueue.length - 1) && (
             <button
               type="button"
               className={styles.submitQuizBtn}
               onClick={handleFinish}
               disabled={isFinishing}
             >
-              {isFinishing ? 'Đang nộp...' : 'Nộp bài'}
+              <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" />
+              <span>{isFinishing ? 'Đang nộp...' : 'Nộp bài'}</span>
             </button>
           )}
           {timerMode !== TimerMode.NONE ? (
             <div className={styles.timerWrapper}>
               <TimerDisplay
                 timeRemaining={timeRemaining}
-                totalTime={timerMode === TimerMode.PER_QUIZ ? timeLimit : timeLimit}
+                totalTime={timeLimit}
                 isGraceActive={isGraceActive}
               />
             </div>
           ) : (
             <button type="button" className={styles.quitBtn} onClick={pauseSession}>
-              Pause
+              <Pause size={14} weight="bold" aria-hidden="true" />
+              <span>Tạm dừng</span>
             </button>
           )}
         </div>
       </header>
 
-      {/* Main Body */}
+      {/* Main Study Area */}
       <main className={styles.body}>
-        <div className={`${styles.contentLayout} ${activeQuestion.image_url ? styles.hasImageContainer : ''} ${isDrawerOpen ? styles.drawerOpenContainer : ''}`}>
-          <QuestionDisplay
-            question={activeQuestion}
-            isDrawerOpen={isDrawerOpen}
-            translatedText={getTranslationOnly(activeQuestion.question_text)}
-            translationMode={translationMode}
-          >
-            <div className={styles.answerArea}>
-              {/* 1. Choice Based Questions */}
-              {(activeQuestion.type === QuestionType.SINGLE_CHOICE ||
-                activeQuestion.type === QuestionType.MULTIPLE_CHOICE) && (
-                <>
-                  {options.map((opt, optIdx) => {
-                    const isSelected = selectedOptionIds.includes(opt.id);
-                    let isCorrectFeedback: boolean | undefined = undefined;
-                    let isIncorrectFeedback: boolean | undefined = undefined;
+        <div
+          className={`${styles.contentLayout} ${
+            activeQuestion.image_url ? styles.hasImageContainer : ''
+          }`}
+        >
+          <div className={styles.questionColumn}>
+            <AnimatePresence mode="wait" custom={direction}>
+              <motion.div
+                key={`${activeQuestion.id}-${currentIndex}`}
+                custom={direction}
+                variants={questionSlideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                className={styles.motionQuestionWrap}
+              >
+                <QuestionDisplay
+                  question={activeQuestion}
+                  isDrawerOpen={isDrawerOpen}
+                  translatedText={getTranslationOnly(activeQuestion.question_text)}
+                  translationMode={translationMode}
+                >
+                  <div className={styles.answerArea}>
+                    {(activeQuestion.type === QuestionType.SINGLE_CHOICE ||
+                      activeQuestion.type === QuestionType.MULTIPLE_CHOICE) && (
+                      <>
+                        {options.map((opt, optIdx) => {
+                          const isSelected = selectedOptionIds.includes(opt.id);
+                          let isCorrectFeedback: boolean | undefined = undefined;
+                          let isIncorrectFeedback: boolean | undefined = undefined;
 
-                    if (isFeedbackMode) {
-                      if (opt.is_correct) {
-                        isCorrectFeedback = true;
-                      } else if (isSelected && !opt.is_correct) {
-                        isIncorrectFeedback = true;
-                      }
-                    }
+                          if (isFeedbackMode) {
+                            if (opt.is_correct) {
+                              isCorrectFeedback = true;
+                            } else if (isSelected && !opt.is_correct) {
+                              isIncorrectFeedback = true;
+                            }
+                          }
 
-                    return (
-                      <AnswerOption
-                        key={opt.id}
-                        optionText={opt.option_text}
-                        labelIndex={optIdx}
-                        isSelected={isSelected}
-                        isCorrectFeedback={isCorrectFeedback}
-                        isIncorrectFeedback={isIncorrectFeedback}
+                          return (
+                            <AnswerOption
+                              key={opt.id}
+                              optionText={opt.option_text}
+                              labelIndex={optIdx}
+                              isSelected={isSelected}
+                              isCorrectFeedback={isCorrectFeedback}
+                              isIncorrectFeedback={isIncorrectFeedback}
+                              isDisabled={isFeedbackMode || isSubmitting}
+                              onClick={() => handleChoiceSelect(opt.id)}
+                              translatedText={getTranslationOnly(opt.option_text)}
+                              translationMode={translationMode}
+                            />
+                          );
+                        })}
+
+                        {activeQuestion.type === QuestionType.MULTIPLE_CHOICE && !isFeedbackMode && (
+                          <button
+                            type="button"
+                            className={styles.multiSubmitBtn}
+                            onClick={() => handleAnswerSubmit()}
+                            disabled={selectedOptionIds.length === 0 || isSubmitting}
+                          >
+                            Xác nhận đáp án
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                    {activeQuestion.type === QuestionType.FILL_IN_BLANK && (
+                      <FillInBlank
+                        value={textAnswer}
+                        onChange={setTextAnswer}
+                        onSubmit={() => handleAnswerSubmit([], textAnswer)}
+                        isCorrectFeedback={isFeedbackMode ? isCorrect : undefined}
+                        isIncorrectFeedback={isFeedbackMode ? !isCorrect : undefined}
                         isDisabled={isFeedbackMode || isSubmitting}
-                        onClick={() => handleChoiceSelect(opt.id)}
-                        translatedText={getTranslationOnly(opt.option_text)}
-                        translationMode={translationMode}
                       />
-                    );
-                  })}
+                    )}
 
-                  {activeQuestion.type === QuestionType.MULTIPLE_CHOICE && !isFeedbackMode && (
+                    {activeQuestion.type === QuestionType.OPEN_ENDED && (
+                      <OpenEndedInput
+                        value={textAnswer}
+                        onChange={setTextAnswer}
+                        onSubmit={() => handleAnswerSubmit([], textAnswer)}
+                        isFeedbackMode={isFeedbackMode}
+                        isDisabled={isFeedbackMode || isSubmitting}
+                      />
+                    )}
+                  </div>
+
+                  {/* Inline Feedback when no explanation exists */}
+                  <AnimatePresence>
+                    {isFeedbackMode && !hasExplanation && (
+                      <motion.div
+                        variants={feedbackRevealVariants}
+                        initial="hidden"
+                        animate="visible"
+                        exit="exit"
+                        className={`${styles.feedbackBox} ${
+                          isCorrect ? styles.feedbackCorrect : styles.feedbackWrong
+                        }`}
+                      >
+                        <div className={styles.feedbackTitle}>
+                          <span className={styles.feedbackTitleContent}>
+                            {isCorrect ? (
+                              <>
+                                <Check size={17} weight="bold" aria-hidden="true" />
+                                <span>Chính xác</span>
+                              </>
+                            ) : (
+                              <>
+                                <X size={17} weight="bold" aria-hidden="true" />
+                                <span>Chưa đúng</span>
+                              </>
+                            )}
+                          </span>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Navigation & Bookmarks */}
+                  <div className={styles.navigationControls}>
                     <button
                       type="button"
-                      className={styles.multiSubmitBtn}
-                      onClick={() => handleAnswerSubmit()}
-                      disabled={selectedOptionIds.length === 0 || isSubmitting}
+                      className={`${styles.navBtn} ${styles.bookmarkBtn} ${
+                        bookmarkedMap[activeQuestion.id] ? styles.bookmarked : ''
+                      }`}
+                      onClick={() => toggleBookmark(activeQuestion.id)}
                     >
-                      Submit Answer
+                      <BookmarkSimple
+                        size={16}
+                        weight={bookmarkedMap[activeQuestion.id] ? 'fill' : 'regular'}
+                        aria-hidden="true"
+                      />
+                      <span>{bookmarkedMap[activeQuestion.id] ? 'Đã đánh dấu' : 'Đánh dấu'}</span>
                     </button>
-                  )}
-                </>
-              )}
 
-              {/* 2. Fill In The Blank Questions */}
-              {activeQuestion.type === QuestionType.FILL_IN_BLANK && (
-                <FillInBlank
-                  value={textAnswer}
-                  onChange={setTextAnswer}
-                  onSubmit={() => handleAnswerSubmit([], textAnswer)}
-                  isCorrectFeedback={isFeedbackMode ? isCorrect : undefined}
-                  isIncorrectFeedback={isFeedbackMode ? !isCorrect : undefined}
-                  isDisabled={isFeedbackMode || isSubmitting}
-                />
-              )}
+                    <div className={styles.navArrows}>
+                      <button
+                        type="button"
+                        className={styles.navBtn}
+                        disabled={currentIndex === 0}
+                        onClick={() => handleStepQuestion(currentIndex - 1)}
+                      >
+                        <ArrowLeft size={15} weight="bold" aria-hidden="true" />
+                        <span>Câu trước</span>
+                      </button>
 
-              {/* 3. Open Ended Questions */}
-              {activeQuestion.type === QuestionType.OPEN_ENDED && (
-                <OpenEndedInput
-                  value={textAnswer}
-                  onChange={setTextAnswer}
-                  onSubmit={() => handleAnswerSubmit([], textAnswer)}
-                  isFeedbackMode={isFeedbackMode}
-                  isDisabled={isFeedbackMode || isSubmitting}
-                />
-              )}
+                      <button
+                        type="button"
+                        className={`${styles.navBtn} ${isFeedbackMode ? styles.navBtnPrimary : ''}`}
+                        onClick={() => {
+                          if (currentIndex < questionQueue.length - 1) {
+                            handleStepQuestion(currentIndex + 1);
+                          } else {
+                            setDirection(1);
+                            void nextQuestion();
+                          }
+                        }}
+                      >
+                        <span>
+                          {currentIndex === questionQueue.length - 1 ? 'Hoàn thành' : 'Câu sau'}
+                        </span>
+                        <ArrowRight size={15} weight="bold" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </QuestionDisplay>
+              </motion.div>
+            </AnimatePresence>
+
+            <div className={styles.shortcutHint}>
+              <span>Phím tắt: 1–4 chọn đáp án · ←/→ chuyển câu · Enter xác nhận / tiếp · B đánh dấu</span>
             </div>
+          </div>
 
-            {/* Inline Feedback details (shown only if there is NO explanation) */}
-            {isFeedbackMode && !hasExplanation && (
-              <div
-                className={`${styles.feedbackBox} ${
+          {/* Explanation Sidebar Card */}
+          <AnimatePresence>
+            {isFeedbackMode && hasExplanation && (
+              <motion.aside
+                key={`explain-${activeQuestion.id}-${currentIndex}`}
+                variants={feedbackRevealVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                transition={SPRING_SURFACE}
+                className={`${styles.feedbackCard} ${
                   isCorrect ? styles.feedbackCorrect : styles.feedbackWrong
                 }`}
               >
                 <div className={styles.feedbackTitle}>
-                  {isCorrect ? (
-                    <span className={styles.feedbackTitleContent}>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={styles.feedbackSvg}>
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                      Correct!
-                    </span>
-                  ) : (
-                    <span className={styles.feedbackTitleContent}>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={styles.feedbackSvg}>
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                      </svg>
-                      Incorrect
-                    </span>
+                  <span className={styles.feedbackTitleContent}>
+                    {isCorrect ? (
+                      <>
+                        <Check size={17} weight="bold" aria-hidden="true" />
+                        <span>Chính xác</span>
+                      </>
+                    ) : (
+                      <>
+                        <X size={17} weight="bold" aria-hidden="true" />
+                        <span>Chưa đúng</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+                <div className={styles.explanation}>
+                  <div className={styles.explanationHeading}>Giải thích chi tiết</div>
+                  {translationMode !== 'translated' && (
+                    <div className={styles.explanationText}>{activeQuestion.explanation}</div>
+                  )}
+                  {translationMode !== 'off' && getTranslationOnly(activeQuestion.explanation) && (
+                    <div
+                      className={`${styles.explanationTranslated} ${
+                        translationMode === 'bilingual' ? styles.explanationBilingual : ''
+                      }`}
+                    >
+                      {getTranslationOnly(activeQuestion.explanation)}
+                    </div>
                   )}
                 </div>
-              </div>
+              </motion.aside>
             )}
-
-            {/* Navigation & Bookmarks Control Panel */}
-            <div className={styles.navigationControls}>
-              <button
-                type="button"
-                className={`${styles.navBtn} ${styles.bookmarkBtn} ${bookmarkedMap[activeQuestion.id] ? styles.bookmarked : ''}`}
-                onClick={() => toggleBookmark(activeQuestion.id)}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill={bookmarkedMap[activeQuestion.id] ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-                </svg>
-                {bookmarkedMap[activeQuestion.id] ? 'Đã đánh dấu' : 'Đánh dấu'}
-              </button>
-
-              <div className={styles.navArrows}>
-                <button
-                  type="button"
-                  className={styles.navBtn}
-                  disabled={currentIndex === 0}
-                  onClick={() => goToQuestion(currentIndex - 1)}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="19" y1="12" x2="5" y2="12"></line>
-                    <polyline points="12 19 5 12 12 5"></polyline>
-                  </svg>
-                  Câu trước
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.navBtn}
-                  disabled={currentIndex === questionQueue.length - 1}
-                  onClick={() => goToQuestion(currentIndex + 1)}
-                >
-                  Câu sau
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </QuestionDisplay>
-
-          {/* Sidebar Feedback details (shown only if there IS an explanation) */}
-          {isFeedbackMode && hasExplanation && (
-            <div
-              className={`${styles.feedbackCard} ${
-                isCorrect ? styles.feedbackCorrect : styles.feedbackWrong
-              }`}
-            >
-              <div className={styles.feedbackTitle}>
-                {isCorrect ? (
-                  <span className={styles.feedbackTitleContent}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={styles.feedbackSvg}>
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    Correct!
-                  </span>
-                ) : (
-                  <span className={styles.feedbackTitleContent}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={styles.feedbackSvg}>
-                      <line x1="18" y1="6" x2="6" y2="18"></line>
-                      <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                    Incorrect
-                  </span>
-                )}
-              </div>
-              <div className={styles.explanation}>
-                <strong>Explanation: </strong>
-                {translationMode !== 'translated' && <div>{activeQuestion.explanation}</div>}
-                {translationMode !== 'off' && getTranslationOnly(activeQuestion.explanation) && (
-                  <div style={{
-                    marginTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
-                    paddingTop: translationMode === 'bilingual' ? 'var(--space-2)' : '0',
-                    borderTop: translationMode === 'bilingual' ? '1px dashed rgba(128, 128, 128, 0.15)' : 'none',
-                    color: translationMode === 'bilingual' ? 'var(--color-text-secondary)' : 'inherit',
-                    fontStyle: translationMode === 'bilingual' ? 'italic' : 'normal'
-                  }}>
-                    {getTranslationOnly(activeQuestion.explanation)}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          </AnimatePresence>
         </div>
       </main>
     </div>
