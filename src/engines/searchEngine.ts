@@ -1,4 +1,12 @@
-import { collection, getDocs, limit as fsLimit, orderBy, query, where } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  getDocsFromServer,
+  limit as fsLimit,
+  orderBy,
+  query,
+  where,
+} from 'firebase/firestore';
 import { assertFirebaseConfigured, firestoreDb } from '@/data/firebaseClient';
 import { QuizSet, SyncStatus } from '@/types/models';
 
@@ -19,14 +27,16 @@ export async function searchPublicQuizSets(searchText: string, resultLimit: numb
 
   const normalizedQuery = normalizeText(trimmed);
 
-  const snap = await getDocs(
-    query(
-      collection(firestoreDb, 'qizz_quiz_sets'),
-      where('visibility', '==', 'public'),
-      orderBy('created_at', 'desc'),
-      fsLimit(100),
-    ),
+  const q = query(
+    collection(firestoreDb, 'qizz_quiz_sets'),
+    where('visibility', '==', 'public'),
+    orderBy('created_at', 'desc'),
+    fsLimit(100),
   );
+  const snap =
+    typeof navigator === 'undefined' || navigator.onLine
+      ? await getDocsFromServer(q).catch(() => getDocs(q))
+      : await getDocs(q);
 
   const results: QuizSet[] = [];
   for (const d of snap.docs) {

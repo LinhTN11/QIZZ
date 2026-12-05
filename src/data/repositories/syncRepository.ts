@@ -28,6 +28,20 @@ function mapSyncQueueItem(row: SyncQueueRow): SyncQueueItem {
 }
 
 export const syncRepository = {
+  async listAll(): Promise<SyncQueueItem[]> {
+    if (!isTauri()) {
+      return Object.values(readWebDb().sync_queue).sort((a, b) =>
+        a.created_at.localeCompare(b.created_at),
+      );
+    }
+
+    const rows = await queryRows<SyncQueueRow>(
+      `SELECT * FROM sync_queue
+       ORDER BY created_at ASC`,
+    );
+    return rows.map(mapSyncQueueItem);
+  },
+
   async listPending(): Promise<SyncQueueItem[]> {
     if (!isTauri()) {
       return Object.values(readWebDb().sync_queue)
@@ -132,6 +146,56 @@ export const syncRepository = {
     }
 
     await execute('DELETE FROM sync_queue WHERE id = ?', [id]);
+  },
+
+  async removeByIds(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+
+    if (!isTauri()) {
+      updateWebDb((db) => {
+        for (const id of ids) {
+          delete db.sync_queue[id];
+        }
+      });
+      return;
+    }
+
+    const chunkSize = 200;
+    for (let i = 0; i < ids.length; i += chunkSize) {
+      const chunk = ids.slice(i, i + chunkSize);
+      const placeholders = chunk.map(() => '?').join(', ');
+      await execute(`DELETE FROM sync_queue WHERE id IN (${placeholders})`, chunk);
+    }
+  },
+
+  async removeByQuizSetId(quizSetId: string, questionIds?: Iterable<string>): Promise<void> {
+    const questionIdSet = questionIds ? new Set(questionIds) : null;
+    const allItems = await syncRepository.listAll();
+    const matchingIds: string[] = [];
+
+    for (const item of allItems) {
+      if (item.table_name === 'quiz_sets' && item.record_id === quizSetId) {
+        matchingIds.push(item.id);
+        continue;
+      }
+
+      if (
+        item.table_name === 'questions' ||
+        item.table_name === 'answer_options' ||
+        item.table_name === 'fill_in_blank_answers'
+      ) {
+        const matchesQuiz = item.payload.quiz_set_id === quizSetId;
+        const matchesQuestion =
+          questionIdSet !== null &&
+          typeof item.payload.question_id === 'string' &&
+          questionIdSet.has(item.payload.question_id);
+        if (matchesQuiz || matchesQuestion) {
+          matchingIds.push(item.id);
+        }
+      }
+    }
+
+    await syncRepository.removeByIds(matchingIds);
   },
 
   async markFailed(id: string, message: string): Promise<void> {

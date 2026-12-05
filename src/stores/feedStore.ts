@@ -3,6 +3,7 @@ import {
   collection,
   DocumentData,
   getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   orderBy,
@@ -30,6 +31,7 @@ interface FeedState {
 let realtimeUnsubscribe: Unsubscribe | null = null;
 let lastDocCursor: QueryDocumentSnapshot<DocumentData> | null = null;
 const PAGE_SIZE = 10;
+const REALTIME_LIMIT = 30;
 
 function mapFeedDoc(id: string, data: DocumentData): QuizSet {
   return {
@@ -95,7 +97,10 @@ export const useFeedStore = create<FeedState>((set, get) => ({
               limit(PAGE_SIZE + 1),
             );
 
-      const snapshot = await getDocs(q);
+      const snapshot =
+        typeof navigator === 'undefined' || navigator.onLine
+          ? await getDocsFromServer(q).catch(() => getDocs(q))
+          : await getDocs(q);
       const hasMore = snapshot.docs.length > PAGE_SIZE;
       const slicedDocs = hasMore ? snapshot.docs.slice(0, PAGE_SIZE) : snapshot.docs;
       if (slicedDocs.length > 0) {
@@ -144,17 +149,32 @@ export const useFeedStore = create<FeedState>((set, get) => ({
       collection(firestoreDb, 'qizz_quiz_sets'),
       where('visibility', '==', 'public'),
       orderBy('created_at', 'desc'),
-      limit(30),
+      limit(REALTIME_LIMIT),
     );
 
     realtimeUnsubscribe = onSnapshot(
       q,
       (snapshot) => {
         const docs = snapshot.docs.map((d) => mapFeedDoc(d.id, d.data()));
+        const removedIds = new Set(
+          snapshot
+            .docChanges()
+            .filter((change) => change.type === 'removed')
+            .map((change) => change.doc.id),
+        );
+        const oldestRealtimeCreatedAt =
+          docs.length >= REALTIME_LIMIT ? (docs[docs.length - 1]?.created_at ?? null) : null;
+
         set((state) => {
-          const existingTail = state.publicQuizSets.filter(
-            (existing) => !docs.some((d) => d.id === existing.id),
-          );
+          const existingTail =
+            oldestRealtimeCreatedAt === null
+              ? []
+              : state.publicQuizSets.filter(
+                  (existing) =>
+                    !docs.some((d) => d.id === existing.id) &&
+                    !removedIds.has(existing.id) &&
+                    existing.created_at < oldestRealtimeCreatedAt,
+                );
           return {
             publicQuizSets: [...docs, ...existingTail],
           };

@@ -473,18 +473,20 @@ export function PKSetupModal({
                         ))}
                       </div>
                     </div>
-                    <div className={styles.chunkGrid}>
-                      {chunkRanges.map((range) => (
-                        <button
-                          key={range.index}
-                          type="button"
-                          className={`${styles.chunkBtn} ${chunkIndex === range.index ? styles.chunkBtnActive : ''}`}
-                          onClick={() => setChunkIndex(range.index)}
-                        >
-                          {range.label}
-                        </button>
-                      ))}
-                    </div>
+                    {chunkRanges.length > 0 && (
+                      <div className={styles.chunkGrid}>
+                        {chunkRanges.map((range) => (
+                          <button
+                            key={range.index}
+                            type="button"
+                            className={`${styles.chunkBtn} ${chunkIndex === range.index ? styles.chunkBtnActive : ''}`}
+                            onClick={() => setChunkIndex(range.index)}
+                          >
+                            {range.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 

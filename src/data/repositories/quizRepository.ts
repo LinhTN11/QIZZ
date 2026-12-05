@@ -11,6 +11,7 @@ import {
   toBoolean,
 } from '@/data/localDb';
 import { readWebDb, updateWebDb } from '@/data/webLocalStore';
+import { syncRepository } from '@/data/repositories/syncRepository';
 import { queueSyncOperation, toSyncPayload } from '@/data/syncQueue';
 import {
   QuizSet,
@@ -168,6 +169,16 @@ export const quizRepository = {
     for (const child of childSets) {
       await quizRepository.remove(child.id, options);
     }
+
+    const questionIds = !isTauri()
+      ? Object.values(readWebDb().questions)
+          .filter((q) => q.quiz_set_id === id)
+          .map((q) => q.id)
+      : (await queryRows<{ id: string }>('SELECT id FROM questions WHERE quiz_set_id = ?', [id])).map(
+          (row) => row.id,
+        );
+
+    await syncRepository.removeByQuizSetId(id, questionIds);
 
     if (!isTauri()) {
       updateWebDb((db) => {

@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   increment,
   orderBy,
@@ -36,6 +37,19 @@ type SharedQuizPayload = {
 };
 
 const SHARE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const UNAVAILABLE_QUIZ_ERROR =
+  'Bộ đề này đã được chuyển sang riêng tư hoặc không còn khả dụng.';
+
+function isPermissionDeniedError(err: unknown): boolean {
+  if (err && typeof err === 'object' && 'code' in err) {
+    const code = String((err as { code: unknown }).code).toLowerCase();
+    if (code === 'permission-denied' || code.endsWith('/permission-denied')) {
+      return true;
+    }
+  }
+  const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+  return msg.includes('permission') || msg.includes('insufficient');
+}
 
 function createRandomShareCode(): string {
   let code = '';
@@ -223,6 +237,24 @@ async function cloneQuizSetFromPayload(
   return newQuizSetId;
 }
 
+export async function fetchRemoteChildQuizzes(parentQuizId: string): Promise<QuizSet[]> {
+  try {
+    assertFirebaseConfigured();
+    const snap = await getDocs(
+      query(
+        collection(firestoreDb, 'qizz_quiz_sets'),
+        where('visibility', '==', 'public'),
+        where('parent_quiz_id', '==', parentQuizId),
+      ),
+    );
+    return snap.docs
+      .map((d) => mapRemoteQuizSet(d.id, d.data()))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchRemoteQuizData(quizSetId: string): Promise<{
   quizSet: QuizSet;
   questions: Question[];
@@ -231,78 +263,99 @@ export async function fetchRemoteQuizData(quizSetId: string): Promise<{
 }> {
   assertFirebaseConfigured();
 
-  const quizSnap = await getDoc(doc(firestoreDb, 'qizz_quiz_sets', quizSetId));
-  if (!quizSnap.exists()) {
-    throw new Error('Không tìm thấy bộ đề trên Firebase.');
-  }
+  try {
+    const quizRef = doc(firestoreDb, 'qizz_quiz_sets', quizSetId);
+    const quizSnap =
+      typeof navigator === 'undefined' || navigator.onLine
+        ? await getDocFromServer(quizRef).catch((err) => {
+            if (isPermissionDeniedError(err)) throw err;
+            return getDoc(quizRef);
+          })
+        : await getDoc(quizRef);
 
-  const quizSet = mapRemoteQuizSet(quizSnap.id, quizSnap.data());
+    if (!quizSnap.exists()) {
+      throw new Error('Không tìm thấy bộ đề trên Firebase.');
+    }
 
-  const bundleSnap = await getDoc(
-    doc(firestoreDb, 'qizz_quiz_sets', quizSetId, 'data', 'bundle'),
-  ).catch(() => null);
+    const quizSet = mapRemoteQuizSet(quizSnap.id, quizSnap.data());
+    if (quizSet.visibility !== QuizVisibility.PUBLIC && quizSet.user_id !== firebaseAuth.currentUser?.uid) {
+      throw new Error(UNAVAILABLE_QUIZ_ERROR);
+    }
 
-  if (bundleSnap?.exists() && typeof bundleSnap.data()?.payload_json === 'string') {
-    const parsed = JSON.parse(bundleSnap.data().payload_json as string) as {
-      questions?: Question[];
-      answer_options?: AnswerOption[];
-      fill_in_blank_answers?: FillInBlankAnswer[];
-    };
-    return {
-      quizSet,
-      questions: Array.isArray(parsed.questions) ? parsed.questions : [],
-      answerOptions: Array.isArray(parsed.answer_options) ? parsed.answer_options : [],
-      fillInBlankAnswers: Array.isArray(parsed.fill_in_blank_answers)
-        ? parsed.fill_in_blank_answers
-        : [],
-    };
-  }
+    const bundleSnap = await getDoc(
+      doc(firestoreDb, 'qizz_quiz_sets', quizSetId, 'data', 'bundle'),
+    ).catch((err) => {
+      if (isPermissionDeniedError(err)) throw err;
+      return null;
+    });
 
-  const [questionsSnap, optionsSnap, fibsSnap] = await Promise.all([
-    getDocs(query(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, 'questions'), orderBy('order_index', 'asc'))),
-    getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, 'answer_options')),
-    getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, 'fill_in_blank_answers')),
-  ]);
+    if (bundleSnap?.exists() && typeof bundleSnap.data()?.payload_json === 'string') {
+      const parsed = JSON.parse(bundleSnap.data().payload_json as string) as {
+        questions?: Question[];
+        answer_options?: AnswerOption[];
+        fill_in_blank_answers?: FillInBlankAnswer[];
+      };
+      return {
+        quizSet,
+        questions: Array.isArray(parsed.questions) ? parsed.questions : [],
+        answerOptions: Array.isArray(parsed.answer_options) ? parsed.answer_options : [],
+        fillInBlankAnswers: Array.isArray(parsed.fill_in_blank_answers)
+          ? parsed.fill_in_blank_answers
+          : [],
+      };
+    }
 
-  const questions: Question[] = questionsSnap.docs.map((d) => {
-    const q = d.data();
-    return {
-      id: d.id,
-      quiz_set_id: quizSetId,
-      type: q.type,
-      order_index: Number(q.order_index || 0),
-      question_text: String(q.question_text || ''),
-      explanation: typeof q.explanation === 'string' ? q.explanation : null,
-      image_url: typeof q.image_url === 'string' ? q.image_url : null,
-      created_at: String(q.created_at || new Date().toISOString()),
-      updated_at: String(q.updated_at || new Date().toISOString()),
-    };
-  });
+    const [questionsSnap, optionsSnap, fibsSnap] = await Promise.all([
+      getDocs(query(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, 'questions'), orderBy('order_index', 'asc'))),
+      getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, 'answer_options')),
+      getDocs(collection(firestoreDb, 'qizz_quiz_sets', quizSetId, 'fill_in_blank_answers')),
+    ]);
 
-  const answerOptions: AnswerOption[] = optionsSnap.docs
-    .map((d) => {
-      const o = d.data();
+    const questions: Question[] = questionsSnap.docs.map((d) => {
+      const q = d.data();
       return {
         id: d.id,
-        question_id: String(o.question_id),
-        option_text: String(o.option_text || ''),
-        is_correct: Boolean(o.is_correct),
-        order_index: Number(o.order_index || 0),
+        quiz_set_id: quizSetId,
+        type: q.type,
+        order_index: Number(q.order_index || 0),
+        question_text: String(q.question_text || ''),
+        explanation: typeof q.explanation === 'string' ? q.explanation : null,
+        image_url: typeof q.image_url === 'string' ? q.image_url : null,
+        created_at: String(q.created_at || new Date().toISOString()),
+        updated_at: String(q.updated_at || new Date().toISOString()),
       };
-    })
-    .sort((a, b) => a.order_index - b.order_index);
+    });
 
-  const fillInBlankAnswers: FillInBlankAnswer[] = fibsSnap.docs.map((d) => {
-    const f = d.data();
-    return {
-      id: d.id,
-      question_id: String(f.question_id),
-      acceptable_answers: Array.isArray(f.acceptable_answers) ? f.acceptable_answers.map(String) : [],
-      is_case_sensitive: Boolean(f.is_case_sensitive),
-    };
-  });
+    const answerOptions: AnswerOption[] = optionsSnap.docs
+      .map((d) => {
+        const o = d.data();
+        return {
+          id: d.id,
+          question_id: String(o.question_id),
+          option_text: String(o.option_text || ''),
+          is_correct: Boolean(o.is_correct),
+          order_index: Number(o.order_index || 0),
+        };
+      })
+      .sort((a, b) => a.order_index - b.order_index);
 
-  return { quizSet, questions, answerOptions, fillInBlankAnswers };
+    const fillInBlankAnswers: FillInBlankAnswer[] = fibsSnap.docs.map((d) => {
+      const f = d.data();
+      return {
+        id: d.id,
+        question_id: String(f.question_id),
+        acceptable_answers: Array.isArray(f.acceptable_answers) ? f.acceptable_answers.map(String) : [],
+        is_case_sensitive: Boolean(f.is_case_sensitive),
+      };
+    });
+
+    return { quizSet, questions, answerOptions, fillInBlankAnswers };
+  } catch (err) {
+    if (isPermissionDeniedError(err)) {
+      throw new Error(UNAVAILABLE_QUIZ_ERROR);
+    }
+    throw err;
+  }
 }
 
 export async function cloneQuizSet(originalQuizSetId: string, userId: string): Promise<string> {

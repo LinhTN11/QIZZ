@@ -244,39 +244,41 @@ export function SplitModeSelector({
             )}
 
             {/* Chunk Parts Grid */}
-            <div className={styles.chunkGrid}>
-              {chunks.map((chunk) => {
-                const isSelected = activeChunk?.index === chunk.index;
-                const completedRecord = completedChunks[chunk.index];
-                return (
-                  <button
-                    key={chunk.index}
-                    type="button"
-                    className={`${styles.chunkBtn} ${isSelected ? styles.chunkBtnActive : ''}`}
-                    onClick={() =>
-                      onChangeSplitConfig({
-                        mode: 'sequential_chunk',
-                        chunkSize,
-                        chunkIndex: chunk.index,
-                      })
-                    }
-                  >
-                    <div className={styles.chunkTop}>
-                      <span className={styles.chunkTitle}>{chunk.label}</span>
-                      {completedRecord && (
-                        <CheckCircle
-                          size={14}
-                          weight="fill"
-                          className={styles.chunkDoneIcon}
-                          aria-label={`Đã hoàn thành (${completedRecord.score}%)`}
-                        />
-                      )}
-                    </div>
-                    <span className={styles.chunkRange}>{chunk.rangeText}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {chunks.length > 0 && (
+              <div className={styles.chunkGrid}>
+                {chunks.map((chunk) => {
+                  const isSelected = activeChunk?.index === chunk.index;
+                  const completedRecord = completedChunks[chunk.index];
+                  return (
+                    <button
+                      key={chunk.index}
+                      type="button"
+                      className={`${styles.chunkBtn} ${isSelected ? styles.chunkBtnActive : ''}`}
+                      onClick={() =>
+                        onChangeSplitConfig({
+                          mode: 'sequential_chunk',
+                          chunkSize,
+                          chunkIndex: chunk.index,
+                        })
+                      }
+                    >
+                      <div className={styles.chunkTop}>
+                        <span className={styles.chunkTitle}>{chunk.label}</span>
+                        {completedRecord && (
+                          <CheckCircle
+                            size={14}
+                            weight="fill"
+                            className={styles.chunkDoneIcon}
+                            aria-label={`Đã hoàn thành (${completedRecord.score}%)`}
+                          />
+                        )}
+                      </div>
+                      <span className={styles.chunkRange}>{chunk.rangeText}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -364,26 +366,28 @@ export function SplitModeSelector({
             animate="visible"
             exit="exit"
           >
-            <div className={styles.sizeRow}>
-              <span className={styles.inlineLabel}>Chọn nhanh số câu</span>
-              <div className={styles.chipRow}>
-                {RANDOM_PRESETS.filter((n) => n < safeTotal).map((count) => (
-                  <button
-                    key={count}
-                    type="button"
-                    className={`${styles.chip} ${randomCount === count ? styles.chipActive : ''}`}
-                    onClick={() =>
-                      onChangeSplitConfig({
-                        mode: 'random_subset',
-                        randomCount: count,
-                      })
-                    }
-                  >
-                    {count} câu
-                  </button>
-                ))}
+            {RANDOM_PRESETS.some((n) => n < safeTotal) && (
+              <div className={styles.sizeRow}>
+                <span className={styles.inlineLabel}>Chọn nhanh số câu</span>
+                <div className={styles.chipRow}>
+                  {RANDOM_PRESETS.filter((n) => n < safeTotal).map((count) => (
+                    <button
+                      key={count}
+                      type="button"
+                      className={`${styles.chip} ${randomCount === count ? styles.chipActive : ''}`}
+                      onClick={() =>
+                        onChangeSplitConfig({
+                          mode: 'random_subset',
+                          randomCount: count,
+                        })
+                      }
+                    >
+                      {count} câu
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className={styles.customSizeRow}>
               <span className={styles.inlineLabel}>Số câu ngẫu nhiên:</span>

@@ -15,7 +15,13 @@ import { ShareCodeInput } from '@/components/quiz/ShareCodeInput';
 import { StartSessionConfirmConfig, StartSessionModal } from '@/components/quiz/StartSessionModal';
 import { PKSetupModal } from '@/components/pk/PKSetupModal';
 import { searchPublicQuizSets } from '@/engines/searchEngine';
-import { cloneQuizSet, redeemShareCode, fetchRemoteQuizData } from '@/engines/shareEngine';
+import {
+  cloneQuizSet,
+  redeemShareCode,
+  fetchRemoteQuizData,
+  fetchRemoteChildQuizzes,
+  UNAVAILABLE_QUIZ_ERROR,
+} from '@/engines/shareEngine';
 import { QuizSet } from '@/types/models';
 import styles from './ExplorePage.module.css';
 
@@ -28,6 +34,7 @@ export function ExplorePage() {
   const hasMore = useFeedStore((state) => state.hasMore);
   const errorFeed = useFeedStore((state) => state.error);
   const fetchFeed = useFeedStore((state) => state.fetchFeed);
+  const removeFromFeed = useFeedStore((state) => state.removeFromFeed);
   const subscribeToRealtimeFeed = useFeedStore((state) => state.subscribeToRealtimeFeed);
   const unsubscribeRealtimeFeed = useFeedStore((state) => state.unsubscribeRealtimeFeed);
 
@@ -92,43 +99,91 @@ export function ExplorePage() {
     ReturnType<typeof fetchRemoteQuizData>
   > | null>(null);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [remoteChildQuizzes, setRemoteChildQuizzes] = useState<QuizSet[]>([]);
+  const [isStartingRemote, setIsStartingRemote] = useState(false);
   const [pkQuiz, setPkQuiz] = useState<QuizSet | null>(null);
+
+  const handleUnavailableQuizError = (quizId: string, err: unknown, fallbackMessage: string) => {
+    const msg = err instanceof Error ? err.message : fallbackMessage;
+    const isUnavailable =
+      msg === UNAVAILABLE_QUIZ_ERROR ||
+      msg.includes('Không tìm thấy bộ đề') ||
+      msg.toLowerCase().includes('permission');
+
+    if (isUnavailable) {
+      removeFromFeed(quizId);
+      setSearchResults((prev) => prev.filter((item) => item.id !== quizId));
+      alert(UNAVAILABLE_QUIZ_ERROR);
+      return;
+    }
+
+    alert(msg);
+  };
 
   const handleDirectPlay = async (quiz: QuizSet) => {
     if (!user) return;
     try {
       setPlayingQuizId(quiz.id);
       const data = await fetchRemoteQuizData(quiz.id);
+      let children: QuizSet[] = [];
+      if (data.questions.length === 0) {
+        const feedChildren = publicQuizSets
+          .filter((q) => q.parent_quiz_id === quiz.id)
+          .sort((a, b) => a.created_at.localeCompare(b.created_at));
+        children = feedChildren.length > 0 ? feedChildren : await fetchRemoteChildQuizzes(quiz.id);
+      }
       setRemotePlayQuiz(quiz);
       setRemoteQuizData(data);
+      setRemoteChildQuizzes(children);
       setIsConfigModalOpen(true);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Không thể tải bộ đề');
+      handleUnavailableQuizError(quiz.id, err, 'Không thể tải bộ đề');
     } finally {
       setPlayingQuizId(null);
     }
   };
 
-  const handleConfirmRemoteStart = (config: StartSessionConfirmConfig) => {
+  const handleConfirmRemoteStart = async (config: StartSessionConfirmConfig) => {
     if (!remoteQuizData || !remotePlayQuiz) return;
-    setIsConfigModalOpen(false);
 
-    startSession(
-      remoteQuizData.quizSet,
-      remoteQuizData.questions,
-      remoteQuizData.answerOptions,
-      remoteQuizData.fillInBlankAnswers,
-      {
-        isRemoteSession: true,
-        shuffleQuestions: config.shuffleQuestions,
-        shuffleAnswers: config.shuffleAnswers,
-        questionLimit: config.questionLimit,
-        splitConfig: config.splitConfig,
-      },
-    );
-    navigate(`/quiz/session/${remotePlayQuiz.id}`);
-    setRemotePlayQuiz(null);
-    setRemoteQuizData(null);
+    try {
+      setIsStartingRemote(true);
+      let sessionQuestions = remoteQuizData.questions;
+      let sessionOptions = remoteQuizData.answerOptions;
+      let sessionFibs = remoteQuizData.fillInBlankAnswers;
+
+      if (remoteChildQuizzes.length > 0 && config.selectedChildIds && config.selectedChildIds.length > 0) {
+        const bundles = await Promise.all(
+          config.selectedChildIds.map((cid) => fetchRemoteQuizData(cid)),
+        );
+        sessionQuestions = bundles.flatMap((b) => b.questions);
+        sessionOptions = bundles.flatMap((b) => b.answerOptions);
+        sessionFibs = bundles.flatMap((b) => b.fillInBlankAnswers);
+      }
+
+      setIsConfigModalOpen(false);
+      startSession(
+        remoteQuizData.quizSet,
+        sessionQuestions,
+        sessionOptions,
+        sessionFibs,
+        {
+          isRemoteSession: true,
+          shuffleQuestions: config.shuffleQuestions,
+          shuffleAnswers: config.shuffleAnswers,
+          questionLimit: config.questionLimit,
+          splitConfig: config.splitConfig,
+        },
+      );
+      navigate(`/quiz/session/${remotePlayQuiz.id}`);
+      setRemotePlayQuiz(null);
+      setRemoteQuizData(null);
+      setRemoteChildQuizzes([]);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Không thể tải câu hỏi bộ đề');
+    } finally {
+      setIsStartingRemote(false);
+    }
   };
 
   const handleCloneQuiz = async (quizSet: QuizSet) => {
@@ -142,7 +197,7 @@ export function ExplorePage() {
       setClonedSuccessId(localId);
       setClonedSuccessTitle(quizSet.title);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Không thể lưu bộ đề');
+      handleUnavailableQuizError(quizSet.id, err, 'Không thể lưu bộ đề');
     } finally {
       setCloningQuizId(null);
     }
@@ -324,15 +379,19 @@ export function ExplorePage() {
         <StartSessionModal
           isOpen={isConfigModalOpen}
           onClose={() => {
+            if (isStartingRemote) return;
             setIsConfigModalOpen(false);
             setRemotePlayQuiz(null);
             setRemoteQuizData(null);
+            setRemoteChildQuizzes([]);
           }}
           onConfirm={handleConfirmRemoteStart}
           currentQuizSet={remoteQuizData.quizSet}
           currentQuestionsCount={remoteQuizData.questions.length}
           otherQuizSets={[]}
+          childQuizSets={remoteChildQuizzes}
           hideMerge
+          isStarting={isStartingRemote}
         />
       )}
 
