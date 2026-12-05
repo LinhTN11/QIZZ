@@ -97,8 +97,9 @@
   outline: none;
 }
 
-.searchInput:focus {
-  box-shadow: var(--focus-ring);
+.searchInput:focus,
+.searchInput:focus-visible {
+  box-shadow: var(--focus-ring-soft);
 }
 
 .quizPickerList,
@@ -120,8 +121,9 @@
   padding: var(--space-3) var(--space-4);
   text-align: left;
   background: var(--color-surface-inset);
+  color: var(--color-text-primary);
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .quizPickItem:hover {
@@ -131,6 +133,10 @@
 .quizPickItemActive {
   background: var(--color-surface-luminous);
   color: var(--color-text-on-luminous);
+}
+
+.quizPickItemActive:hover {
+  background: var(--color-surface-luminous-hover);
 }
 
 .quizPickTitle {
@@ -342,7 +348,9 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-surface-inset);
+  color: var(--color-text-primary);
   cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .mergeItemActive {

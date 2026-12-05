@@ -14,6 +14,10 @@ const FSRS_PARAMS = generatorParameters({
   ],
 });
 
+export function buildDeterministicSRSCardId(userId: string, questionId: string): string {
+  return `${userId}__${questionId}`;
+}
+
 export function createNewCard(
   userId: string,
   questionId: string,
@@ -21,7 +25,7 @@ export function createNewCard(
 ): SRSCard {
   const now = new Date().toISOString();
   return {
-    id: uuidv4(),
+    id: buildDeterministicSRSCardId(userId, questionId),
     user_id: userId,
     question_id: questionId,
     quiz_set_id: quizSetId,
@@ -111,35 +115,38 @@ export function getDueCards(cards: SRSCard[], now: Date = new Date()): SRSCard[]
     .sort((a, b) => new Date(a.next_review_at).getTime() - new Date(b.next_review_at).getTime());
 }
 
+function formatLocalDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function getReviewForecast(
   cards: SRSCard[],
   days: number,
   now: Date = new Date()
 ): { date: string; dueCount: number }[] {
-  const forecast: Record<string, number> = {};
+  const buckets: Array<{ date: string; dayEndMs: number; dueCount: number }> = [];
 
   for (let i = 0; i < days; i++) {
-    const d = new Date(now);
-    d.setDate(d.getDate() + i);
-    const dateStr = d.toISOString().split('T')[0];
-    forecast[dateStr] = 0;
+    const dayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 23, 59, 59, 999);
+    buckets.push({
+      date: formatLocalDateKey(dayDate),
+      dayEndMs: dayDate.getTime(),
+      dueCount: 0,
+    });
   }
 
-  cards.forEach((card) => {
+  for (const card of cards) {
     const dueTime = new Date(card.next_review_at).getTime();
-
-    Object.keys(forecast).forEach((dateStr) => {
-      const dayEnd = new Date(dateStr + 'T23:59:59.999Z').getTime();
-      if (dueTime <= dayEnd) {
-        forecast[dateStr] += 1;
+    if (Number.isNaN(dueTime)) continue;
+    for (const bucket of buckets) {
+      if (dueTime <= bucket.dayEndMs) {
+        bucket.dueCount += 1;
       }
-    });
-  });
+    }
+  }
 
-  return Object.entries(forecast)
-    .map(([date, dueCount]) => ({
-      date,
-      dueCount,
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  return buckets.map(({ date, dueCount }) => ({ date, dueCount }));
 }

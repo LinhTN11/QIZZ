@@ -22,35 +22,7 @@
 .brandMark {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.brandCircle {
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--color-surface-obsidian);
-  color: var(--color-text-on-obsidian);
-  font-family: var(--font-family-display);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  flex-shrink: 0;
-}
-
-[data-theme="dark"] .brandCircle {
-  background: var(--color-surface-luminous);
-  color: var(--color-text-on-luminous);
-}
-
-.brandTitle {
-  font-family: var(--font-family-display);
-  font-size: var(--font-size-sm);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  color: var(--color-text-primary);
+  padding-left: 0.125rem;
 }
 
 .historyGroup {
@@ -144,7 +116,12 @@
 }
 
 .searchPill:focus-within {
-  box-shadow: var(--focus-ring);
+  background: var(--color-bg-elevated);
+  box-shadow: var(--focus-ring-soft);
+}
+
+[data-theme="dark"] .searchPill:focus-within {
+  background: var(--color-surface-inset);
 }
 
 .searchIcon {
@@ -160,9 +137,16 @@
   background: transparent;
   border: 0;
   outline: none;
+  box-shadow: none;
   color: var(--color-text-primary);
   font-size: var(--font-size-xs);
   font-weight: 400;
+}
+
+.searchInput:focus,
+.searchInput:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .searchInput::placeholder {

@@ -543,7 +543,28 @@ export function QuizSessionPage() {
     );
   }
 
-  if (!activeQuestion) return null;
+  if (!activeQuestion) {
+    return (
+      <div className={styles.fullscreenContainer}>
+        <div className={styles.pausedOverlay}>
+          <h1 className={styles.pausedTitle}>Không tìm thấy câu hỏi</h1>
+          <p className={styles.pausedText}>
+            Bộ đề hiện tại chưa có câu hỏi khả dụng để hiển thị trong phiên làm bài.
+          </p>
+          <button
+            type="button"
+            className={styles.resumeBtn}
+            onClick={() => {
+              cleanupSession();
+              navigate(isRemoteSession ? '/explore' : `/quizzes/${quizSet.id}`);
+            }}
+          >
+            Quay lại bộ đề
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const submittedAnswer = answeredMap[currentIndex];
   const isFeedbackMode = feedbackState !== 'none' || Boolean(submittedAnswer);

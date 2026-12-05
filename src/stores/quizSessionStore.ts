@@ -16,16 +16,15 @@ import {
 } from '@/types/models';
 import { attemptRepository } from '@/data/repositories/attemptRepository';
 import { quizRepository } from '@/data/repositories/quizRepository';
-import { srsRepository } from '@/data/repositories/srsRepository';
 import { useAuthStore } from '@/stores/authStore';
+import { useSRSStore } from '@/stores/srsStore';
 import { scoreAnswer } from '@/engines/scoringEngine';
 import { getRequeuePosition } from '@/engines/requeueEngine';
-import { createNewCard, reviewCard } from '@/engines/fsrsEngine';
-import { queueSyncOperation, toSyncPayload } from '@/data/syncQueue';
 import { doc, setDoc } from 'firebase/firestore';
 import { firebaseAuth, firestoreDb, isFirebaseConfigured, stripUndefined } from '@/data/firebaseClient';
 import { applySessionSplit, SessionSplitConfig, shuffleArray } from '@/engines/sessionSplitEngine';
 import { markChunkCompleted } from '@/utils/splitProgress';
+import { cacheRemoteQuizLocally, recordQuestionSRSOutcome } from '@/utils/srsReconciler';
 
 type SessionState = 'idle' | 'countdown' | 'active' | 'paused' | 'timer_expired' | 'results';
 type FeedbackState = 'none' | 'correct' | 'wrong';
@@ -196,13 +195,25 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
       const answerOptionsMap: Record<string, AnswerOption[]> = {};
       const fillInBlankMap: Record<string, FillInBlankAnswer | null> = {};
 
-      processedQuestions.forEach((q) => {
-        let opts = options.filter((o) => o.question_id === q.id);
-        if (config?.shuffleAnswers) {
-          opts = shuffleArray(opts);
+      const optionsByQuestion = new Map<string, AnswerOption[]>();
+      for (const opt of options) {
+        let list = optionsByQuestion.get(opt.question_id);
+        if (!list) {
+          list = [];
+          optionsByQuestion.set(opt.question_id, list);
         }
-        answerOptionsMap[q.id] = opts;
-        fillInBlankMap[q.id] = fibs.find((f) => f.question_id === q.id) || null;
+        list.push(opt);
+      }
+
+      const fibByQuestion = new Map<string, FillInBlankAnswer>();
+      for (const fib of fibs) {
+        fibByQuestion.set(fib.question_id, fib);
+      }
+
+      processedQuestions.forEach((q) => {
+        const baseOpts = optionsByQuestion.get(q.id) ?? [];
+        answerOptionsMap[q.id] = config?.shuffleAnswers ? shuffleArray(baseOpts) : [...baseOpts];
+        fillInBlankMap[q.id] = fibByQuestion.get(q.id) ?? null;
       });
 
       const timerMode = quizSet.timer_mode;
@@ -224,10 +235,9 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
       pendingInitialAttemptPromise = null;
 
       if (user) {
-        const authUid = isRemote ? (firebaseAuth.currentUser?.uid ?? user.id) : user.id;
         const initialAttempt: QuizAttempt = {
           id: sessionId,
-          user_id: authUid,
+          user_id: user.id,
           quiz_set_id: quizSet.id,
           started_at: nowStr,
           completed_at: null,
@@ -240,33 +250,11 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
 
         currentInitialAttempt = initialAttempt;
 
-        if (isRemote && isFirebaseConfigured()) {
-          // Save attempt directly to Firestore for remote sessions
-          pendingInitialAttemptPromise = setDoc(
-            doc(firestoreDb, 'qizz_attempts', initialAttempt.id),
-            stripUndefined({
-              id: initialAttempt.id,
-              user_id: initialAttempt.user_id,
-              display_name: user.display_name,
-              avatar_url: user.avatar_url,
-              quiz_set_id: initialAttempt.quiz_set_id,
-              started_at: initialAttempt.started_at,
-              completed_at: initialAttempt.completed_at,
-              score: initialAttempt.score,
-              correct_count: initialAttempt.correct_count,
-              total_count: initialAttempt.total_count,
-              time_spent_seconds: initialAttempt.time_spent_seconds,
-              requeue_strategy_used: initialAttempt.requeue_strategy_used,
-            }),
-            { merge: true },
-          ).catch((err) => {
-            console.error('Failed to persist initial remote attempt:', err);
+        pendingInitialAttemptPromise = attemptRepository
+          .upsertAttempt(initialAttempt, { skipSync: isRemote })
+          .catch((err) => {
+            console.error('Failed to persist initial attempt:', err);
           });
-        } else {
-          pendingInitialAttemptPromise = attemptRepository.upsertAttempt(initialAttempt).catch((err) => {
-            console.error('Failed to persist initial local attempt:', err);
-          });
-        }
       }
 
       set({
@@ -356,42 +344,21 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
         answered_at: new Date().toISOString(),
       };
 
-      // Save answer
+      // Save answer locally during session (cloud sync completes atomically on submit)
       const { isRemoteSession } = get();
-      const user = useAuthStore.getState().user;
       if (pendingInitialAttemptPromise) {
         await pendingInitialAttemptPromise;
       }
 
       try {
-        if (isRemoteSession && isFirebaseConfigured() && user) {
-          const authUid = firebaseAuth.currentUser?.uid ?? user.id;
-          // Save directly to Firestore for remote sessions
-          await setDoc(
-            doc(firestoreDb, 'qizz_attempt_answers', attemptAnswer.id),
-            stripUndefined({
-              id: attemptAnswer.id,
-              user_id: authUid,
-              attempt_id: attemptAnswer.attempt_id,
-              question_id: attemptAnswer.question_id,
-              selected_option_ids: attemptAnswer.selected_option_ids,
-              text_answer: attemptAnswer.text_answer,
-              is_correct: attemptAnswer.is_correct,
-              time_spent_seconds: attemptAnswer.time_spent_seconds,
-              answered_at: attemptAnswer.answered_at,
-            }),
-            { merge: true },
-          );
-        } else {
-          try {
-            await attemptRepository.upsertAttemptAnswer(attemptAnswer);
-          } catch (firstErr) {
-            if (currentInitialAttempt) {
-              await attemptRepository.upsertAttempt(currentInitialAttempt);
-              await attemptRepository.upsertAttemptAnswer(attemptAnswer);
-            } else {
-              throw firstErr;
-            }
+        try {
+          await attemptRepository.upsertAttemptAnswer(attemptAnswer, { skipSync: isRemoteSession });
+        } catch (firstErr) {
+          if (currentInitialAttempt) {
+            await attemptRepository.upsertAttempt(currentInitialAttempt, { skipSync: isRemoteSession });
+            await attemptRepository.upsertAttemptAnswer(attemptAnswer, { skipSync: isRemoteSession });
+          } else {
+            throw firstErr;
           }
         }
       } catch (err) {
@@ -547,11 +514,10 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
         : 0;
 
       const score = questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0;
-      const authUid = isRemoteSession ? (firebaseAuth.currentUser?.uid ?? user.id) : user.id;
 
       const attempt: QuizAttempt = {
         id: sessionId,
-        user_id: authUid,
+        user_id: user.id,
         quiz_set_id: quizSet.id,
         started_at: startedAt || completedAt,
         completed_at: completedAt,
@@ -589,13 +555,35 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
         markChunkCompleted(quizSet.id, splitConfig.chunkSize, splitConfig.chunkIndex, score);
       }
 
+      if (isRemoteSession) {
+        try {
+          const cachedOptions = Object.values(answerOptionsMap).flat();
+          const cachedFibs = Object.values(fillInBlankMap).filter(
+            (fib): fib is FillInBlankAnswer => fib !== null,
+          );
+          await cacheRemoteQuizLocally(quizSet, questions, cachedOptions, cachedFibs, user.id);
+        } catch (err) {
+          console.error('Failed to cache remote quiz locally:', err);
+        }
+      }
+
+      try {
+        await attemptRepository.upsertAttempt(attempt);
+        for (const ans of orderedAnswers) {
+          await attemptRepository.upsertAttemptAnswer(ans);
+        }
+      } catch (err) {
+        console.error('Failed to persist completed attempt locally:', err);
+      }
+
       if (isRemoteSession && isFirebaseConfigured()) {
         try {
+          const authUid = firebaseAuth.currentUser?.uid ?? user.id;
           await setDoc(
             doc(firestoreDb, 'qizz_attempts', attempt.id),
             stripUndefined({
               id: attempt.id,
-              user_id: attempt.user_id,
+              user_id: authUid,
               display_name: user.display_name,
               avatar_url: user.avatar_url,
               quiz_set_id: attempt.quiz_set_id,
@@ -612,66 +600,51 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
         } catch (err) {
           console.error('Failed to save remote quiz attempt:', err);
         }
-      } else {
-        try {
-          await attemptRepository.upsertAttempt(attempt);
-        } catch (err) {
-          console.error('Failed to save local quiz attempt:', err);
+      }
+
+      try {
+        const localQuiz = await quizRepository.findById(quizSet.id);
+        if (localQuiz && localQuiz.user_id === user.id) {
+          const updatedQuizSet: QuizSet = {
+            ...localQuiz,
+            attempt_count: localQuiz.attempt_count + 1,
+            sync_status: SyncStatus.PENDING,
+            local_updated_at: new Date().toISOString(),
+          };
+          await quizRepository.upsert(updatedQuizSet);
         }
+      } catch (err) {
+        console.error('Failed to update quiz attempt_count:', err);
+      }
 
-        try {
-          const localQuiz = await quizRepository.findById(quizSet.id);
-          if (localQuiz) {
-            const updatedQuizSet: QuizSet = {
-              ...localQuiz,
-              attempt_count: localQuiz.attempt_count + 1,
-              sync_status: SyncStatus.PENDING,
-              local_updated_at: new Date().toISOString(),
-            };
-            await quizRepository.upsert(updatedQuizSet);
-          }
-        } catch (err) {
-          console.error('Failed to update quiz attempt_count:', err);
+      try {
+        // Update or create FSRS cards for ALL questions played in this session (local or Explore)
+        for (const q of questions) {
+          const attemptAnswer = orderedAnswers.find((ans) => ans.question_id === q.id);
+          if (!attemptAnswer) continue;
+
+          const firstAttemptWrong = Boolean(wrongCountMap[q.id] && wrongCountMap[q.id] > 0);
+          await recordQuestionSRSOutcome({
+            userId: user.id,
+            questionId: q.id,
+            quizSetId: q.quiz_set_id || quizSet.id,
+            questionType: q.type,
+            isCorrect: !firstAttemptWrong && attemptAnswer.is_correct,
+            reviewedAt: completedAt,
+          });
         }
+      } catch (err) {
+        console.error('Failed to update SRS cards:', err);
+      }
 
-        try {
-          // 3. Update or create SRS cards for the questions played in this session
-          const existingCards = await srsRepository.listAll(user.id);
-          const existingCardsMap = new Map(existingCards.map((c) => [c.question_id, c]));
+      await Promise.all([
+        useSRSStore.getState().fetchDueCards(user.id),
+        useSRSStore.getState().fetchAllCards(user.id),
+      ]).catch(() => undefined);
 
-          for (const q of questions) {
-            const attemptAnswer = Object.values(answeredMap).find((ans) => ans.question_id === q.id);
-            if (!attemptAnswer) continue;
-
-            let card = existingCardsMap.get(q.id);
-            let isNew = false;
-            if (!card) {
-              card = createNewCard(user.id, q.id, q.quiz_set_id);
-              isNew = true;
-            }
-
-            if (q.type === QuestionType.OPEN_ENDED) {
-              if (isNew) {
-                await srsRepository.upsert(card);
-              }
-            } else {
-              const firstAttemptWrong = wrongCountMap[q.id] && wrongCountMap[q.id] > 0;
-              const rating = firstAttemptWrong ? SRSRating.AGAIN : SRSRating.GOOD;
-
-              const { updatedCard, reviewLog } = reviewCard(card, rating, new Date(completedAt));
-              await srsRepository.upsert(updatedCard);
-
-              await queueSyncOperation({
-                tableName: 'srs_review_logs',
-                recordId: reviewLog.id,
-                operation: 'INSERT',
-                payload: toSyncPayload(reviewLog),
-              });
-            }
-          }
-        } catch (err) {
-          console.error('Failed to update SRS cards:', err);
-        }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('qizz:data-synced'));
+        window.dispatchEvent(new CustomEvent('qizz:sync-requested'));
       }
 
       set({

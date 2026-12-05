@@ -46,8 +46,9 @@
   color: var(--color-text-tertiary);
 }
 
-.searchInput:focus {
-  box-shadow: var(--focus-ring);
+.searchInput:focus,
+.searchInput:focus-visible {
+  box-shadow: var(--focus-ring-soft);
 }
 
 .rightActions {

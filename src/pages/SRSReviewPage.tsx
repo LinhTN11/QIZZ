@@ -5,6 +5,9 @@ import { ArrowLeft, Check, CheckCircle, X } from '@phosphor-icons/react';
 import { useSRSStore } from '@/stores/srsStore';
 import { useAuthStore } from '@/stores/authStore';
 import { questionRepository } from '@/data/repositories/questionRepository';
+import { isFirebaseConfigured } from '@/data/firebaseClient';
+import { fetchRemoteQuizData } from '@/engines/shareEngine';
+import { cacheRemoteQuizLocally } from '@/utils/srsReconciler';
 import { QuestionDisplay } from '@/components/quiz/QuestionDisplay';
 import { AnswerOption } from '@/components/quiz/AnswerOption';
 import { FillInBlank } from '@/components/quiz/FillInBlank';
@@ -41,6 +44,8 @@ export function SRSReviewPage() {
   const [textAnswer, setTextAnswer] = useState('');
   const [isAnswerRevealed, setIsAnswerRevealed] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+  const [isCardQuestionMissing, setIsCardQuestionMissing] = useState(false);
+  const [isLoadingQuestion, setIsLoadingQuestion] = useState(false);
 
   const {
     mode: translationMode,
@@ -62,19 +67,54 @@ export function SRSReviewPage() {
   useEffect(() => {
     if (cardIndex >= dueCards.length) return;
 
+    let isCancelled = false;
     const activeCard = dueCards[cardIndex];
     const loadQuestionData = async () => {
+      setIsLoadingQuestion(true);
+      setIsCardQuestionMissing(false);
+      setActiveQuestion(null);
       try {
-        const q = await questionRepository.findQuestionById(activeCard.question_id);
+        let q = await questionRepository.findQuestionById(activeCard.question_id);
+
+        if (
+          !q &&
+          activeCard.quiz_set_id &&
+          isFirebaseConfigured() &&
+          (typeof navigator === 'undefined' || navigator.onLine)
+        ) {
+          try {
+            const remote = await fetchRemoteQuizData(activeCard.quiz_set_id);
+            await cacheRemoteQuizLocally(
+              remote.quizSet,
+              remote.questions,
+              remote.answerOptions,
+              remote.fillInBlankAnswers,
+              user?.id ?? null,
+            );
+            q = await questionRepository.findQuestionById(activeCard.question_id);
+          } catch {
+            // Remote quiz may be unavailable or deleted
+          }
+        }
+
+        if (isCancelled) return;
         if (q) {
-          const opts = await questionRepository.listAnswerOptions(q.id);
-          const fib = await questionRepository.findFillInBlankAnswer(q.id);
+          const [opts, fib] = await Promise.all([
+            questionRepository.listAnswerOptions(q.id),
+            questionRepository.findFillInBlankAnswer(q.id),
+          ]);
+          if (isCancelled) return;
           setActiveQuestion(q);
           setOptions(opts);
           setFibAnswer(fib);
+        } else {
+          setIsCardQuestionMissing(true);
         }
       } catch (err) {
         console.error('Failed to load card question data:', err);
+        if (!isCancelled) setIsCardQuestionMissing(true);
+      } finally {
+        if (!isCancelled) setIsLoadingQuestion(false);
       }
     };
 
@@ -82,7 +122,11 @@ export function SRSReviewPage() {
     setIsAnswerRevealed(false);
     setSelectedOptionIds([]);
     setTextAnswer('');
-  }, [cardIndex, dueCards]);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [cardIndex, dueCards, user?.id]);
 
   if (isLoading && dueCards.length === 0) {
     return (
@@ -182,6 +226,26 @@ export function SRSReviewPage() {
       </header>
 
       <main className={styles.body}>
+        {isLoadingQuestion && !activeQuestion ? (
+          <div className={styles.summaryContainer}>
+            <p className={styles.summaryText}>Đang tải nội dung thẻ...</p>
+          </div>
+        ) : isCardQuestionMissing ? (
+          <div className={styles.summaryContainer}>
+            <h2 className={styles.summaryTitle}>Không tìm thấy câu hỏi gốc</h2>
+            <p className={styles.summaryText}>
+              Câu hỏi của thẻ này có thể đã bị xóa khỏi bộ đề nguồn hoặc cần kết nối mạng để tải lại.
+            </p>
+            <button
+              type="button"
+              className={styles.summaryBtn}
+              onClick={() => setCardIndex((prev) => prev + 1)}
+            >
+              Bỏ qua thẻ này
+            </button>
+          </div>
+        ) : null}
+
         <AnimatePresence mode="wait" custom={1}>
           {activeQuestion && (
             <motion.div

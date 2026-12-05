@@ -9,6 +9,7 @@ import {
 import { QuestionType } from '@/types/models';
 import styles from './QuestionEditor.module.css';
 import { compressToWebP } from '@/utils/imageUtils';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { Select } from '@/components/ui/Select';
 
 const questionTypeOptions = [
@@ -539,12 +540,12 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                         <label className={styles.label}>Các lựa chọn đáp án</label>
                         {q.options.map((opt, oIdx) => (
                           <div key={oIdx} className={styles.optionRow}>
-                            <input
-                              type={q.type === QuestionType.SINGLE_CHOICE ? 'radio' : 'checkbox'}
+                            <Checkbox
+                              variant={q.type === QuestionType.SINGLE_CHOICE ? 'radio' : 'checkbox'}
                               name={`correct_q_${globalIdx}`}
-                              className={styles.checkbox}
                               checked={opt.is_correct}
                               onChange={() => handleOptionCorrectToggle(globalIdx, oIdx)}
+                              ariaLabel={`Đánh dấu lựa chọn ${oIdx + 1} đúng`}
                             />
                             <input
                               type="text"
@@ -579,14 +580,13 @@ export function QuestionEditor({ questions, onChange }: QuestionEditorProps) {
                     <div className={styles.optionsSection}>
                       <div className={styles.fibHeaderRow}>
                         <label className={styles.label}>Đáp án chấp nhận</label>
-                        <label className={styles.fibCaseToggle}>
-                          <input
-                            type="checkbox"
+                        <div className={styles.fibCaseToggle}>
+                          <Checkbox
                             checked={q.fillInBlank.is_case_sensitive}
                             onChange={() => handleFibCaseToggle(globalIdx)}
+                            label="Phân biệt hoa/thường"
                           />
-                          Phân biệt hoa/thường
-                        </label>
+                        </div>
                       </div>
                       <div className={styles.fibAnswersList}>
                         {q.fillInBlank.acceptable_answers.map((ans, aIdx) => (

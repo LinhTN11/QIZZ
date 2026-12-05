@@ -1,0 +1,77 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  user-select: none;
+  color: inherit;
+}
+
+.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nativeInput {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.circle {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--color-surface-card);
+  box-shadow: inset 0 0 0 0.09375rem var(--color-border-strong);
+  color: transparent;
+  flex-shrink: 0;
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.root:hover:not(.disabled) .circle:not(.checked) {
+  background: var(--color-surface-hover);
+}
+
+.checked {
+  background: var(--color-surface-obsidian);
+  color: var(--color-text-on-obsidian);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .checked:not(.onLuminous) {
+  background: var(--color-surface-luminous);
+  color: var(--color-text-on-luminous);
+}
+
+.checked.onLuminous {
+  background: var(--color-surface-obsidian);
+  color: var(--color-text-on-obsidian);
+}
+
+.radioDot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.nativeInput:focus-visible + .circle {
+  box-shadow: var(--focus-ring-soft);
+}
+
+.label {
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: inherit;
+  line-height: 1.35;
+}

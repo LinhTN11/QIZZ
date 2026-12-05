@@ -99,12 +99,12 @@ export function PKRoomPage() {
     return () => window.clearInterval(timer);
   }, [currentRoom, players, user, advanceToQuestion, revealQuestion, finishMatch]);
 
-  // Record PK outcome when match finishes
+  // Record PK outcome when match finishes (also handles opponent disconnect wins)
   useEffect(() => {
-    if (currentRoom?.status === 'finished' && user && players.length >= 2) {
+    if (currentRoom?.status === 'finished' && user) {
       void recordPKOutcome(user, rankPKPlayers(players));
     }
-  }, [currentRoom?.status, user, players, recordPKOutcome]);
+  }, [currentRoom?.status, currentRoom?.phase_started_at, user, players, recordPKOutcome]);
 
   const handleLeave = async () => {
     if (user) {

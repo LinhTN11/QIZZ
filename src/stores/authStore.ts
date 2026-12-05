@@ -35,6 +35,8 @@ interface AuthState {
   signOut: () => Promise<void>;
   restoreSession: () => Promise<void>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
+  patchUser: (partial: Partial<User>) => Promise<void>;
+  refreshProfile: () => Promise<void>;
   clearError: () => void;
 }
 
@@ -374,5 +376,45 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } finally {
       set({ isLoading: false });
     }
+  },
+
+  async patchUser(partial) {
+    const currentUser = get().user;
+    if (!currentUser) return;
+    const nextUser: User = {
+      ...currentUser,
+      ...partial,
+      id: currentUser.id,
+      email: currentUser.email,
+      updated_at: partial.updated_at ?? new Date().toISOString(),
+    };
+    set({ user: nextUser });
+    await secureStore.saveCachedUser(nextUser);
+  },
+
+  async refreshProfile() {
+    const currentUser = get().user;
+    const fbUid = firebaseAuth.currentUser?.uid ?? currentUser?.id;
+    if (!fbUid || !navigator.onLine) return;
+
+    const dbProfile = await fetchProfileFromFirestore(fbUid);
+    if (!dbProfile) return;
+
+    const latestUser = get().user;
+    if (!latestUser || latestUser.id !== fbUid) return;
+
+    const mergedUser: User = {
+      ...latestUser,
+      display_name: dbProfile.display_name || latestUser.display_name,
+      avatar_url: dbProfile.avatar_url ?? latestUser.avatar_url,
+      pk_wins: Math.max(latestUser.pk_wins ?? 0, dbProfile.pk_wins ?? 0),
+      pk_losses: Math.max(latestUser.pk_losses ?? 0, dbProfile.pk_losses ?? 0),
+      pk_draws: Math.max(latestUser.pk_draws ?? 0, dbProfile.pk_draws ?? 0),
+      updated_at:
+        dbProfile.updated_at > latestUser.updated_at ? dbProfile.updated_at : latestUser.updated_at,
+    };
+
+    set({ user: mergedUser });
+    await secureStore.saveCachedUser(mergedUser);
   },
 }));

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { syncEngine } from '@/engines/syncEngine';
 import { syncRepository } from '@/data/repositories/syncRepository';
+import { useAuthStore } from '@/stores/authStore';
+import { useSRSStore } from '@/stores/srsStore';
 
 interface SyncState {
   status: 'idle' | 'syncing' | 'error';
@@ -49,8 +51,18 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     set({ status: 'syncing', lastError: null });
 
     try {
-      await syncEngine.pullRemoteChanges();
       await syncEngine.processQueue();
+      await syncEngine.pullRemoteChanges();
+      await useAuthStore.getState().refreshProfile();
+
+      const uid = useAuthStore.getState().user?.id;
+      if (uid) {
+        await Promise.all([
+          useSRSStore.getState().fetchDueCards(uid),
+          useSRSStore.getState().fetchAllCards(uid),
+        ]).catch(() => undefined);
+      }
+
       const status = await syncEngine.getSyncStatus();
       set({
         status: 'idle',
@@ -58,6 +70,10 @@ export const useSyncStore = create<SyncState>((set, get) => ({
         failedCount: status.failedCount,
         lastSyncAt: status.lastSyncAt,
       });
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('qizz:data-synced'));
+      }
     } catch (error) {
       const status = await syncEngine.getSyncStatus();
       set({

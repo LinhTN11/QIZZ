@@ -45,6 +45,10 @@ export function useQuizDetailTranslator(
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
+  const questionsKey = questions
+    .map((q) => `${q.id}:${q.question_text}`)
+    .join('\u0001');
+
   useEffect(() => {
     if (mode === 'off') return;
 
@@ -53,11 +57,15 @@ export function useQuizDetailTranslator(
 
     if (title) textsToTranslate.add(title.trim());
     if (description) textsToTranslate.add(description.trim());
-    questions.forEach((q) => {
-      if (q.question_text) {
-        textsToTranslate.add(q.question_text.trim());
+    if (questionsKey) {
+      for (const item of questionsKey.split('\u0001')) {
+        const sepIdx = item.indexOf(':');
+        const text = sepIdx >= 0 ? item.slice(sepIdx + 1) : '';
+        if (text.trim()) {
+          textsToTranslate.add(text.trim());
+        }
       }
-    });
+    }
 
     const textList = Array.from(textsToTranslate);
     if (textList.length === 0) return;
@@ -93,7 +101,7 @@ export function useQuizDetailTranslator(
     return () => {
       isMounted = false;
     };
-  }, [title, description, questions, mode]);
+  }, [title, description, questionsKey, mode]);
 
   const getTranslationOnly = useCallback(
     (original: string | null | undefined): string => {

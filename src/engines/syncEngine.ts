@@ -22,8 +22,10 @@ import { questionRepository } from '@/data/repositories/questionRepository';
 import { quizRepository } from '@/data/repositories/quizRepository';
 import { srsRepository } from '@/data/repositories/srsRepository';
 import { syncRepository } from '@/data/repositories/syncRepository';
+import { pullPKHistoryFromFirestore } from '@/data/repositories/pkHistoryRepository';
 import { queueSyncOperation, SyncTableName } from '@/data/syncQueue';
 import { updateWebDb } from '@/data/webLocalStore';
+import { reconcileSRSCardsFromAttempts } from '@/utils/srsReconciler';
 import {
   AnswerOption,
   AttemptAnswer,
@@ -502,7 +504,12 @@ export const syncEngine = {
       }
     }
 
-    // 2. Pull user's attempts
+    // 2. Pull user's attempts (track valid attempt IDs so orphan cloud answers cannot crash SQLite FK)
+    const knownAttemptIds = new Set<string>(
+      (await attemptRepository.listAllAttempts(uid)).map((a) => a.id),
+    );
+    const referencedQuizIds = new Set<string>();
+
     const attemptsSnap = await getDocs(
       query(collection(firestoreDb, 'qizz_attempts'), where('user_id', '==', uid)),
     );
@@ -510,13 +517,17 @@ export const syncEngine = {
       pulledAny = true;
     }
     for (const aDoc of attemptsSnap.docs) {
-      if (pendingRecordIds.has(aDoc.id)) continue;
+      knownAttemptIds.add(aDoc.id);
       const ad = aDoc.data();
+      const qSetId = String(ad.quiz_set_id || '');
+      if (qSetId) referencedQuizIds.add(qSetId);
+      if (pendingRecordIds.has(aDoc.id)) continue;
+
       const attempt: QuizAttempt = {
         id: aDoc.id,
         user_id: String(ad.user_id || uid),
-        quiz_set_id: String(ad.quiz_set_id),
-        started_at: String(ad.started_at),
+        quiz_set_id: qSetId,
+        started_at: String(ad.started_at || new Date().toISOString()),
         completed_at: typeof ad.completed_at === 'string' ? ad.completed_at : null,
         score: Number(ad.score || 0),
         correct_count: Number(ad.correct_count || 0),
@@ -527,41 +538,54 @@ export const syncEngine = {
       await attemptRepository.upsertAttempt(attempt, { skipSync: true });
     }
 
-    // 3. Pull user's attempt answers
+    // 3. Pull user's attempt answers safely
     const answersSnap = await getDocs(
       query(collection(firestoreDb, 'qizz_attempt_answers'), where('user_id', '==', uid)),
     );
     for (const ansDoc of answersSnap.docs) {
       if (pendingRecordIds.has(ansDoc.id)) continue;
       const ansData = ansDoc.data();
+      const attemptId = String(ansData.attempt_id || '');
+      if (!attemptId || !knownAttemptIds.has(attemptId)) continue;
+
       const answer: AttemptAnswer = {
         id: ansDoc.id,
-        attempt_id: String(ansData.attempt_id),
-        question_id: String(ansData.question_id),
+        attempt_id: attemptId,
+        question_id: String(ansData.question_id || ''),
         selected_option_ids: Array.isArray(ansData.selected_option_ids) ? ansData.selected_option_ids : [],
         text_answer: typeof ansData.text_answer === 'string' ? ansData.text_answer : null,
         is_correct: Boolean(ansData.is_correct),
         time_spent_seconds: Number(ansData.time_spent_seconds || 0),
-        answered_at: String(ansData.answered_at),
+        answered_at: String(ansData.answered_at || new Date().toISOString()),
       };
-      await attemptRepository.upsertAttemptAnswer(answer, { skipSync: true });
+      try {
+        await attemptRepository.upsertAttemptAnswer(answer, { skipSync: true });
+      } catch {
+        // Ignore orphan or transient SQLite constraint row so SRS pull continues cleanly
+      }
     }
 
-    // 4. Pull user's SRS cards
+    // 4. Pull user's SRS cards (deduplicate by question_id, latest-wins)
     const srsSnap = await getDocs(
       query(collection(firestoreDb, 'qizz_srs_cards'), where('user_id', '==', uid)),
     );
     if (!srsSnap.empty) {
       pulledAny = true;
     }
+
+    const bestRemoteCards = new Map<string, SRSCard>();
     for (const sDoc of srsSnap.docs) {
-      if (pendingRecordIds.has(sDoc.id)) continue;
       const sd = sDoc.data();
-      const card: SRSCard = {
+      const questionId = String(sd.question_id || '');
+      if (!questionId) continue;
+      const quizSetId = String(sd.quiz_set_id || '');
+      if (quizSetId) referencedQuizIds.add(quizSetId);
+
+      const candidate: SRSCard = {
         id: sDoc.id,
         user_id: String(sd.user_id || uid),
-        question_id: String(sd.question_id),
-        quiz_set_id: String(sd.quiz_set_id),
+        question_id: questionId,
+        quiz_set_id: quizSetId,
         stability: Number(sd.stability || 0),
         difficulty: Number(sd.difficulty || 5),
         elapsed_days: Number(sd.elapsed_days || 0),
@@ -570,16 +594,88 @@ export const syncEngine = {
         lapses: Number(sd.lapses || 0),
         state: Number(sd.state || 0),
         last_review_at: typeof sd.last_review_at === 'string' ? sd.last_review_at : null,
-        next_review_at: String(sd.next_review_at),
-        created_at: String(sd.created_at),
-        updated_at: String(sd.updated_at),
+        next_review_at: String(sd.next_review_at || new Date().toISOString()),
+        created_at: String(sd.created_at || new Date().toISOString()),
+        updated_at: String(sd.updated_at || new Date().toISOString()),
       };
-      await srsRepository.upsert(card, { skipSync: true });
+
+      const prevBest = bestRemoteCards.get(questionId);
+      if (
+        !prevBest ||
+        candidate.updated_at > prevBest.updated_at ||
+        (candidate.updated_at === prevBest.updated_at && candidate.reps > prevBest.reps)
+      ) {
+        bestRemoteCards.set(questionId, candidate);
+      }
+    }
+
+    for (const [questionId, remoteCard] of bestRemoteCards.entries()) {
+      if (pendingRecordIds.has(remoteCard.id)) continue;
+      const localCard = await srsRepository.findByUserAndQuestion(uid, questionId);
+      if (localCard && pendingRecordIds.has(localCard.id)) continue;
+      if (!localCard || remoteCard.updated_at >= localCard.updated_at) {
+        await srsRepository.upsert(remoteCard, { skipSync: true });
+      }
+    }
+
+    // 5. Cache missing metadata for referenced public/Explore quiz sets so Statistics & titles resolve
+    for (const refQuizId of referencedQuizIds) {
+      try {
+        const localMeta = await quizRepository.findById(refQuizId);
+        if (localMeta) continue;
+        const remoteSnap = await getDoc(doc(firestoreDb, 'qizz_quiz_sets', refQuizId));
+        if (!remoteSnap.exists()) continue;
+        const rd = remoteSnap.data();
+        await quizRepository.upsert(
+          {
+            id: refQuizId,
+            user_id: String(rd.user_id || ''),
+            title: String(rd.title || 'Bộ đề công khai'),
+            description: typeof rd.description === 'string' ? rd.description : null,
+            visibility: rd.visibility,
+            timer_mode: rd.timer_mode,
+            timer_seconds: typeof rd.timer_seconds === 'number' ? rd.timer_seconds : null,
+            timer_expiry_action: rd.timer_expiry_action,
+            requeue_strategy: rd.requeue_strategy,
+            tags: Array.isArray(rd.tags) ? rd.tags : [],
+            question_count: Number(rd.question_count || 0),
+            attempt_count: Number(rd.attempt_count || 0),
+            cover_image_url: typeof rd.cover_image_url === 'string' ? rd.cover_image_url : null,
+            is_cloned: Boolean(rd.is_cloned),
+            source_quiz_id: typeof rd.source_quiz_id === 'string' ? rd.source_quiz_id : null,
+            parent_quiz_id: typeof rd.parent_quiz_id === 'string' ? rd.parent_quiz_id : null,
+            sync_status: SyncStatus.SYNCED,
+            local_updated_at: String(rd.updated_at || new Date().toISOString()),
+            created_at: String(rd.created_at || new Date().toISOString()),
+            updated_at: String(rd.updated_at || new Date().toISOString()),
+          },
+          { skipSync: true },
+        );
+        pulledAny = true;
+      } catch {
+        // Ignore private/deleted external quiz
+      }
+    }
+
+    // 6. Pull PK match history from Firestore
+    try {
+      const pkItems = await pullPKHistoryFromFirestore(uid);
+      if (pkItems.length > 0) pulledAny = true;
+    } catch {
+      // Non-fatal PK history pull failure
+    }
+
+    // 7. Idempotently heal any completed attempts missing FSRS cards
+    try {
+      const backfilled = await reconcileSRSCardsFromAttempts(uid);
+      if (backfilled > 0) pulledAny = true;
+    } catch {
+      // Non-fatal reconciliation failure
     }
 
     await syncRepository.setMetadata(LAST_SYNC_KEY, new Date().toISOString());
 
-    if (pulledAny) {
+    if (pulledAny && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('qizz:data-synced'));
     }
   },

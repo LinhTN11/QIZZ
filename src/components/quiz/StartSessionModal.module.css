@@ -170,9 +170,17 @@
   background-color: var(--color-accent-primary);
 }
 
+[data-theme="dark"] .switch input:checked + .slider {
+  background-color: var(--color-surface-luminous);
+}
+
 .switch input:checked + .slider::before {
   transform: translate(1.125rem, -50%);
   background-color: var(--color-text-on-accent);
+}
+
+[data-theme="dark"] .switch input:checked + .slider::before {
+  background-color: var(--color-text-on-luminous);
 }
 
 .searchWrapper {
@@ -200,8 +208,9 @@
   transition: box-shadow var(--transition-fast);
 }
 
-.searchInput:focus {
-  box-shadow: var(--focus-ring);
+.searchInput:focus,
+.searchInput:focus-visible {
+  box-shadow: var(--focus-ring-soft);
 }
 
 .quizListContainer {

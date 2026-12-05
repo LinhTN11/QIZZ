@@ -22,6 +22,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSRSStore } from '@/stores/srsStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useAuthStore } from '@/stores/authStore';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import styles from './Sidebar.module.css';
 
 const NAV_ITEMS = [
@@ -66,10 +67,7 @@ export function Sidebar() {
       <aside className={sidebarClassName} aria-label="Điều hướng chính">
         <div className={styles.brandRow}>
           <div className={styles.brand}>
-            <div className={styles.logo} aria-hidden="true">
-              Q
-            </div>
-            {isExpanded ? <span className={styles.brandText}>QIZZ</span> : null}
+            <BrandLogo variant={isExpanded ? 'compact' : 'mark'} size="md" />
           </div>
 
           <button

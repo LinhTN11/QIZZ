@@ -17,6 +17,7 @@ import {
 } from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import styles from './TitleBar.module.css';
 
 declare global {
@@ -122,10 +123,7 @@ export function TitleBar() {
       {/* Left Cluster: Brand + History Navigation */}
       <div className={styles.leftCluster} data-tauri-drag-region>
         <div className={styles.brandMark} data-tauri-drag-region>
-          <span className={styles.brandCircle} aria-hidden="true">
-            Q
-          </span>
-          <span className={styles.brandTitle}>QIZZ</span>
+          <BrandLogo variant="compact" size="sm" />
         </div>
 
         {showHistoryNav && (

@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   /* Atelier Tonal - Mineral Gallery Light Surfaces (Josef Albers / Kenya Hara) */
   --color-bg-primary: #DCE1DA;
   --color-bg-secondary: #CED5CC;
@@ -101,7 +102,8 @@
   --shadow-lg: 0 1.5rem 3.375rem -1rem rgb(20 28 20 / 0.11);
   --shadow-xl: 0 2rem 4.5rem -1.125rem rgb(20 28 20 / 0.15);
   --shadow-inset-top: inset 0 0.0625rem 0 rgb(255 255 255 / 0.75);
-  --focus-ring: 0 0 0 0.125rem var(--color-surface-card), 0 0 0 0.25rem var(--color-text-primary);
+  --focus-ring: 0 0 0 0.09375rem var(--color-surface-card), 0 0 0 0.21875rem rgb(20 21 20 / 0.58);
+  --focus-ring-soft: 0 0 0 0.09375rem rgb(20 21 20 / 0.42), 0 0 0 0.25rem rgb(20 21 20 / 0.08);
 
   /* Physics-Calibrated Motion Tokens */
   --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
@@ -126,6 +128,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   /* Obsidian Atelier Studio Dark Surfaces */
   --color-bg-primary: #0F1110;
   --color-bg-secondary: #151816;
@@ -188,6 +191,8 @@
   --shadow-lg: 0 1.5rem 3.375rem -0.5rem rgb(0 0 0 / 0.54);
   --shadow-xl: 0 2rem 4.5rem -0.5rem rgb(0 0 0 / 0.66);
   --shadow-inset-top: inset 0 0.0625rem 0 rgb(255 255 255 / 0.05);
+  --focus-ring: 0 0 0 0.09375rem var(--color-surface-card), 0 0 0 0.21875rem rgb(242 244 241 / 0.65);
+  --focus-ring-soft: 0 0 0 0.09375rem rgb(242 244 241 / 0.48), 0 0 0 0.25rem rgb(242 244 241 / 0.10);
 }
 
 @media (prefers-contrast: more) {

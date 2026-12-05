@@ -66,6 +66,11 @@ export const useSRSStore = create<SRSState>((set, get) => ({
       const dueCards = await srsRepository.listDue(userId, nowIso);
       const allCards = await srsRepository.listAll(userId);
       set({ dueCards, allCards, dueCount: dueCards.length, isLoading: false });
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('qizz:data-synced'));
+        window.dispatchEvent(new CustomEvent('qizz:sync-requested'));
+      }
     } catch (err) {
       set({ error: err instanceof Error ? err.message : 'Failed to submit card review', isLoading: false });
     }

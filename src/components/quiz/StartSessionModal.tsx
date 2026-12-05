@@ -18,12 +18,13 @@ export interface StartSessionConfirmConfig {
 interface StartSessionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (config: StartSessionConfirmConfig) => void;
+  onConfirm: (config: StartSessionConfirmConfig) => void | Promise<void>;
   currentQuizSet: QuizSet;
   currentQuestionsCount: number;
   otherQuizSets: QuizSet[];
   childQuizSets?: QuizSet[];
   hideMerge?: boolean;
+  isStarting?: boolean;
 }
 
 const EMPTY_QUIZ_SETS: QuizSet[] = [];
@@ -37,6 +38,7 @@ export function StartSessionModal({
   otherQuizSets,
   childQuizSets = EMPTY_QUIZ_SETS,
   hideMerge = false,
+  isStarting = false,
 }: StartSessionModalProps) {
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
   const [shuffleAnswers, setShuffleAnswers] = useState(false);
@@ -308,16 +310,16 @@ export function StartSessionModal({
           <strong className={styles.summaryPill}>{summaryBadgeText}</strong>
         </div>
         <div className={styles.footerActions}>
-          <button type="button" className={styles.cancelBtn} onClick={onClose}>
+          <button type="button" className={styles.cancelBtn} onClick={onClose} disabled={isStarting}>
             Hủy
           </button>
           <button
             type="button"
             className={styles.startBtn}
             onClick={handleStart}
-            disabled={totalAvailableQuestions === 0 || finalCount === 0}
+            disabled={isStarting || totalAvailableQuestions === 0 || finalCount === 0}
           >
-            <span>Bắt đầu</span>
+            <span>{isStarting ? 'Đang chuẩn bị...' : 'Bắt đầu'}</span>
             <span className={styles.startBtnIcon}>
               <ArrowRight size={14} weight="bold" aria-hidden="true" />
             </span>

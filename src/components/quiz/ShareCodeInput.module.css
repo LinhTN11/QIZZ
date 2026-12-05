@@ -47,8 +47,9 @@
   outline: none;
 }
 
-.otpInput:focus {
-  box-shadow: var(--focus-ring);
+.otpInput:focus,
+.otpInput:focus-visible {
+  box-shadow: var(--focus-ring-soft);
 }
 
 .otpInput:disabled {

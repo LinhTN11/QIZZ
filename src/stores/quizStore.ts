@@ -3,6 +3,9 @@ import { v4 as uuidv4 } from 'uuid';
 import { QuizSet, Question, AnswerOption, FillInBlankAnswer, SyncStatus } from '@/types/models';
 import { quizRepository } from '@/data/repositories/quizRepository';
 import { questionRepository } from '@/data/repositories/questionRepository';
+import { isFirebaseConfigured } from '@/data/firebaseClient';
+import { fetchRemoteQuizData } from '@/engines/shareEngine';
+import { cacheRemoteQuizLocally } from '@/utils/srsReconciler';
 import { useAuthStore } from '@/stores/authStore';
 import { useSRSStore } from '@/stores/srsStore';
 import { useFeedStore } from '@/stores/feedStore';
@@ -14,6 +17,7 @@ interface QuizState {
   answerOptions: AnswerOption[];
   fillInBlankAnswers: FillInBlankAnswer[];
   isLoading: boolean;
+  isDetailLoading: boolean;
   error: string | null;
 
   fetchMyQuizSets: (userId: string) => Promise<void>;
@@ -58,6 +62,7 @@ export const useQuizStore = create<QuizState>((set, get) => ({
   answerOptions: [],
   fillInBlankAnswers: [],
   isLoading: false,
+  isDetailLoading: false,
   error: null,
 
   async fetchMyQuizSets(userId: string) {
@@ -76,47 +81,81 @@ export const useQuizStore = create<QuizState>((set, get) => ({
       questions: [],
       answerOptions: [],
       fillInBlankAnswers: [],
-      isLoading: true,
+      isDetailLoading: true,
       error: null,
     });
     try {
-      const quizSet = await quizRepository.findById(quizSetId);
+      let quizSet = await quizRepository.findById(quizSetId);
       if (!quizSet) {
-        set({ isLoading: false });
-        return null;
+        if (isFirebaseConfigured() && (typeof navigator === 'undefined' || navigator.onLine)) {
+          try {
+            const remote = await fetchRemoteQuizData(quizSetId);
+            const currentUserId = useAuthStore.getState().user?.id ?? null;
+            await cacheRemoteQuizLocally(
+              remote.quizSet,
+              remote.questions,
+              remote.answerOptions,
+              remote.fillInBlankAnswers,
+              currentUserId,
+            );
+            quizSet = remote.quizSet;
+          } catch {
+            set({ isDetailLoading: false });
+            return null;
+          }
+        } else {
+          set({ isDetailLoading: false });
+          return null;
+        }
       }
 
-      const questions = await questionRepository.listByQuizSet(quizSetId);
-      
-      const allOptions: AnswerOption[] = [];
-      const allFibs: FillInBlankAnswer[] = [];
+      let bundle = await questionRepository.loadQuizBundleByQuizSets([quizSetId]);
 
-      for (const q of questions) {
-        const options = await questionRepository.listAnswerOptions(q.id);
-        allOptions.push(...options);
-
-        const fib = await questionRepository.findFillInBlankAnswer(q.id);
-        if (fib) {
-          allFibs.push(fib);
+      // Self-heal missing local question bundle when cloud metadata exists and user is online
+      if (
+        quizSet.question_count > 0 &&
+        bundle.questions.length === 0 &&
+        isFirebaseConfigured() &&
+        (typeof navigator === 'undefined' || navigator.onLine)
+      ) {
+        try {
+          const remote = await fetchRemoteQuizData(quizSetId);
+          if (remote.questions.length > 0) {
+            const currentUserId = useAuthStore.getState().user?.id ?? null;
+            await cacheRemoteQuizLocally(
+              remote.quizSet,
+              remote.questions,
+              remote.answerOptions,
+              remote.fillInBlankAnswers,
+              currentUserId,
+            );
+            bundle = {
+              questions: remote.questions,
+              answerOptions: remote.answerOptions,
+              fillInBlankAnswers: remote.fillInBlankAnswers,
+            };
+          }
+        } catch {
+          // Keep empty bundle gracefully if offline or inaccessible
         }
       }
 
       set({
         selectedQuizSet: quizSet,
-        questions,
-        answerOptions: allOptions,
-        fillInBlankAnswers: allFibs,
-        isLoading: false,
+        questions: bundle.questions,
+        answerOptions: bundle.answerOptions,
+        fillInBlankAnswers: bundle.fillInBlankAnswers,
+        isDetailLoading: false,
       });
 
       return {
         quizSet,
-        questions,
-        answerOptions: allOptions,
-        fillInBlankAnswers: allFibs,
+        questions: bundle.questions,
+        answerOptions: bundle.answerOptions,
+        fillInBlankAnswers: bundle.fillInBlankAnswers,
       };
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : 'Failed to fetch quiz details', isLoading: false });
+      set({ error: err instanceof Error ? err.message : 'Failed to fetch quiz details', isDetailLoading: false });
       return null;
     }
   },

@@ -69,8 +69,9 @@
   font-size: var(--font-size-sm);
 }
 
-.input:focus {
-  box-shadow: var(--focus-ring);
+.input:focus,
+.input:focus-visible {
+  box-shadow: var(--focus-ring-soft);
 }
 
 .textarea {
@@ -85,8 +86,9 @@
   resize: vertical;
 }
 
-.textarea:focus {
-  box-shadow: var(--focus-ring);
+.textarea:focus,
+.textarea:focus-visible {
+  box-shadow: var(--focus-ring-soft);
 }
 
 .actions {

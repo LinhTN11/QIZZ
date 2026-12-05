@@ -49,8 +49,9 @@
   outline: none;
 }
 
-.searchInput:focus {
-  box-shadow: var(--focus-ring);
+.searchInput:focus,
+.searchInput:focus-visible {
+  box-shadow: var(--focus-ring-soft);
 }
 
 .searchIcon {

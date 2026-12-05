@@ -2,15 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { ArrowRight, Brain, ChartBar, CheckCircle, Clock, Trophy } from '@phosphor-icons/react';
+import { ArrowRight, Brain, ChartBar, CheckCircle, Clock, Sword, Trophy } from '@phosphor-icons/react';
 import { ContentLayout } from '@/components/layout/ContentLayout';
 import { firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
 import { attemptRepository } from '@/data/repositories/attemptRepository';
+import { pkHistoryRepository } from '@/data/repositories/pkHistoryRepository';
 import { quizRepository } from '@/data/repositories/quizRepository';
 import { srsRepository } from '@/data/repositories/srsRepository';
 import { useAuthStore } from '@/stores/authStore';
 import { staggerContainerVariants, staggerItemVariants } from '@/styles/motion';
 import { FSRSCardState, QuizAttempt, QuizSet, SRSCard } from '@/types/models';
+import { PKMatchHistoryItem } from '@/types/pk';
 import { resolveAttemptQuizTitles } from '@/utils/quizTitleResolver';
 import styles from './StatisticsPage.module.css';
 
@@ -25,6 +27,7 @@ export function StatisticsPage() {
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [recentAttempts, setRecentAttempts] = useState<AttemptWithTitle[]>([]);
   const [srsCards, setSrsCards] = useState<SRSCard[]>([]);
+  const [pkHistory, setPkHistory] = useState<PKMatchHistoryItem[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -33,11 +36,13 @@ export function StatisticsPage() {
     const load = async () => {
       try {
         setIsLoading(true);
-        const [quizzesRes, attemptsRes, recentRes, cardsRes] = await Promise.allSettled([
+        void useAuthStore.getState().refreshProfile();
+        const [quizzesRes, attemptsRes, recentRes, cardsRes, pkRes] = await Promise.allSettled([
           quizRepository.listByUser(user.id),
           attemptRepository.listAllAttempts(user.id),
           attemptRepository.listRecentAttemptsWithQuizTitle(user.id, 8, true),
           srsRepository.listAll(user.id),
+          pkHistoryRepository.listByUser(user.id, 30),
         ]);
 
         if (!active) return;
@@ -51,6 +56,9 @@ export function StatisticsPage() {
         if (recentRes.status === 'fulfilled') {
           const resolvedRecent = await resolveAttemptQuizTitles(recentRes.value);
           if (active) setRecentAttempts(resolvedRecent);
+        }
+        if (pkRes.status === 'fulfilled') {
+          setPkHistory(pkRes.value);
         }
 
         let resolvedCards = cardsRes.status === 'fulfilled' ? cardsRes.value : [];
@@ -125,6 +133,15 @@ export function StatisticsPage() {
       reviewCount: srsCards.filter((c) => c.state === FSRSCardState.REVIEW).length,
     };
 
+    const histWins = pkHistory.filter((m) => m.outcome === 'win').length;
+    const histDraws = pkHistory.filter((m) => m.outcome === 'draw').length;
+    const histLosses = pkHistory.filter((m) => m.outcome === 'loss').length;
+    const pkWins = Math.max(user?.pk_wins ?? 0, histWins);
+    const pkDraws = Math.max(user?.pk_draws ?? 0, histDraws);
+    const pkLosses = Math.max(user?.pk_losses ?? 0, histLosses);
+    const pkTotalMatches = pkWins + pkDraws + pkLosses;
+    const pkWinRate = pkTotalMatches > 0 ? Math.round((pkWins / pkTotalMatches) * 100) : 0;
+
     return {
       deckCount: quizSets.length,
       totalAttempts,
@@ -134,8 +151,15 @@ export function StatisticsPage() {
       totalQuestionsAnswered,
       srsTotal: srsCards.length,
       srsBreakdown,
+      pkStats: {
+        wins: pkWins,
+        draws: pkDraws,
+        losses: pkLosses,
+        totalMatches: pkTotalMatches,
+        winRate: pkWinRate,
+      },
     };
-  }, [attempts, quizSets.length, srsCards]);
+  }, [attempts, quizSets.length, srsCards, pkHistory, user?.pk_wins, user?.pk_draws, user?.pk_losses]);
 
   const completedRecent = useMemo(
     () => recentAttempts.filter((a) => a.completed_at !== null),
@@ -309,6 +333,50 @@ export function StatisticsPage() {
             </button>
           </section>
         </motion.div>
+
+        {/* PK Arena Summary Strip */}
+        <motion.section className={styles.porcelainCard} variants={staggerItemVariants}>
+          <div className={styles.cardHeader}>
+            <div>
+              <h2 className={styles.cardTitle}>Thành tích đấu trường PK</h2>
+              <p className={styles.cardSubtitle}>
+                Tổng hợp {metrics.pkStats.totalMatches} trận đấu thời gian thực ({pkHistory.length} trận đã lưu gần đây)
+              </p>
+            </div>
+            <button
+              type="button"
+              className={styles.pillLink}
+              onClick={() => navigate('/pk')}
+            >
+              <Sword size={14} weight="regular" aria-hidden="true" />
+              <span>Vào đấu trường PK</span>
+              <ArrowRight size={14} weight="regular" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className={styles.pkMetricsGrid}>
+            <div className={styles.srsStatBox}>
+              <span className={styles.srsNum}>{metrics.pkStats.totalMatches}</span>
+              <span className={styles.srsLabel}>Tổng trận</span>
+            </div>
+            <div className={`${styles.srsStatBox} ${styles.pkWinBox}`}>
+              <span className={styles.srsNum}>{metrics.pkStats.wins}</span>
+              <span className={styles.srsLabel}>Thắng</span>
+            </div>
+            <div className={styles.srsStatBox}>
+              <span className={styles.srsNum}>{metrics.pkStats.draws}</span>
+              <span className={styles.srsLabel}>Hòa</span>
+            </div>
+            <div className={styles.srsStatBox}>
+              <span className={styles.srsNum}>{metrics.pkStats.losses}</span>
+              <span className={styles.srsLabel}>Thua</span>
+            </div>
+            <div className={styles.srsStatBox}>
+              <span className={styles.srsNum}>{metrics.pkStats.winRate}%</span>
+              <span className={styles.srsLabel}>Tỉ lệ thắng</span>
+            </div>
+          </div>
+        </motion.section>
       </motion.div>
     </ContentLayout>
   );

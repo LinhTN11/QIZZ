@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   ArrowRight,
@@ -28,12 +28,16 @@ export function PKArenaPage() {
   const fetchFeed = useFeedStore((state) => state.fetchFeed);
 
   const publicRooms = usePKStore((state) => state.publicRooms);
+  const matchHistory = usePKStore((state) => state.matchHistory);
+  const isHistoryLoading = usePKStore((state) => state.isHistoryLoading);
+  const loadMatchHistory = usePKStore((state) => state.loadMatchHistory);
   const subscribePublicRooms = usePKStore((state) => state.subscribePublicRooms);
   const unsubscribePublicRooms = usePKStore((state) => state.unsubscribePublicRooms);
   const joinRoom = usePKStore((state) => state.joinRoom);
   const joinRoomByCode = usePKStore((state) => state.joinRoomByCode);
   const error = usePKStore((state) => state.error);
   const clearError = usePKStore((state) => state.clearError);
+  const refreshProfile = useAuthStore((state) => state.refreshProfile);
 
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [joiningId, setJoiningId] = useState<string | null>(null);
@@ -47,11 +51,23 @@ export function PKArenaPage() {
     subscribePublicRooms();
     if (user?.id) {
       void fetchMyQuizSets(user.id);
+      void loadMatchHistory(user.id);
+      void refreshProfile();
     }
     if (publicQuizzes.length === 0) {
       void fetchFeed(true);
     }
+
+    const handleSynced = () => {
+      if (user?.id) {
+        void loadMatchHistory(user.id);
+        void refreshProfile();
+      }
+    };
+    window.addEventListener('qizz:data-synced', handleSynced);
+
     return () => {
+      window.removeEventListener('qizz:data-synced', handleSynced);
       unsubscribePublicRooms();
     };
   }, [
@@ -59,6 +75,8 @@ export function PKArenaPage() {
     subscribePublicRooms,
     unsubscribePublicRooms,
     fetchMyQuizSets,
+    loadMatchHistory,
+    refreshProfile,
     publicQuizzes.length,
     fetchFeed,
   ]);
@@ -113,6 +131,30 @@ export function PKArenaPage() {
   const displayedError = localError || error;
   const openRoomsCount = publicRooms.filter((r) => r.host_id !== user?.id).length;
 
+  const pkTotals = useMemo(() => {
+    const histWins = matchHistory.filter((m) => m.outcome === 'win').length;
+    const histDraws = matchHistory.filter((m) => m.outcome === 'draw').length;
+    const histLosses = matchHistory.filter((m) => m.outcome === 'loss').length;
+    return {
+      wins: Math.max(user?.pk_wins ?? 0, histWins),
+      draws: Math.max(user?.pk_draws ?? 0, histDraws),
+      losses: Math.max(user?.pk_losses ?? 0, histLosses),
+    };
+  }, [user?.pk_wins, user?.pk_draws, user?.pk_losses, matchHistory]);
+
+  const formatMatchTime = (iso: string) => {
+    try {
+      return new Date(iso).toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return '';
+    }
+  };
+
   return (
     <ContentLayout title="Đấu trường PK">
       <div className={styles.container}>
@@ -133,17 +175,17 @@ export function PKArenaPage() {
                 <span className={styles.statPill}>
                   <Trophy size={14} weight="regular" aria-hidden="true" />
                   <span>Thắng</span>
-                  <strong>{user?.pk_wins ?? 0}</strong>
+                  <strong>{pkTotals.wins}</strong>
                 </span>
                 <span className={styles.statPill}>
                   <Handshake size={14} weight="regular" aria-hidden="true" />
                   <span>Hòa</span>
-                  <strong>{user?.pk_draws ?? 0}</strong>
+                  <strong>{pkTotals.draws}</strong>
                 </span>
                 <span className={styles.statPill}>
                   <TrendDown size={14} weight="regular" aria-hidden="true" />
                   <span>Thua</span>
-                  <strong>{user?.pk_losses ?? 0}</strong>
+                  <strong>{pkTotals.losses}</strong>
                 </span>
               </div>
             </div>
@@ -240,6 +282,66 @@ export function PKArenaPage() {
                   </div>
                 </article>
               ))}
+            </div>
+          )}
+        </section>
+
+        {/* Recent PK Match History */}
+        <section className={styles.section}>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>Lịch sử đấu PK gần đây ({matchHistory.length})</h2>
+          </div>
+
+          {isHistoryLoading && matchHistory.length === 0 ? (
+            <div className={styles.emptyCard}>Đang tải lịch sử trận đấu PK...</div>
+          ) : matchHistory.length === 0 ? (
+            <div className={styles.emptyCard}>
+              Chưa có trận đấu PK nào được ghi nhận. Tạo phòng hoặc tham gia phòng đang mở để bắt đầu.
+            </div>
+          ) : (
+            <div className={styles.historyList}>
+              {matchHistory.map((item) => {
+                const outcomeLabel =
+                  item.outcome === 'win' ? 'Thắng' : item.outcome === 'draw' ? 'Hòa' : 'Thua';
+                const outcomeClass =
+                  item.outcome === 'win'
+                    ? styles.outcomeWin
+                    : item.outcome === 'draw'
+                    ? styles.outcomeDraw
+                    : styles.outcomeLoss;
+                const opponentLabel =
+                  item.opponents.length > 0
+                    ? item.opponents.map((o) => `${o.display_name} (${o.score})`).join(', ')
+                    : `${item.player_count} người chơi`;
+
+                return (
+                  <article key={item.id} className={styles.historyRow}>
+                    <div className={styles.historyMain}>
+                      <span className={`${styles.outcomeBadge} ${outcomeClass}`}>
+                        {outcomeLabel}
+                      </span>
+                      <div className={styles.historyInfo}>
+                        <div className={styles.historyTitle}>
+                          {item.quiz_title}
+                          {item.subset_label ? ` · ${item.subset_label}` : ''}
+                        </div>
+                        <div className={styles.historyMeta}>
+                          <span>Hạng #{item.rank}/{item.player_count}</span>
+                          <span>Đối thủ: {opponentLabel}</span>
+                          <span>{formatMatchTime(item.finished_at)}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className={styles.historyScores}>
+                      <div className={styles.historyPoints}>{item.my_score} đ</div>
+                      <div className={styles.historyAcc}>
+                        {item.my_correct}/{item.total_questions} câu ({item.accuracy}%)
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>

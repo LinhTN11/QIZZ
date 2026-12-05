@@ -357,4 +357,126 @@ export const questionRepository = {
     const row = await queryFirst<QuestionRow>('SELECT * FROM questions WHERE id = ?', [id]);
     return row ? mapQuestion(row) : null;
   },
+
+  async listByQuizSets(quizSetIds: string[]): Promise<Question[]> {
+    const uniqueIds = Array.from(new Set(quizSetIds.filter(Boolean)));
+    if (uniqueIds.length === 0) return [];
+
+    if (!isTauri()) {
+      const idSet = new Set(uniqueIds);
+      const orderRank = new Map(uniqueIds.map((id, idx) => [id, idx]));
+      return Object.values(readWebDb().questions)
+        .filter((q) => idSet.has(q.quiz_set_id))
+        .sort((a, b) => {
+          const rDiff = (orderRank.get(a.quiz_set_id) ?? 0) - (orderRank.get(b.quiz_set_id) ?? 0);
+          return rDiff !== 0 ? rDiff : a.order_index - b.order_index;
+        });
+    }
+
+    const results: Question[] = [];
+    for (let i = 0; i < uniqueIds.length; i += 40) {
+      const chunk = uniqueIds.slice(i, i + 40);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const rows = await queryRows<QuestionRow>(
+        `SELECT * FROM questions WHERE quiz_set_id IN (${placeholders}) ORDER BY order_index ASC`,
+        chunk,
+      );
+      results.push(...rows.map(mapQuestion));
+    }
+
+    const orderRank = new Map(uniqueIds.map((id, idx) => [id, idx]));
+    return results.sort((a, b) => {
+      const rDiff = (orderRank.get(a.quiz_set_id) ?? 0) - (orderRank.get(b.quiz_set_id) ?? 0);
+      return rDiff !== 0 ? rDiff : a.order_index - b.order_index;
+    });
+  },
+
+  async listAnswerOptionsByQuizSets(quizSetIds: string[]): Promise<AnswerOption[]> {
+    const uniqueIds = Array.from(new Set(quizSetIds.filter(Boolean)));
+    if (uniqueIds.length === 0) return [];
+
+    if (!isTauri()) {
+      const db = readWebDb();
+      const idSet = new Set(uniqueIds);
+      const questionIds = new Set(
+        Object.values(db.questions)
+          .filter((q) => idSet.has(q.quiz_set_id))
+          .map((q) => q.id),
+      );
+      return Object.values(db.answer_options)
+        .filter((o) => questionIds.has(o.question_id))
+        .sort((a, b) => a.order_index - b.order_index);
+    }
+
+    const results: AnswerOption[] = [];
+    for (let i = 0; i < uniqueIds.length; i += 40) {
+      const chunk = uniqueIds.slice(i, i + 40);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const rows = await queryRows<AnswerOptionRow>(
+        `SELECT ao.* FROM answer_options ao
+         INNER JOIN questions q ON ao.question_id = q.id
+         WHERE q.quiz_set_id IN (${placeholders})
+         ORDER BY ao.order_index ASC`,
+        chunk,
+      );
+      results.push(...rows.map(mapAnswerOption));
+    }
+    return results;
+  },
+
+  async listFillInBlankAnswersByQuizSets(quizSetIds: string[]): Promise<FillInBlankAnswer[]> {
+    const uniqueIds = Array.from(new Set(quizSetIds.filter(Boolean)));
+    if (uniqueIds.length === 0) return [];
+
+    if (!isTauri()) {
+      const db = readWebDb();
+      const idSet = new Set(uniqueIds);
+      const questionIds = new Set(
+        Object.values(db.questions)
+          .filter((q) => idSet.has(q.quiz_set_id))
+          .map((q) => q.id),
+      );
+      return Object.values(db.fill_in_blank_answers).filter((f) => questionIds.has(f.question_id));
+    }
+
+    const results: FillInBlankAnswer[] = [];
+    for (let i = 0; i < uniqueIds.length; i += 40) {
+      const chunk = uniqueIds.slice(i, i + 40);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const rows = await queryRows<Record<string, unknown>>(
+        `SELECT fib.* FROM fill_in_blank_answers fib
+         INNER JOIN questions q ON fib.question_id = q.id
+         WHERE q.quiz_set_id IN (${placeholders})`,
+        chunk,
+      );
+      results.push(
+        ...rows.map((row) => ({
+          id: getString(row, 'id'),
+          question_id: getString(row, 'question_id'),
+          acceptable_answers: decodeJsonArray(row.acceptable_answers),
+          is_case_sensitive: toBoolean(row.is_case_sensitive),
+        })),
+      );
+    }
+    return results;
+  },
+
+  async loadQuizBundleByQuizSets(quizSetIds: string[]): Promise<{
+    questions: Question[];
+    answerOptions: AnswerOption[];
+    fillInBlankAnswers: FillInBlankAnswer[];
+  }> {
+    const uniqueIds = Array.from(new Set(quizSetIds.filter(Boolean)));
+    if (uniqueIds.length === 0) {
+      return { questions: [], answerOptions: [], fillInBlankAnswers: [] };
+    }
+
+    const [questions, answerOptions, fillInBlankAnswers] = await Promise.all([
+      questionRepository.listByQuizSets(uniqueIds),
+      questionRepository.listAnswerOptionsByQuizSets(uniqueIds),
+      questionRepository.listFillInBlankAnswersByQuizSets(uniqueIds),
+    ]);
+
+    return { questions, answerOptions, fillInBlankAnswers };
+  },
 };

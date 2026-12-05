@@ -20,10 +20,14 @@ export function ReviewPage() {
   const isLoading = useSRSStore((state) => state.isLoading);
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    const loadReviewData = () => {
       void fetchDueCards(user.id);
       void fetchAllCards(user.id);
-    }
+    };
+    loadReviewData();
+    window.addEventListener('qizz:data-synced', loadReviewData);
+    return () => window.removeEventListener('qizz:data-synced', loadReviewData);
   }, [user, fetchDueCards, fetchAllCards]);
 
   const handleStartReview = () => {

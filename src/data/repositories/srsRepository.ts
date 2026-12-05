@@ -34,22 +34,14 @@ export const srsRepository = {
     if (!isTauri()) {
       const db = readWebDb();
       return Object.values(db.srs_cards)
-        .filter(
-          (c) =>
-            c.user_id === userId &&
-            c.next_review_at <= nowIso &&
-            Boolean(db.questions[c.question_id]) &&
-            Boolean(db.quiz_sets[c.quiz_set_id]),
-        )
+        .filter((c) => c.user_id === userId && c.next_review_at <= nowIso)
         .sort((a, b) => a.next_review_at.localeCompare(b.next_review_at));
     }
 
     const rows = await queryRows<SRSCardRow>(
-      `SELECT sc.* FROM srs_cards sc
-       INNER JOIN questions q ON sc.question_id = q.id
-       INNER JOIN quiz_sets qs ON sc.quiz_set_id = qs.id
-       WHERE sc.user_id = ? AND sc.next_review_at <= ?
-       ORDER BY sc.next_review_at ASC`,
+      `SELECT * FROM srs_cards
+       WHERE user_id = ? AND next_review_at <= ?
+       ORDER BY next_review_at ASC`,
       [userId, nowIso],
     );
     return rows.map(mapSRSCard);
@@ -58,27 +50,49 @@ export const srsRepository = {
   async listAll(userId: string): Promise<SRSCard[]> {
     if (!isTauri()) {
       const db = readWebDb();
-      return Object.values(db.srs_cards).filter(
-        (c) =>
-          c.user_id === userId &&
-          Boolean(db.questions[c.question_id]) &&
-          Boolean(db.quiz_sets[c.quiz_set_id]),
-      );
+      return Object.values(db.srs_cards)
+        .filter((c) => c.user_id === userId)
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     }
 
     const rows = await queryRows<SRSCardRow>(
-      `SELECT sc.* FROM srs_cards sc
-       INNER JOIN questions q ON sc.question_id = q.id
-       INNER JOIN quiz_sets qs ON sc.quiz_set_id = qs.id
-       WHERE sc.user_id = ?`,
+      `SELECT * FROM srs_cards
+       WHERE user_id = ?
+       ORDER BY updated_at DESC`,
       [userId],
     );
     return rows.map(mapSRSCard);
   },
 
+  async findByUserAndQuestion(userId: string, questionId: string): Promise<SRSCard | null> {
+    if (!isTauri()) {
+      const db = readWebDb();
+      return (
+        Object.values(db.srs_cards).find(
+          (c) => c.user_id === userId && c.question_id === questionId,
+        ) ?? null
+      );
+    }
+
+    const rows = await queryRows<SRSCardRow>(
+      `SELECT * FROM srs_cards WHERE user_id = ? AND question_id = ? LIMIT 1`,
+      [userId, questionId],
+    );
+    return rows[0] ? mapSRSCard(rows[0]) : null;
+  },
+
   async upsert(card: SRSCard, options: WriteOptions = {}): Promise<void> {
     if (!isTauri()) {
       updateWebDb((db) => {
+        for (const [existingId, existingCard] of Object.entries(db.srs_cards)) {
+          if (
+            existingCard.user_id === card.user_id &&
+            existingCard.question_id === card.question_id &&
+            existingId !== card.id
+          ) {
+            delete db.srs_cards[existingId];
+          }
+        }
         db.srs_cards[card.id] = card;
       });
     } else {
@@ -88,6 +102,7 @@ export const srsRepository = {
           scheduled_days, reps, lapses, state, last_review_at, next_review_at, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(user_id, question_id) DO UPDATE SET
+          quiz_set_id = excluded.quiz_set_id,
           stability = excluded.stability,
           difficulty = excluded.difficulty,
           elapsed_days = excluded.elapsed_days,

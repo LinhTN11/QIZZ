@@ -145,6 +145,14 @@
   width: 100%;
   min-width: 0;
   font-size: var(--font-size-sm);
+  transition: box-shadow var(--transition-fast);
+}
+
+.select:focus,
+.select:focus-visible,
+.input:focus,
+.input:focus-visible {
+  box-shadow: var(--focus-ring-soft);
 }
 
 .textarea {
@@ -158,6 +166,12 @@
   width: 100%;
   min-width: 0;
   font-size: var(--font-size-sm);
+  transition: box-shadow var(--transition-fast);
+}
+
+.textarea:focus,
+.textarea:focus-visible {
+  box-shadow: var(--focus-ring-soft);
 }
 
 .optionsSection {

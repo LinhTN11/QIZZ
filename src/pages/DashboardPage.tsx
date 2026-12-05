@@ -62,6 +62,7 @@ export function DashboardPage() {
       try {
         setIsLoading(true);
         void fetchDueCards(user.id);
+        void useAuthStore.getState().refreshProfile();
 
         const loadedQuizSets = await quizRepository.listByUser(user.id);
         setQuizSets(loadedQuizSets.filter((q) => !q.parent_quiz_id));

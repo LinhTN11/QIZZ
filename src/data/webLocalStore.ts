@@ -8,6 +8,7 @@ import {
   SRSCard,
   SyncQueueItem,
 } from '@/types/models';
+import { PKMatchHistoryItem } from '@/types/pk';
 
 const WEB_DB_KEY = 'qizz_web_local_db_v1';
 
@@ -19,6 +20,7 @@ export interface WebLocalDb {
   quiz_attempts: Record<string, QuizAttempt>;
   attempt_answers: Record<string, AttemptAnswer>;
   srs_cards: Record<string, SRSCard>;
+  pk_match_history: Record<string, PKMatchHistoryItem>;
   sync_queue: Record<string, SyncQueueItem>;
   sync_metadata: Record<string, string>;
 }
@@ -32,6 +34,7 @@ function emptyDb(): WebLocalDb {
     quiz_attempts: {},
     attempt_answers: {},
     srs_cards: {},
+    pk_match_history: {},
     sync_queue: {},
     sync_metadata: {},
   };
@@ -50,6 +53,7 @@ export function readWebDb(): WebLocalDb {
       quiz_attempts: parsed.quiz_attempts ?? {},
       attempt_answers: parsed.attempt_answers ?? {},
       srs_cards: parsed.srs_cards ?? {},
+      pk_match_history: parsed.pk_match_history ?? {},
       sync_queue: parsed.sync_queue ?? {},
       sync_metadata: parsed.sync_metadata ?? {},
     };

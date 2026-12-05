@@ -92,3 +92,22 @@ export interface PKRoom {
   created_at: string;
   updated_at: string;
 }
+
+export interface PKMatchHistoryItem {
+  id: string;
+  user_id: string;
+  room_id: string;
+  quiz_set_id: string;
+  quiz_title: string;
+  subset_label: string | null;
+  mode: PKRoomMode;
+  outcome: 'win' | 'loss' | 'draw';
+  my_score: number;
+  my_correct: number;
+  total_questions: number;
+  accuracy: number;
+  rank: number;
+  player_count: number;
+  opponents: Array<{ display_name: string; score: number }>;
+  finished_at: string;
+}

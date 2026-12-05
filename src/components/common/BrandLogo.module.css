@@ -1,0 +1,54 @@
+.logoRoot {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-primary);
+  user-select: none;
+  line-height: 1;
+}
+
+.markSvg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.wordmarkRest {
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  color: inherit;
+}
+
+/* Sizes */
+.sizeSm .markSvg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.sizeSm .wordmarkRest {
+  font-size: 1.0625rem;
+  margin-left: -0.07em;
+  transform: translateY(-0.02em);
+}
+
+.sizeMd .markSvg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.sizeMd .wordmarkRest {
+  font-size: 1.3125rem;
+  margin-left: -0.08em;
+  transform: translateY(-0.02em);
+}
+
+.sizeLg .markSvg {
+  width: 2.375rem;
+  height: 2.375rem;
+}
+
+.sizeLg .wordmarkRest {
+  font-size: 2.25rem;
+  margin-left: -0.09em;
+  transform: translateY(-0.03em);
+}

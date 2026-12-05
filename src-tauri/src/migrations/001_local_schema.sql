@@ -121,3 +121,24 @@ CREATE TABLE IF NOT EXISTS sync_metadata (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS pk_match_history (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  room_id TEXT NOT NULL,
+  quiz_set_id TEXT NOT NULL,
+  quiz_title TEXT NOT NULL,
+  subset_label TEXT,
+  mode TEXT NOT NULL,
+  outcome TEXT NOT NULL,
+  my_score INTEGER NOT NULL DEFAULT 0,
+  my_correct INTEGER NOT NULL DEFAULT 0,
+  total_questions INTEGER NOT NULL DEFAULT 0,
+  accuracy REAL NOT NULL DEFAULT 0,
+  rank INTEGER NOT NULL DEFAULT 1,
+  player_count INTEGER NOT NULL DEFAULT 2,
+  opponents TEXT NOT NULL DEFAULT '[]',
+  finished_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_pk_history_user_time ON pk_match_history(user_id, finished_at DESC);

@@ -6,6 +6,7 @@ import { ContentLayout } from '@/components/layout/ContentLayout';
 import { AnimatedModal } from '@/components/ui/AnimatedModal';
 import { quizRepository } from '@/data/repositories/quizRepository';
 import { attemptRepository } from '@/data/repositories/attemptRepository';
+import { pkHistoryRepository } from '@/data/repositories/pkHistoryRepository';
 import styles from './ProfilePage.module.css';
 
 const PRESET_AVATARS = [
@@ -38,6 +39,9 @@ export function ProfilePage() {
   const [stats, setStats] = useState({
     quizzesCount: 0,
     attemptsCount: 0,
+    pkWins: 0,
+    pkDraws: 0,
+    pkLosses: 0,
   });
 
   useEffect(() => {
@@ -47,11 +51,21 @@ export function ProfilePage() {
 
     const loadStats = async () => {
       try {
-        const quizzes = await quizRepository.listByUser(user.id);
-        const attempts = await attemptRepository.listAllAttempts(user.id);
+        void useAuthStore.getState().refreshProfile();
+        const [quizzes, attempts, pkHistory] = await Promise.all([
+          quizRepository.listByUser(user.id),
+          attemptRepository.listAllAttempts(user.id),
+          pkHistoryRepository.listByUser(user.id, 50),
+        ]);
+        const histWins = pkHistory.filter((m) => m.outcome === 'win').length;
+        const histDraws = pkHistory.filter((m) => m.outcome === 'draw').length;
+        const histLosses = pkHistory.filter((m) => m.outcome === 'loss').length;
         setStats({
           quizzesCount: quizzes.length,
           attemptsCount: attempts.length,
+          pkWins: Math.max(user.pk_wins ?? 0, histWins),
+          pkDraws: Math.max(user.pk_draws ?? 0, histDraws),
+          pkLosses: Math.max(user.pk_losses ?? 0, histLosses),
         });
       } catch (err) {
         console.error('Failed to load user profile stats:', err);
@@ -59,6 +73,9 @@ export function ProfilePage() {
     };
 
     void loadStats();
+    const handleSynced = () => void loadStats();
+    window.addEventListener('qizz:data-synced', handleSynced);
+    return () => window.removeEventListener('qizz:data-synced', handleSynced);
   }, [user]);
 
   if (!user) {
@@ -164,7 +181,7 @@ export function ProfilePage() {
                 <div className={styles.detailItem}>
                   <span className={styles.detailLabel}>Thành tích PK (T/H/B)</span>
                   <span className={styles.detailValue}>
-                    {user.pk_wins ?? 0}T / {user.pk_draws ?? 0}H / {user.pk_losses ?? 0}B
+                    {stats.pkWins}T / {stats.pkDraws}H / {stats.pkLosses}B
                   </span>
                 </div>
                 <div className={styles.detailItem}>

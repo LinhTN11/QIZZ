@@ -189,7 +189,7 @@
 }
 
 .pillField:focus-within {
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-soft);
 }
 
 .fieldIconCircle {
@@ -216,14 +216,18 @@
   font-size: var(--font-size-sm);
   font-weight: 400;
   padding: 0.375rem 0.25rem;
+  outline: none;
+  box-shadow: none;
 }
 
 .pillInput::placeholder {
   color: var(--color-text-tertiary);
 }
 
-.pillInput:focus {
+.pillInput:focus,
+.pillInput:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
 .eyeBtn {
@@ -267,15 +271,45 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-top: var(--space-5);
 }
 
-.legalCopy {
+.googlePillBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5625rem;
+  height: 2.875rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
   font-size: var(--font-size-xs);
-  color: var(--color-text-tertiary);
-  line-height: 1.5;
-  max-width: 16rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--shadow-xs);
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+[data-theme="dark"] .googlePillBtn {
+  background: var(--color-surface-inset);
+}
+
+.googlePillBtn:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.googlePillBtn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.googlePillBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .coupledSubmit {

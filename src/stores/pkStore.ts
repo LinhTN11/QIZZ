@@ -24,9 +24,13 @@ import {
   firestoreDb,
   stripUndefined,
 } from '@/data/firebaseClient';
-import { secureStore } from '@/data/secureStore';
 import { questionRepository } from '@/data/repositories/questionRepository';
 import { quizRepository } from '@/data/repositories/quizRepository';
+import {
+  pkHistoryRepository,
+  pullPKHistoryFromFirestore,
+  savePKHistoryToFirestore,
+} from '@/data/repositories/pkHistoryRepository';
 import { fetchRemoteQuizData } from '@/engines/shareEngine';
 import {
   calculatePKPoints,
@@ -35,8 +39,12 @@ import {
   shuffleArray,
 } from '@/engines/pkEngine';
 import { scoreAnswer } from '@/engines/scoringEngine';
-import { AnswerOption, FillInBlankAnswer, Question, QuizSet, User } from '@/types/models';
+import { useAuthStore } from '@/stores/authStore';
+import { useSRSStore } from '@/stores/srsStore';
+import { cacheRemoteQuizLocally, recordQuestionSRSOutcome } from '@/utils/srsReconciler';
+import { AnswerOption, FillInBlankAnswer, Question, QuizSet, QuizVisibility, RequeueStrategy, SyncStatus, TimerExpiryAction, TimerMode, User } from '@/types/models';
 import {
+  PKMatchHistoryItem,
   PKPlayer,
   PKPlayerAnswer,
   PKQuestion,
@@ -52,12 +60,16 @@ interface PKState {
   publicRooms: PKRoom[];
   currentRoom: PKRoom | null;
   players: PKPlayer[];
+  lastKnownPlayers: PKPlayer[];
   questions: PKQuestion[];
+  matchHistory: PKMatchHistoryItem[];
+  isHistoryLoading: boolean;
   isLoading: boolean;
   isMatchmaking: boolean;
   error: string | null;
 
   clearError: () => void;
+  loadMatchHistory: (userId: string) => Promise<void>;
   subscribePublicRooms: () => void;
   unsubscribePublicRooms: () => void;
   createRoom: (
@@ -108,6 +120,7 @@ interface PKState {
 let publicRoomsUnsub: Unsubscribe | null = null;
 let roomUnsub: Unsubscribe | null = null;
 let playersUnsub: Unsubscribe | null = null;
+let questionsUnsub: Unsubscribe | null = null;
 const recordedMatches = new Set<string>();
 
 function mapRoom(id: string, data: Record<string, unknown>): PKRoom {
@@ -197,13 +210,36 @@ export const usePKStore = create<PKState>((set, get) => ({
   publicRooms: [],
   currentRoom: null,
   players: [],
+  lastKnownPlayers: [],
   questions: [],
+  matchHistory: [],
+  isHistoryLoading: false,
   isLoading: false,
   isMatchmaking: false,
   error: null,
 
   clearError() {
     set({ error: null });
+  },
+
+  async loadMatchHistory(userId: string) {
+    set({ isHistoryLoading: true });
+    try {
+      const localList = await pkHistoryRepository.listByUser(userId, 20);
+      set({ matchHistory: localList });
+
+      if (navigator.onLine) {
+        try {
+          await pullPKHistoryFromFirestore(userId);
+          const refreshed = await pkHistoryRepository.listByUser(userId, 20);
+          set({ matchHistory: refreshed });
+        } catch {
+          // Offline or transient Firestore error: keep local list
+        }
+      }
+    } finally {
+      set({ isHistoryLoading: false });
+    }
   },
 
   subscribePublicRooms() {
@@ -446,13 +482,17 @@ export const usePKStore = create<PKState>((set, get) => ({
     const playersRef = collection(firestoreDb, 'qizz_pk_rooms', roomId, 'players');
     const questionsRef = doc(firestoreDb, 'qizz_pk_rooms', roomId, 'data', 'questions');
 
-    if (get().questions.length === 0) {
-      void getDoc(questionsRef).then((qSnap) => {
+    questionsUnsub = onSnapshot(
+      questionsRef,
+      (qSnap) => {
         if (qSnap.exists() && Array.isArray(qSnap.data().items)) {
           set({ questions: qSnap.data().items as PKQuestion[] });
         }
-      });
-    }
+      },
+      (err) => {
+        set({ error: err.message });
+      },
+    );
 
     roomUnsub = onSnapshot(
       roomRef,
@@ -461,7 +501,8 @@ export const usePKStore = create<PKState>((set, get) => ({
           set({ currentRoom: null, error: 'Phòng PK không còn tồn tại.' });
           return;
         }
-        set({ currentRoom: mapRoom(snap.id, snap.data()) });
+        const nextRoom = mapRoom(snap.id, snap.data());
+        set({ currentRoom: nextRoom });
       },
       (err) => {
         set({ error: err.message });
@@ -474,7 +515,25 @@ export const usePKStore = create<PKState>((set, get) => ({
         const list = snap.docs
           .map((d) => mapPlayer(d.id, d.data()))
           .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
-        set({ players: list });
+
+        const prevKnown = get().lastKnownPlayers;
+        const roomStatus = get().currentRoom?.status;
+        let nextKnown = list;
+
+        if (roomStatus && roomStatus !== 'waiting') {
+          const mergedMap = new Map<string, PKPlayer>();
+          for (const p of prevKnown) {
+            mergedMap.set(p.user_id, p);
+          }
+          for (const p of list) {
+            mergedMap.set(p.user_id, p);
+          }
+          nextKnown = Array.from(mergedMap.values()).sort((a, b) =>
+            a.joined_at.localeCompare(b.joined_at),
+          );
+        }
+
+        set({ players: list, lastKnownPlayers: nextKnown });
       },
       (err) => {
         set({ error: err.message });
@@ -491,7 +550,11 @@ export const usePKStore = create<PKState>((set, get) => ({
       playersUnsub();
       playersUnsub = null;
     }
-    set({ currentRoom: null, players: [], questions: [] });
+    if (questionsUnsub) {
+      questionsUnsub();
+      questionsUnsub = null;
+    }
+    set({ currentRoom: null, players: [], lastKnownPlayers: [], questions: [] });
   },
 
   async leaveRoom(userId) {
@@ -500,6 +563,9 @@ export const usePKStore = create<PKState>((set, get) => ({
     get().unsubscribeRoom();
 
     if (!room) return;
+    if (room.status === 'finished' || room.status === 'cancelled') {
+      return;
+    }
 
     try {
       const roomRef = doc(firestoreDb, 'qizz_pk_rooms', room.id);
@@ -526,7 +592,7 @@ export const usePKStore = create<PKState>((set, get) => ({
           ...(nextHost ? { host_id: nextHost.user_id, host_name: nextHost.display_name } : {}),
           player_ids: remaining.map((p) => p.user_id),
           player_count: remaining.length,
-          ...(room.status !== 'waiting' && room.status !== 'finished' && remaining.length < 2
+          ...(room.status !== 'waiting' && remaining.length < 2
             ? { status: 'finished', winner_id: remaining[0].user_id }
             : {}),
           updated_at: new Date().toISOString(),
@@ -666,30 +732,94 @@ export const usePKStore = create<PKState>((set, get) => ({
 
   async recordPKOutcome(user, rankedPlayers) {
     const room = get().currentRoom;
-    if (!room || rankedPlayers.length < 2) return null;
+    const pkQuestions = get().questions;
+    const lastKnownPlayers = get().lastKnownPlayers;
+    if (!room || room.status !== 'finished') return null;
 
-    const matchKey = `${room.id}:${room.updated_at}`;
-    if (recordedMatches.has(matchKey)) return null;
-    recordedMatches.add(matchKey);
+    // Merge current players with lastKnownPlayers so disconnect wins still know opponent names/scores
+    const playerMap = new Map<string, PKPlayer>();
+    for (const p of lastKnownPlayers) {
+      playerMap.set(p.user_id, p);
+    }
+    for (const p of rankedPlayers) {
+      playerMap.set(p.user_id, p);
+    }
+    const effectiveRanked = rankPKPlayers(Array.from(playerMap.values()));
 
-    const me = rankedPlayers.find((p) => p.user_id === user.id);
-    if (!me) return null;
+    if (effectiveRanked.length < 2 && room.winner_id !== user.id) {
+      return null;
+    }
 
-    const top = rankedPlayers[0];
+    const stableStamp = room.phase_started_at ?? room.created_at;
+    const matchId = `${room.id}_${stableStamp}`;
+    if (recordedMatches.has(matchId)) return null;
+    recordedMatches.add(matchId);
+
+    const existingRecord = await pkHistoryRepository.findById(matchId).catch(() => null);
+    if (existingRecord) {
+      return existingRecord.outcome;
+    }
+
+    const meIndex = effectiveRanked.findIndex((p) => p.user_id === user.id);
+    if (meIndex === -1) return null;
+    const me = effectiveRanked[meIndex];
+
+    const top = effectiveRanked[0];
     const isTopTie =
-      rankedPlayers.length >= 2 &&
-      rankedPlayers[0].score === rankedPlayers[1].score &&
-      rankedPlayers[0].correct_count === rankedPlayers[1].correct_count &&
-      rankedPlayers[0].total_time_ms === rankedPlayers[1].total_time_ms;
+      effectiveRanked.length >= 2 &&
+      effectiveRanked[0].score === effectiveRanked[1].score &&
+      effectiveRanked[0].correct_count === effectiveRanked[1].correct_count &&
+      effectiveRanked[0].total_time_ms === effectiveRanked[1].total_time_ms;
 
     let outcome: 'win' | 'loss' | 'draw' = 'loss';
     if (isTopTie && me.score === top.score) {
       outcome = 'draw';
-    } else if (top.user_id === user.id) {
+    } else if (room.winner_id === user.id || top.user_id === user.id) {
       outcome = 'win';
     }
 
+    const nowIso = new Date().toISOString();
+    const totalQuestions = Math.max(room.total_questions, Object.keys(me.answers || {}).length, 1);
+    const accuracy = Math.round((me.correct_count / totalQuestions) * 100);
+    const opponents = effectiveRanked
+      .filter((p) => p.user_id !== user.id)
+      .map((p) => ({ display_name: p.display_name, score: p.score }));
+
+    const historyItem: PKMatchHistoryItem = {
+      id: matchId,
+      user_id: user.id,
+      room_id: room.id,
+      quiz_set_id: room.quiz_set_id,
+      quiz_title: room.quiz_title,
+      subset_label: room.subset_label || null,
+      mode: room.mode,
+      outcome,
+      my_score: me.score,
+      my_correct: me.correct_count,
+      total_questions: room.total_questions,
+      accuracy,
+      rank: meIndex + 1,
+      player_count: Math.max(effectiveRanked.length, room.player_count, 2),
+      opponents,
+      finished_at: nowIso,
+    };
+
     try {
+      await pkHistoryRepository.upsert(historyItem);
+      const updatedHistory = await pkHistoryRepository.listByUser(user.id, 20);
+      set({ matchHistory: updatedHistory });
+    } catch {
+      // Ignore local history write failure
+    }
+
+    try {
+      await useAuthStore.getState().patchUser({
+        pk_wins: (user.pk_wins ?? 0) + (outcome === 'win' ? 1 : 0),
+        pk_losses: (user.pk_losses ?? 0) + (outcome === 'loss' ? 1 : 0),
+        pk_draws: (user.pk_draws ?? 0) + (outcome === 'draw' ? 1 : 0),
+        updated_at: nowIso,
+      });
+
       await setDoc(
         doc(firestoreDb, 'qizz_profiles', user.id),
         {
@@ -697,19 +827,86 @@ export const usePKStore = create<PKState>((set, get) => ({
           pk_losses: increment(outcome === 'loss' ? 1 : 0),
           pk_draws: increment(outcome === 'draw' ? 1 : 0),
           pk_matches: increment(1),
-          updated_at: new Date().toISOString(),
+          updated_at: nowIso,
         },
         { merge: true },
       );
 
-      await secureStore.saveCachedUser({
-        ...user,
-        pk_wins: (user.pk_wins ?? 0) + (outcome === 'win' ? 1 : 0),
-        pk_losses: (user.pk_losses ?? 0) + (outcome === 'loss' ? 1 : 0),
-        pk_draws: (user.pk_draws ?? 0) + (outcome === 'draw' ? 1 : 0),
-      });
+      await savePKHistoryToFirestore(historyItem);
     } catch {
       // Ignore stats update errors offline
+    }
+
+    // Feed PK answered questions into FSRS + cache room questions locally for SRS Review
+    try {
+      const answeredEntries = Object.values(me.answers || {});
+      if (answeredEntries.length > 0 && pkQuestions.length > 0) {
+        const questionModels: Question[] = pkQuestions.map((pkQ) => ({
+          id: pkQ.id,
+          quiz_set_id: pkQ.quiz_set_id || room.quiz_set_id,
+          type: pkQ.type,
+          order_index: pkQ.order_index,
+          question_text: pkQ.question_text,
+          explanation: pkQ.explanation,
+          image_url: pkQ.image_url,
+          created_at: room.created_at,
+          updated_at: room.updated_at,
+        }));
+        const allOpts = pkQuestions.flatMap((pkQ) => pkQ.options || []);
+        const allFibs = pkQuestions
+          .map((pkQ) => pkQ.fill_in_blank)
+          .filter((fib): fib is FillInBlankAnswer => fib !== null);
+
+        const stubQuizSet: QuizSet = {
+          id: room.quiz_set_id,
+          user_id: room.host_id,
+          title: room.quiz_title,
+          description: null,
+          visibility: QuizVisibility.PUBLIC,
+          timer_mode: TimerMode.PER_QUESTION,
+          timer_seconds: room.time_per_question,
+          timer_expiry_action: TimerExpiryAction.AUTO_SUBMIT,
+          requeue_strategy: RequeueStrategy.NONE,
+          tags: [],
+          question_count: pkQuestions.length,
+          attempt_count: 0,
+          cover_image_url: null,
+          is_cloned: false,
+          source_quiz_id: null,
+          parent_quiz_id: null,
+          sync_status: SyncStatus.SYNCED,
+          local_updated_at: room.updated_at,
+          created_at: room.created_at,
+          updated_at: room.updated_at,
+        };
+
+        await cacheRemoteQuizLocally(stubQuizSet, questionModels, allOpts, allFibs, user.id);
+
+        const qMap = new Map(pkQuestions.map((q) => [q.id, q]));
+        for (const ans of answeredEntries) {
+          const pkQ = qMap.get(ans.question_id);
+          await recordQuestionSRSOutcome({
+            userId: user.id,
+            questionId: ans.question_id,
+            quizSetId: pkQ?.quiz_set_id || room.quiz_set_id,
+            questionType: pkQ?.type,
+            isCorrect: ans.is_correct,
+            reviewedAt: ans.answered_at || nowIso,
+          });
+        }
+
+        await Promise.all([
+          useSRSStore.getState().fetchDueCards(user.id),
+          useSRSStore.getState().fetchAllCards(user.id),
+        ]).catch(() => undefined);
+      }
+    } catch {
+      // Non-fatal SRS linkage error
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('qizz:data-synced'));
+      window.dispatchEvent(new CustomEvent('qizz:sync-requested'));
     }
 
     return outcome;
@@ -788,21 +985,13 @@ export const usePKStore = create<PKState>((set, get) => ({
 
     const baseIds = childQuizIds.length > 0 ? childQuizIds : [quizSetId];
     const allIds = Array.from(new Set([...baseIds, ...mergeQuizIds]));
-    const questions: Question[] = [];
-    const answerOptions: AnswerOption[] = [];
-    const fillInBlankAnswers: FillInBlankAnswer[] = [];
+    const bundle = await questionRepository.loadQuizBundleByQuizSets(allIds);
 
-    for (const id of allIds) {
-      const qList = await questionRepository.listByQuizSet(id);
-      questions.push(...qList);
-      for (const q of qList) {
-        const opts = await questionRepository.listAnswerOptions(q.id);
-        answerOptions.push(...opts);
-        const fib = await questionRepository.findFillInBlankAnswer(q.id);
-        if (fib) fillInBlankAnswers.push(fib);
-      }
-    }
-
-    return { quizSet, questions, answerOptions, fillInBlankAnswers };
+    return {
+      quizSet,
+      questions: bundle.questions,
+      answerOptions: bundle.answerOptions,
+      fillInBlankAnswers: bundle.fillInBlankAnswers,
+    };
   },
 }));

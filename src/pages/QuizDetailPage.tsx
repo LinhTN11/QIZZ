@@ -18,8 +18,9 @@ import { useAuthStore } from '@/stores/authStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
 import { collection, getDocs, limit as fsLimit, orderBy, query, where } from 'firebase/firestore';
 import { firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
-import { generateShareCode } from '@/engines/shareEngine';
+import { fetchRemoteQuizData, generateShareCode } from '@/engines/shareEngine';
 import { questionRepository } from '@/data/repositories/questionRepository';
+import { cacheRemoteQuizLocally } from '@/utils/srsReconciler';
 import { StartSessionConfirmConfig, StartSessionModal } from '@/components/quiz/StartSessionModal';
 import { PKSetupModal } from '@/components/pk/PKSetupModal';
 import { AnimatedModal } from '@/components/ui/AnimatedModal';
@@ -64,7 +65,7 @@ export function QuizDetailPage() {
   const questions = useQuizStore((state) => state.questions);
   const answerOptions = useQuizStore((state) => state.answerOptions);
   const fillInBlankAnswers = useQuizStore((state) => state.fillInBlankAnswers);
-  const isLoading = useQuizStore((state) => state.isLoading);
+  const isDetailLoading = useQuizStore((state) => state.isDetailLoading);
   const error = useQuizStore((state) => state.error);
 
   const fetchQuizSetById = useQuizStore((state) => state.fetchQuizSetById);
@@ -75,6 +76,8 @@ export function QuizDetailPage() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [isStartingSession, setIsStartingSession] = useState(false);
+  const [loadingSubDeckId, setLoadingSubDeckId] = useState<string | null>(null);
   const [isPKModalOpen, setIsPKModalOpen] = useState(false);
   const [pkTargetQuiz, setPkTargetQuiz] = useState<QuizSet | null>(null);
   const [practiceSubDeck, setPracticeSubDeck] = useState<{
@@ -101,9 +104,9 @@ export function QuizDetailPage() {
   }, [id, questions.length]);
 
   const totalPages = Math.ceil(questions.length / ITEMS_PER_PAGE);
-  const paginatedQuestions = questions.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE,
+  const paginatedQuestions = useMemo(
+    () => questions.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE),
+    [questions, currentPage],
   );
 
   const {
@@ -217,7 +220,7 @@ export function QuizDetailPage() {
     [selectedQuizSet, quizSets],
   );
 
-  if (isLoading) {
+  if (isDetailLoading) {
     return (
       <ContentLayout showBackButton>
         <div className={styles.loadingState}>Đang tải chi tiết bộ đề...</div>
@@ -246,88 +249,133 @@ export function QuizDetailPage() {
     setIsConfigModalOpen(true);
   };
 
-  const handlePracticeSubDeck = async (subQuiz: QuizSet) => {
-    try {
-      const qList = await questionRepository.listByQuizSet(subQuiz.id);
-      const opts: AnswerOption[] = [];
-      const fibs: FillInBlankAnswer[] = [];
-      for (const q of qList) {
-        opts.push(...(await questionRepository.listAnswerOptions(q.id)));
-        const fib = await questionRepository.findFillInBlankAnswer(q.id);
-        if (fib) fibs.push(fib);
+  const loadDecksBundleWithFallback = async (deckIds: string[]) => {
+    const uniqueIds = Array.from(new Set(deckIds.filter(Boolean)));
+    const bundle = await questionRepository.loadQuizBundleByQuizSets(uniqueIds);
+    const loadedQuizSetIds = new Set(bundle.questions.map((q) => q.quiz_set_id));
+
+    const missingIds = uniqueIds.filter((deckId) => {
+      if (loadedQuizSetIds.has(deckId)) return false;
+      const meta = quizSets.find((q) => q.id === deckId) ?? (selectedQuizSet?.id === deckId ? selectedQuizSet : null);
+      return Boolean(meta && meta.question_count > 0);
+    });
+
+    if (
+      missingIds.length > 0 &&
+      isFirebaseConfigured() &&
+      (typeof navigator === 'undefined' || navigator.onLine)
+    ) {
+      for (const missingId of missingIds) {
+        try {
+          const remote = await fetchRemoteQuizData(missingId);
+          if (remote.questions.length > 0) {
+            await cacheRemoteQuizLocally(
+              remote.quizSet,
+              remote.questions,
+              remote.answerOptions,
+              remote.fillInBlankAnswers,
+              user?.id ?? null,
+            );
+            bundle.questions.push(...remote.questions);
+            bundle.answerOptions.push(...remote.answerOptions);
+            bundle.fillInBlankAnswers.push(...remote.fillInBlankAnswers);
+          }
+        } catch (err) {
+          console.error(`Failed remote fallback load for quiz ${missingId}:`, err);
+        }
       }
-      setPracticeSubDeck({ quizSet: subQuiz, questions: qList, options: opts, fibs });
+    }
+
+    return bundle;
+  };
+
+  const handlePracticeSubDeck = async (subQuiz: QuizSet) => {
+    if (loadingSubDeckId) return;
+    setLoadingSubDeckId(subQuiz.id);
+    try {
+      const bundle = await loadDecksBundleWithFallback([subQuiz.id]);
+      if (bundle.questions.length === 0) {
+        alert('Bộ đề con này chưa có câu hỏi nào.');
+        return;
+      }
+      setPracticeSubDeck({
+        quizSet: subQuiz,
+        questions: bundle.questions,
+        options: bundle.answerOptions,
+        fibs: bundle.fillInBlankAnswers,
+      });
       setIsConfigModalOpen(true);
     } catch {
       alert('Không thể tải câu hỏi của bộ đề con.');
+    } finally {
+      setLoadingSubDeckId(null);
     }
   };
 
   const handleConfirmStart = async (config: StartSessionConfirmConfig) => {
-    setIsConfigModalOpen(false);
+    if (isStartingSession) return;
+    setIsStartingSession(true);
 
-    if (practiceSubDeck) {
-      const combinedQuestions = [...practiceSubDeck.questions];
-      const combinedOptions = [...practiceSubDeck.options];
-      const combinedFibs = [...practiceSubDeck.fibs];
+    try {
+      if (practiceSubDeck) {
+        const combinedQuestions = [...practiceSubDeck.questions];
+        const combinedOptions = [...practiceSubDeck.options];
+        const combinedFibs = [...practiceSubDeck.fibs];
 
-      if (config.mergeQuizIds.length > 0) {
-        for (const otherId of config.mergeQuizIds) {
-          const qList = await questionRepository.listByQuizSet(otherId);
-          combinedQuestions.push(...qList);
-          for (const q of qList) {
-            combinedOptions.push(...(await questionRepository.listAnswerOptions(q.id)));
-            const fib = await questionRepository.findFillInBlankAnswer(q.id);
-            if (fib) combinedFibs.push(fib);
-          }
+        if (config.mergeQuizIds.length > 0) {
+          const extraBundle = await loadDecksBundleWithFallback(config.mergeQuizIds);
+          combinedQuestions.push(...extraBundle.questions);
+          combinedOptions.push(...extraBundle.answerOptions);
+          combinedFibs.push(...extraBundle.fillInBlankAnswers);
         }
+
+        if (combinedQuestions.length === 0) {
+          alert('Không có câu hỏi nào trong phạm vi bạn đã chọn.');
+          return;
+        }
+
+        setIsConfigModalOpen(false);
+        startSession(practiceSubDeck.quizSet, combinedQuestions, combinedOptions, combinedFibs, {
+          shuffleQuestions: config.shuffleQuestions,
+          shuffleAnswers: config.shuffleAnswers,
+          questionLimit: config.questionLimit,
+          splitConfig: config.splitConfig,
+        });
+        navigate(`/quiz/session/${practiceSubDeck.quizSet.id}`);
+        return;
       }
 
-      startSession(practiceSubDeck.quizSet, combinedQuestions, combinedOptions, combinedFibs, {
+      const combinedQuestions = [...questions];
+      const combinedOptions = [...answerOptions];
+      const combinedFibs = [...fillInBlankAnswers];
+      const extraIds = [...(config.selectedChildIds ?? []), ...config.mergeQuizIds];
+
+      if (extraIds.length > 0) {
+        const extraBundle = await loadDecksBundleWithFallback(extraIds);
+        combinedQuestions.push(...extraBundle.questions);
+        combinedOptions.push(...extraBundle.answerOptions);
+        combinedFibs.push(...extraBundle.fillInBlankAnswers);
+      }
+
+      if (combinedQuestions.length === 0) {
+        alert('Không có câu hỏi nào khả dụng để bắt đầu phiên học. Hãy kiểm tra lại kết nối hoặc nội dung bộ đề.');
+        return;
+      }
+
+      setIsConfigModalOpen(false);
+      startSession(selectedQuizSet, combinedQuestions, combinedOptions, combinedFibs, {
         shuffleQuestions: config.shuffleQuestions,
         shuffleAnswers: config.shuffleAnswers,
         questionLimit: config.questionLimit,
         splitConfig: config.splitConfig,
       });
-      navigate(`/quiz/session/${practiceSubDeck.quizSet.id}`);
-      return;
+      navigate(`/quiz/session/${selectedQuizSet.id}`);
+    } catch (err) {
+      console.error('Failed to start quiz session:', err);
+      alert('Có lỗi xảy ra khi chuẩn bị bộ câu hỏi. Vui lòng thử lại.');
+    } finally {
+      setIsStartingSession(false);
     }
-
-    const combinedQuestions = [...questions];
-    const combinedOptions = [...answerOptions];
-    const combinedFibs = [...fillInBlankAnswers];
-    const extraIds = [...(config.selectedChildIds ?? []), ...config.mergeQuizIds];
-
-    if (extraIds.length > 0) {
-      try {
-        for (const otherId of extraIds) {
-          const qList = await questionRepository.listByQuizSet(otherId);
-          combinedQuestions.push(...qList);
-
-          for (const q of qList) {
-            const opts = await questionRepository.listAnswerOptions(q.id);
-            combinedOptions.push(...opts);
-
-            const fib = await questionRepository.findFillInBlankAnswer(q.id);
-            if (fib) {
-              combinedFibs.push(fib);
-            }
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load merged quizzes data:', err);
-        alert('Có lỗi xảy ra khi gộp các bộ câu hỏi. Vui lòng thử lại.');
-        return;
-      }
-    }
-
-    startSession(selectedQuizSet, combinedQuestions, combinedOptions, combinedFibs, {
-      shuffleQuestions: config.shuffleQuestions,
-      shuffleAnswers: config.shuffleAnswers,
-      questionLimit: config.questionLimit,
-      splitConfig: config.splitConfig,
-    });
-    navigate(`/quiz/session/${selectedQuizSet.id}`);
   };
 
   const handleEditQuiz = () => {
@@ -638,9 +686,10 @@ export function QuizDetailPage() {
                       <button
                         type="button"
                         className={styles.subDeckPracticeBtn}
+                        disabled={loadingSubDeckId === child.id}
                         onClick={() => void handlePracticeSubDeck(child)}
                       >
-                        Luyện tập
+                        {loadingSubDeckId === child.id ? 'Đang tải...' : 'Luyện tập'}
                       </button>
                       <button
                         type="button"
@@ -750,6 +799,7 @@ export function QuizDetailPage() {
         <StartSessionModal
           isOpen={isConfigModalOpen}
           onClose={() => {
+            if (isStartingSession) return;
             setIsConfigModalOpen(false);
             setPracticeSubDeck(null);
           }}
@@ -760,6 +810,7 @@ export function QuizDetailPage() {
           }
           otherQuizSets={quizSets}
           childQuizSets={practiceSubDeck ? EMPTY_QUIZ_SETS : childQuizSets}
+          isStarting={isStartingSession}
         />
 
         <PKSetupModal

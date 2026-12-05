@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { X } from '@phosphor-icons/react';
 import { AnimatedModal } from '@/components/ui/AnimatedModal';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { Select } from '@/components/ui/Select';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { buildPKQuestionSet, getPKChunkRanges } from '@/engines/pkEngine';
@@ -403,18 +404,22 @@ export function PKSetupModal({
                     {childQuizSets.map((child) => {
                       const checked = selectedChildIds.includes(child.id);
                       return (
-                        <label
+                        <div
                           key={child.id}
                           className={`${styles.mergeItem} ${checked ? styles.mergeItemActive : ''}`}
+                          onClick={() => handleToggleChild(child.id)}
                         >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => handleToggleChild(child.id)}
-                          />
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={checked}
+                              onChange={() => handleToggleChild(child.id)}
+                              onLuminous={checked}
+                              ariaLabel={`Chọn bộ đề con ${child.title}`}
+                            />
+                          </span>
                           <span className={styles.mergeTitle}>{child.title}</span>
                           <span className={styles.mergeCount}>{child.question_count} câu</span>
-                        </label>
+                        </div>
                       );
                     })}
                   </div>
@@ -538,22 +543,20 @@ export function PKSetupModal({
                 </div>
 
                 <div className={styles.toggleGrid}>
-                  <label className={styles.toggleItem}>
-                    <input
-                      type="checkbox"
+                  <div className={styles.toggleItem}>
+                    <Checkbox
                       checked={shuffleQuestions}
-                      onChange={(e) => setShuffleQuestions(e.target.checked)}
+                      onChange={setShuffleQuestions}
+                      label="Xáo trộn thứ tự câu hỏi"
                     />
-                    <span>Xáo trộn thứ tự câu hỏi</span>
-                  </label>
-                  <label className={styles.toggleItem}>
-                    <input
-                      type="checkbox"
+                  </div>
+                  <div className={styles.toggleItem}>
+                    <Checkbox
                       checked={shuffleAnswers}
-                      onChange={(e) => setShuffleAnswers(e.target.checked)}
+                      onChange={setShuffleAnswers}
+                      label="Xáo trộn đáp án A/B/C/D"
                     />
-                    <span>Xáo trộn đáp án A/B/C/D</span>
-                  </label>
+                  </div>
                 </div>
               </div>
 
@@ -572,18 +575,22 @@ export function PKSetupModal({
                     {availableMergeQuizzes.map((q) => {
                       const checked = mergeQuizIds.includes(q.id);
                       return (
-                        <label
+                        <div
                           key={q.id}
                           className={`${styles.mergeItem} ${checked ? styles.mergeItemActive : ''}`}
+                          onClick={() => handleToggleMerge(q.id)}
                         >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => handleToggleMerge(q.id)}
-                          />
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={checked}
+                              onChange={() => handleToggleMerge(q.id)}
+                              onLuminous={checked}
+                              ariaLabel={`Gộp bộ đề ${q.title}`}
+                            />
+                          </span>
                           <span className={styles.mergeTitle}>{q.title}</span>
                           <span className={styles.mergeCount}>{q.question_count} câu</span>
-                        </label>
+                        </div>
                       );
                     })}
                   </div>
