@@ -87,7 +87,7 @@ export const srsRepository = {
          (id, user_id, question_id, quiz_set_id, stability, difficulty, elapsed_days,
           scheduled_days, reps, lapses, state, last_review_at, next_review_at, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET
+         ON CONFLICT(user_id, question_id) DO UPDATE SET
           stability = excluded.stability,
           difficulty = excluded.difficulty,
           elapsed_days = excluded.elapsed_days,

@@ -49,6 +49,7 @@ export function QuizSessionPage() {
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
   const [textAnswer, setTextAnswer] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const [breakDuration, setBreakDuration] = useState<number | null>(null);
@@ -154,7 +155,7 @@ export function QuizSessionPage() {
   );
 
   const handleChoiceSelect = (optionId: string) => {
-    if (feedbackState !== 'none' || isSubmitting) return;
+    if (feedbackState !== 'none' || isSubmitting || Boolean(answeredMap[currentIndex])) return;
 
     if (activeQuestion?.type === QuestionType.SINGLE_CHOICE) {
       setSelectedOptionIds([optionId]);
@@ -168,13 +169,17 @@ export function QuizSessionPage() {
   };
 
   const handleAnswerSubmit = async (optionsToSubmit = selectedOptionIds, textToSubmit: string | null = textAnswer) => {
-    if (feedbackState !== 'none' || isSubmitting || !activeQuestion) return;
+    if (feedbackState !== 'none' || isSubmitting || !activeQuestion || Boolean(answeredMap[currentIndex])) return;
 
     setIsSubmitting(true);
-    await submitAnswer(activeQuestion.id, {
-      selectedOptionIds: optionsToSubmit,
-      textAnswer: textToSubmit,
-    });
+    try {
+      await submitAnswer(activeQuestion.id, {
+        selectedOptionIds: optionsToSubmit,
+        textAnswer: textToSubmit,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleQuit = () => {
@@ -185,13 +190,19 @@ export function QuizSessionPage() {
   };
 
   const handleFinish = async () => {
+    if (isFinishing) return;
     const unansweredCount = questionQueue.length - Object.keys(answeredMap).length;
     let message = 'Bạn có chắc chắn muốn nộp bài và kết thúc bài làm?';
     if (unansweredCount > 0) {
       message = `Bạn còn ${unansweredCount} câu hỏi chưa trả lời. Bạn có chắc chắn muốn nộp bài?`;
     }
     if (confirm(message)) {
-      await endSession();
+      setIsFinishing(true);
+      try {
+        await endSession();
+      } finally {
+        setIsFinishing(false);
+      }
     }
   };
 
@@ -458,7 +469,7 @@ export function QuizSessionPage() {
 
             return (
               <button
-                key={qId}
+                key={`${qId}-${idx}`}
                 type="button"
                 className={itemClass}
                 onClick={() => {
@@ -495,9 +506,14 @@ export function QuizSessionPage() {
           <ProgressBar current={currentIndex} total={questionQueue.length} answeredCount={Object.keys(answeredMap).length} />
         </div>
         <div className={styles.headerRight}>
-          {(currentIndex > 0 || currentIndex === questionQueue.length - 1) && (
-            <button type="button" className={styles.submitQuizBtn} onClick={handleFinish}>
-              Nộp bài
+          {(Object.keys(answeredMap).length > 0 || currentIndex > 0 || currentIndex === questionQueue.length - 1) && (
+            <button
+              type="button"
+              className={styles.submitQuizBtn}
+              onClick={handleFinish}
+              disabled={isFinishing}
+            >
+              {isFinishing ? 'Đang nộp...' : 'Nộp bài'}
             </button>
           )}
           {timerMode !== TimerMode.NONE ? (

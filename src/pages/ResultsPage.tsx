@@ -5,9 +5,10 @@ import { quizRepository } from '@/data/repositories/quizRepository';
 import { questionRepository } from '@/data/repositories/questionRepository';
 import { QuizAttempt, AttemptAnswer, QuizSet, Question, AnswerOption, FillInBlankAnswer, QuestionType } from '@/types/models';
 import { useQuizSessionStore } from '@/stores/quizSessionStore';
+import { useAuthStore } from '@/stores/authStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
-import { firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
+import { firebaseAuth, firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
 import { fetchRemoteQuizData } from '@/engines/shareEngine';
 import confetti from 'canvas-confetti';
 import styles from './ResultsPage.module.css';
@@ -30,19 +31,171 @@ export function ResultsPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
-    if (!attemptId) return;
+    if (!attemptId) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setAttempt(null);
+    setQuizSet(null);
+    setQuestions([]);
+    setAttemptAnswers([]);
+    setAnswerOptionsMap({});
+    setFillInBlankMap({});
+    setIsRemoteResult(false);
+    setExpandedQId(null);
+    setCurrentPage(1);
+
+    const fetchRemoteAnswers = async (uid: string, targetAttemptId: string): Promise<AttemptAnswer[]> => {
+      try {
+        const answersSnap = await getDocs(
+          query(
+            collection(firestoreDb, 'qizz_attempt_answers'),
+            where('user_id', '==', uid),
+            where('attempt_id', '==', targetAttemptId),
+          ),
+        );
+
+        return answersSnap.docs
+          .map((d) => {
+            const a = d.data();
+            return {
+              id: d.id,
+              attempt_id: String(a.attempt_id),
+              question_id: String(a.question_id),
+              selected_option_ids: Array.isArray(a.selected_option_ids) ? a.selected_option_ids : [],
+              text_answer: typeof a.text_answer === 'string' ? a.text_answer : null,
+              is_correct: Boolean(a.is_correct),
+              time_spent_seconds: Number(a.time_spent_seconds || 0),
+              answered_at: String(a.answered_at || ''),
+            };
+          })
+          .sort((a, b) => a.answered_at.localeCompare(b.answered_at));
+      } catch (err) {
+        console.error('Failed to fetch remote attempt answers:', err);
+        return [];
+      }
+    };
 
     const loadData = async () => {
       try {
-        // Try local first
+        // Tier 1: In-memory exact completed session result
+        const cachedResult = useQuizSessionStore.getState().lastCompletedResult;
+        if (cachedResult && cachedResult.attempt.id === attemptId) {
+          if (cancelled) return;
+          setAttempt(cachedResult.attempt);
+          setQuizSet(cachedResult.quizSet);
+          setQuestions(cachedResult.questions);
+          setAttemptAnswers(cachedResult.attemptAnswers);
+          setAnswerOptionsMap(cachedResult.answerOptionsMap);
+          setFillInBlankMap(cachedResult.fillInBlankMap);
+          setIsRemoteResult(cachedResult.isRemoteSession);
+
+          if (cachedResult.attempt.score >= 80) {
+            void confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+          }
+          return;
+        }
+
+        // Tier 2: Try local first
         let attemptData = await attemptRepository.findAttemptById(attemptId);
 
-        if (!attemptData && isFirebaseConfigured()) {
-          // Fallback: load from Firestore (remote session)
-          const attemptSnap = await getDoc(doc(firestoreDb, 'qizz_attempts', attemptId));
+        if (attemptData) {
+          let answersList = await attemptRepository.listAnswers(attemptId);
+          const quizData = await quizRepository.findById(attemptData.quiz_set_id);
 
+          if (!quizData && isFirebaseConfigured()) {
+            // Synced remote attempt whose public quiz set is not in local library
+            const remoteQuiz = await fetchRemoteQuizData(attemptData.quiz_set_id);
+            if (answersList.length === 0) {
+              const authUid =
+                firebaseAuth.currentUser?.uid ||
+                useAuthStore.getState().user?.id ||
+                attemptData.user_id;
+              if (authUid) {
+                answersList = await fetchRemoteAnswers(authUid, attemptId);
+              }
+            }
+
+            const optionsMap: Record<string, AnswerOption[]> = {};
+            const fibMap: Record<string, FillInBlankAnswer | null> = {};
+            for (const q of remoteQuiz.questions) {
+              optionsMap[q.id] = remoteQuiz.answerOptions.filter((o) => o.question_id === q.id);
+              fibMap[q.id] = remoteQuiz.fillInBlankAnswers.find((f) => f.question_id === q.id) || null;
+            }
+
+            if (cancelled) return;
+            setIsRemoteResult(true);
+            setAttempt(attemptData);
+            setQuizSet(remoteQuiz.quizSet);
+            setQuestions(remoteQuiz.questions);
+            setAttemptAnswers(answersList);
+            setAnswerOptionsMap(optionsMap);
+            setFillInBlankMap(fibMap);
+
+            if (attemptData.score >= 80) {
+              void confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            }
+            return;
+          }
+
+          if (quizData) {
+            let questionsList = await questionRepository.listByQuizSet(attemptData.quiz_set_id);
+
+            // If parent container quiz has no direct questions, include child sub-decks
+            if (questionsList.length === 0) {
+              const childQuizzes = await quizRepository.listChildren(attemptData.quiz_set_id);
+              for (const child of childQuizzes) {
+                const childQuestions = await questionRepository.listByQuizSet(child.id);
+                questionsList.push(...childQuestions);
+              }
+            }
+
+            // Ensure any answered questions from merged/sub-deck quizzes are also included
+            const knownIds = new Set(questionsList.map((q) => q.id));
+            for (const ans of answersList) {
+              if (!knownIds.has(ans.question_id)) {
+                const extraQ = await questionRepository.findQuestionById(ans.question_id);
+                if (extraQ) {
+                  questionsList.push(extraQ);
+                  knownIds.add(extraQ.id);
+                }
+              }
+            }
+
+            const optionsMap: Record<string, AnswerOption[]> = {};
+            const fibMap: Record<string, FillInBlankAnswer | null> = {};
+
+            for (const q of questionsList) {
+              optionsMap[q.id] = await questionRepository.listAnswerOptions(q.id);
+              fibMap[q.id] = await questionRepository.findFillInBlankAnswer(q.id);
+            }
+
+            if (cancelled) return;
+            setAttempt(attemptData);
+            setQuizSet(quizData);
+            setQuestions(questionsList);
+            setAttemptAnswers(answersList);
+            setAnswerOptionsMap(optionsMap);
+            setFillInBlankMap(fibMap);
+
+            if (attemptData.score >= 80) {
+              void confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 },
+              });
+            }
+            return;
+          }
+        }
+
+        // Tier 3: Fallback to Firestore (remote session)
+        if (!attemptData && isFirebaseConfigured()) {
+          const attemptSnap = await getDoc(doc(firestoreDb, 'qizz_attempts', attemptId));
           if (!attemptSnap.exists()) {
-            setLoading(false);
             return;
           }
 
@@ -60,30 +213,12 @@ export function ResultsPage() {
             requeue_strategy_used: remoteAttempt.requeue_strategy_used,
           };
 
-          setIsRemoteResult(true);
-
-          // Load quiz data + answers from Firestore
           const remoteQuiz = await fetchRemoteQuizData(attemptData.quiz_set_id);
-
-          const answersSnap = await getDocs(
-            query(collection(firestoreDb, 'qizz_attempt_answers'), where('attempt_id', '==', attemptId)),
-          );
-
-          const mappedAnswers: AttemptAnswer[] = answersSnap.docs
-            .map((d) => {
-              const a = d.data();
-              return {
-                id: d.id,
-                attempt_id: String(a.attempt_id),
-                question_id: String(a.question_id),
-                selected_option_ids: Array.isArray(a.selected_option_ids) ? a.selected_option_ids : [],
-                text_answer: typeof a.text_answer === 'string' ? a.text_answer : null,
-                is_correct: Boolean(a.is_correct),
-                time_spent_seconds: Number(a.time_spent_seconds || 0),
-                answered_at: String(a.answered_at || ''),
-              };
-            })
-            .sort((a, b) => a.answered_at.localeCompare(b.answered_at));
+          const authUid =
+            firebaseAuth.currentUser?.uid ||
+            useAuthStore.getState().user?.id ||
+            attemptData.user_id;
+          const mappedAnswers = authUid ? await fetchRemoteAnswers(authUid, attemptId) : [];
 
           const optionsMap: Record<string, AnswerOption[]> = {};
           const fibMap: Record<string, FillInBlankAnswer | null> = {};
@@ -92,6 +227,8 @@ export function ResultsPage() {
             fibMap[q.id] = remoteQuiz.fillInBlankAnswers.find((f) => f.question_id === q.id) || null;
           }
 
+          if (cancelled) return;
+          setIsRemoteResult(true);
           setAttempt(attemptData);
           setQuizSet(remoteQuiz.quizSet);
           setQuestions(remoteQuiz.questions);
@@ -102,50 +239,21 @@ export function ResultsPage() {
           if (attemptData.score >= 80) {
             void confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
           }
-          setLoading(false);
-          return;
-        }
-
-        if (!attemptData) {
-          setLoading(false);
-          return;
-        }
-
-        const quizData = await quizRepository.findById(attemptData.quiz_set_id);
-        const questionsList = await questionRepository.listByQuizSet(attemptData.quiz_set_id);
-        const answersList = await attemptRepository.listAnswers(attemptId);
-
-        const optionsMap: Record<string, AnswerOption[]> = {};
-        const fibMap: Record<string, FillInBlankAnswer | null> = {};
-
-        for (const q of questionsList) {
-          optionsMap[q.id] = await questionRepository.listAnswerOptions(q.id);
-          fibMap[q.id] = await questionRepository.findFillInBlankAnswer(q.id);
-        }
-
-        setAttempt(attemptData);
-        setQuizSet(quizData);
-        setQuestions(questionsList);
-        setAttemptAnswers(answersList);
-        setAnswerOptionsMap(optionsMap);
-        setFillInBlankMap(fibMap);
-
-        // Celebrate if score is >= 80%
-        if (attemptData.score >= 80) {
-          void confetti({
-            particleCount: 100,
-            spread: 70,
-            origin: { y: 0.6 },
-          });
         }
       } catch (err) {
         console.error('Failed to load results data:', err);
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     void loadData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [attemptId]);
 
   if (loading) {
@@ -290,7 +398,7 @@ export function ResultsPage() {
             </div>
             <div className={styles.breakdownItem}>
               <span className={`${styles.breakdownVal} ${styles.breakdownValWrong}`}>
-                {attempt.total_count - attempt.correct_count}
+                {Math.max(0, attempt.total_count - attempt.correct_count)}
               </span>
               <span className={styles.breakdownLbl}>Incorrect</span>
             </div>
@@ -337,7 +445,7 @@ export function ResultsPage() {
                         isCorrect ? styles.statusCorrect : styles.statusWrong
                       }`}
                     >
-                      {isCorrect ? 'Correct' : 'Incorrect'}
+                      {!qAnswer ? 'Unanswered' : isCorrect ? 'Correct' : 'Incorrect'}
                     </span>
                   </div>
 
