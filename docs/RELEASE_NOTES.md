@@ -1,0 +1,19 @@
+# Ghi chú phát hành QIZZ
+
+<!--
+Quy ước viết ghi chú phát hành (hiển thị trực tiếp cho người dùng trong ứng dụng):
+1. Mỗi phiên bản bắt buộc có một mục `## <version>` khớp với version trong `src-tauri/tauri.conf.json`.
+2. Viết bằng tiếng Việt đơn giản, dễ hiểu cho người dùng phổ thông — chỉ mô tả tính năng mới, điểm cải thiện hoặc lỗi đã sửa nhìn thấy được khi sử dụng.
+3. KHÔNG ghi log kỹ thuật, tên file, tên hàm, tên bảng dữ liệu, thuật ngữ code hay commit hash.
+-->
+
+## 0.1.11
+- Tính đầy đủ lượt làm bài cho các bộ đề trên mục Khám phá ngay sau khi bạn hoàn thành bài.
+- Tính lượt làm bài cho từng người chơi khi kết thúc trận đấu PK.
+- Đồng bộ số lượt làm bài chính xác hơn giữa thư viện cá nhân và mục Khám phá.
+- Tự động hiển thị thông báo ngay trong ứng dụng khi có bản mới, kèm mô tả rõ các điểm thay đổi cho đến khi bạn cập nhật.
+
+## 0.1.10
+- Ẩn các bộ đề riêng tư cũ khỏi mục Khám phá để danh sách luôn chính xác.
+- Căn chỉnh lại giao diện chọn chia đề cho gọn gàng hơn.
+- Cải thiện độ ổn định khi đồng bộ dữ liệu.

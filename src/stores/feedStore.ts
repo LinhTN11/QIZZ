@@ -24,6 +24,7 @@ interface FeedState {
 
   fetchFeed: (reset?: boolean) => Promise<void>;
   removeFromFeed: (quizSetId: string) => void;
+  incrementAttemptCount: (quizSetId: string, delta?: number) => void;
   subscribeToRealtimeFeed: () => void;
   unsubscribeRealtimeFeed: () => void;
 }
@@ -131,6 +132,14 @@ export const useFeedStore = create<FeedState>((set, get) => ({
   removeFromFeed(quizSetId: string) {
     set((state) => ({
       publicQuizSets: state.publicQuizSets.filter((q) => q.id !== quizSetId),
+    }));
+  },
+
+  incrementAttemptCount(quizSetId: string, delta = 1) {
+    set((state) => ({
+      publicQuizSets: state.publicQuizSets.map((q) =>
+        q.id === quizSetId ? { ...q, attempt_count: q.attempt_count + delta } : q,
+      ),
     }));
   },
 

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
+import { getVersion } from '@tauri-apps/api/app';
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import { check } from '@tauri-apps/plugin-updater';
 import { Select } from '@/components/ui/Select';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/stores/authStore';
+import { useUpdateStore } from '@/stores/updateStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
 import { quizRepository } from '@/data/repositories/quizRepository';
 import { exportEngine } from '@/engines/exportEngine';
@@ -30,9 +31,25 @@ export function SettingsPage() {
   const [selectedQuizId, setSelectedQuizId] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
-  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
+  const [appVersion, setAppVersion] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const updateVersion = useUpdateStore((state) => state.version);
+  const updateReleaseNotes = useUpdateStore((state) => state.releaseNotes);
+  const updatePhase = useUpdateStore((state) => state.phase);
+  const updateProgressPct = useUpdateStore((state) => state.progressPct);
+  const isCheckingUpdate = useUpdateStore((state) => state.isChecking);
+  const updateMessage = useUpdateStore((state) => state.statusMessage);
+  const updateError = useUpdateStore((state) => state.errorMessage);
+  const checkForUpdates = useUpdateStore((state) => state.checkForUpdates);
+  const installUpdate = useUpdateStore((state) => state.installUpdate);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    void getVersion()
+      .then((ver) => setAppVersion(ver))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
@@ -181,32 +198,12 @@ export function SettingsPage() {
   };
 
   const handleCheckForUpdates = async () => {
-    setIsCheckingUpdate(true);
-    setUpdateMessage(null);
     setErrorMessage(null);
-
-    try {
-      if (!isTauri()) {
-        setUpdateMessage('Kiểm tra cập nhật chỉ khả dụng trên ứng dụng desktop.');
-        return;
-      }
-
-      const update = await check();
-
-      if (!update) {
-        setUpdateMessage('QIZZ đang ở phiên bản mới nhất.');
-        return;
-      }
-
-      setUpdateMessage(`Đang tải QIZZ ${update.version}...`);
-      await update.downloadAndInstall();
-      setUpdateMessage('Đã cài đặt bản cập nhật. Vui lòng đóng và mở lại QIZZ.');
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Không thể kiểm tra cập nhật');
-    } finally {
-      setIsCheckingUpdate(false);
-    }
+    await checkForUpdates({ manual: true });
   };
+
+  const isInstallingUpdate = updatePhase === 'downloading' || updatePhase === 'installing';
+  const hasPendingUpdate = Boolean(updateVersion) && updatePhase !== 'idle';
 
   return (
     <ContentLayout title="Cài đặt">
@@ -245,21 +242,58 @@ export function SettingsPage() {
         <h2 className={styles.sectionTitle}>Cập nhật ứng dụng</h2>
 
         <div className={styles.panel}>
-          <div>
-            <p className={styles.label}>Phiên bản QIZZ</p>
+          <div className={styles.updateInfo}>
+            <p className={styles.label}>
+              Phiên bản QIZZ{appVersion ? ` · Hiện tại v${appVersion}` : ''}
+            </p>
             <p className={styles.help}>
               Kiểm tra và cài đặt bản cập nhật mới nhất trực tiếp trong ứng dụng.
             </p>
             {updateMessage && <p className={styles.statusText}>{updateMessage}</p>}
+            {updateError && <p className={styles.errorBanner}>{updateError}</p>}
+
+            {hasPendingUpdate && (
+              <div className={styles.updateNotesBox}>
+                <p className={styles.updateNotesTitle}>
+                  Đã có QIZZ v{updateVersion}
+                  {updatePhase === 'downloading'
+                    ? updateProgressPct !== null
+                      ? ` · Đang tải ${updateProgressPct}%`
+                      : ' · Đang tải...'
+                    : updatePhase === 'installing'
+                    ? ' · Đang cài đặt...'
+                    : ''}
+                </p>
+                <ul className={styles.updateNotesList}>
+                  {updateReleaseNotes.map((line, idx) => (
+                    <li key={`${idx}-${line}`} className={styles.updateNotesItem}>
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-          <button
-            type="button"
-            className={styles.btn}
-            onClick={handleCheckForUpdates}
-            disabled={isCheckingUpdate}
-          >
-            {isCheckingUpdate ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}
-          </button>
+          <div className={styles.buttonGroup}>
+            {hasPendingUpdate && updatePhase !== 'done' && (
+              <button
+                type="button"
+                className={styles.btn}
+                onClick={() => void installUpdate()}
+                disabled={isInstallingUpdate}
+              >
+                {isInstallingUpdate ? 'Đang cập nhật...' : 'Cập nhật ngay'}
+              </button>
+            )}
+            <button
+              type="button"
+              className={hasPendingUpdate ? styles.btnOutline : styles.btn}
+              onClick={handleCheckForUpdates}
+              disabled={isCheckingUpdate || isInstallingUpdate}
+            >
+              {isCheckingUpdate ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}
+            </button>
+          </div>
         </div>
 
         <h2 className={styles.sectionTitle}>Sao lưu & Di chuyển dữ liệu</h2>

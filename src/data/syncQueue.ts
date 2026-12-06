@@ -10,7 +10,8 @@ export type SyncTableName =
   | 'srs_cards'
   | 'srs_review_logs'
   | 'quiz_attempts'
-  | 'attempt_answers';
+  | 'attempt_answers'
+  | 'quiz_attempt_increments';
 
 interface QueueOperationInput {
   tableName: SyncTableName;

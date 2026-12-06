@@ -6,8 +6,10 @@ import {
   DocumentReference,
   getDoc,
   getDocs,
+  increment,
   query,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
@@ -69,6 +71,11 @@ function sanitizeRemotePayload(payload: Record<string, unknown>): Record<string,
     Object.entries(payload).filter(([key, value]) => !LOCAL_ONLY_FIELDS.has(key) && value !== undefined),
   );
   return stripUndefined(filtered);
+}
+
+function stripAttemptCount(payload: Record<string, unknown>): Record<string, unknown> {
+  const { attempt_count: _ignored, ...rest } = payload;
+  return rest;
 }
 
 function getErrorMessage(error: unknown): string {
@@ -217,6 +224,12 @@ async function pruneStaleQueueItems(uid: string): Promise<number> {
         toRemove.add(item.id);
         continue;
       }
+    } else if (item.table_name === 'quiz_attempt_increments') {
+      const quizSetId = typeof item.payload.quiz_set_id === 'string' ? item.payload.quiz_set_id : null;
+      if (!quizSetId || pendingDeletedQuizIds.has(quizSetId)) {
+        toRemove.add(item.id);
+        continue;
+      }
     } else if (
       item.table_name === 'quiz_attempts' ||
       item.table_name === 'attempt_answers' ||
@@ -247,6 +260,10 @@ async function pruneStaleQueueItems(uid: string): Promise<number> {
 function buildRemotePayload(item: SyncQueueItem, uid: string, displayName: string, avatarUrl: string | null): Record<string, unknown> {
   const sanitized = sanitizeRemotePayload(item.payload);
   const tableName = item.table_name as SyncTableName;
+
+  if (tableName === 'quiz_sets') {
+    return stripAttemptCount(sanitized);
+  }
 
   if (tableName === 'quiz_attempts') {
     return {
@@ -323,7 +340,10 @@ export const syncEngine = {
       srs_review_logs: 7,
     };
 
-    const sortedItems = [...items].sort((a, b) => {
+    const standardItems = items.filter((it) => it.table_name !== 'quiz_attempt_increments');
+    const incrementItems = items.filter((it) => it.table_name === 'quiz_attempt_increments');
+
+    const sortedItems = [...standardItems].sort((a, b) => {
       const pDiff = (priorityOrder[a.table_name] ?? 9) - (priorityOrder[b.table_name] ?? 9);
       return pDiff !== 0 ? pDiff : a.created_at.localeCompare(b.created_at);
     });
@@ -421,7 +441,7 @@ export const syncEngine = {
                   ensuredParentIds.add(quizSetId);
                   await setDoc(
                     doc(firestoreDb, 'qizz_quiz_sets', quizSetId),
-                    sanitizeRemotePayload(toSyncPayload(localQuiz)),
+                    stripAttemptCount(sanitizeRemotePayload(toSyncPayload(localQuiz))),
                     { merge: true },
                   );
                 }
@@ -447,6 +467,38 @@ export const syncEngine = {
       }
     }
 
+    for (const item of incrementItems) {
+      result.processed += 1;
+      const quizSetId = typeof item.payload.quiz_set_id === 'string' ? item.payload.quiz_set_id : null;
+      if (!quizSetId) {
+        await syncRepository.remove(item.id);
+        result.succeeded += 1;
+        continue;
+      }
+
+      try {
+        await updateDoc(doc(firestoreDb, 'qizz_quiz_sets', quizSetId), {
+          attempt_count: increment(1),
+        });
+        await syncRepository.remove(item.id);
+        result.succeeded += 1;
+      } catch (err) {
+        const errMsg = getErrorMessage(err);
+        const lower = errMsg.toLowerCase();
+        const isUnrecoverable =
+          lower.includes('not-found') ||
+          lower.includes('no document to update') ||
+          lower.includes('permission');
+        if (isUnrecoverable) {
+          await syncRepository.remove(item.id);
+          result.succeeded += 1;
+        } else {
+          result.failed += 1;
+          await syncRepository.markFailed(item.id, errMsg);
+        }
+      }
+    }
+
     await syncRepository.setMetadata(LAST_SYNC_KEY, new Date().toISOString());
     return result;
   },
@@ -461,6 +513,11 @@ export const syncEngine = {
 
     const pendingItems = await syncRepository.listPending();
     const pendingRecordIds = new Set(pendingItems.map((i) => i.record_id));
+    const pendingIncrementQuizIds = new Set(
+      pendingItems
+        .filter((i) => i.table_name === 'quiz_attempt_increments' && typeof i.payload.quiz_set_id === 'string')
+        .map((i) => String(i.payload.quiz_set_id)),
+    );
     const pendingDeletedQuizIds = new Set(
       pendingItems
         .filter((i) => i.table_name === 'quiz_sets' && i.operation === 'DELETE')
@@ -500,12 +557,16 @@ export const syncEngine = {
 
       const localQuiz = await quizRepository.findById(quizId);
       const remoteUpdatedAt = String(data.updated_at || '');
+      const remoteAttemptCount = Number(data.attempt_count || 0);
 
       const shouldPullQuiz =
         !pendingRecordIds.has(quizId) &&
         (!localQuiz || remoteUpdatedAt > localQuiz.updated_at);
 
       if (shouldPullQuiz) {
+        const effectiveAttemptCount = pendingIncrementQuizIds.has(quizId)
+          ? Math.max(remoteAttemptCount, localQuiz?.attempt_count ?? 0)
+          : remoteAttemptCount;
         const quizSet: QuizSet = {
           id: quizId,
           user_id: String(data.user_id || uid),
@@ -518,7 +579,7 @@ export const syncEngine = {
           requeue_strategy: data.requeue_strategy,
           tags: Array.isArray(data.tags) ? data.tags : [],
           question_count: Number(data.question_count || 0),
-          attempt_count: Number(data.attempt_count || 0),
+          attempt_count: effectiveAttemptCount,
           cover_image_url: typeof data.cover_image_url === 'string' ? data.cover_image_url : null,
           is_cloned: Boolean(data.is_cloned),
           source_quiz_id: typeof data.source_quiz_id === 'string' ? data.source_quiz_id : null,
@@ -529,6 +590,16 @@ export const syncEngine = {
           updated_at: String(data.updated_at || new Date().toISOString()),
         };
         await quizRepository.upsert(quizSet, { skipSync: true });
+        pulledAny = true;
+      } else if (
+        localQuiz &&
+        !pendingIncrementQuizIds.has(quizId) &&
+        remoteAttemptCount !== localQuiz.attempt_count
+      ) {
+        await quizRepository.upsert(
+          { ...localQuiz, attempt_count: remoteAttemptCount },
+          { skipSync: true },
+        );
         pulledAny = true;
       }
 

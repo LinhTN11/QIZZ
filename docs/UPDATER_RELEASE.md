@@ -16,8 +16,9 @@ Recommended GitHub setup:
 
 Release flow:
 
-1. Increase version in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`.
-2. Run `npm.cmd run release:tauri`.
-3. Commit and push the generated files in `releases/`.
+1. Add a `## <version>` section in `docs/RELEASE_NOTES.md` written in plain, user-friendly Vietnamese (no technical logs, file paths, or code jargon).
+2. Increase version in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`.
+3. Run `npm.cmd run release:tauri`.
+4. Commit and push the generated files in `releases/`.
 
 The currently installed app must already include the updater plugin. Users on older builds without updater support need one manual installer update first.

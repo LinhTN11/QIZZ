@@ -41,6 +41,7 @@ import {
 import { scoreAnswer } from '@/engines/scoringEngine';
 import { useAuthStore } from '@/stores/authStore';
 import { useSRSStore } from '@/stores/srsStore';
+import { incrementQuizAttemptCount } from '@/utils/attemptCounter';
 import { cacheRemoteQuizLocally, recordQuestionSRSOutcome } from '@/utils/srsReconciler';
 import { AnswerOption, FillInBlankAnswer, Question, QuizSet, QuizVisibility, RequeueStrategy, SyncStatus, TimerExpiryAction, TimerMode, User } from '@/types/models';
 import {
@@ -902,6 +903,12 @@ export const usePKStore = create<PKState>((set, get) => ({
       }
     } catch {
       // Non-fatal SRS linkage error
+    }
+
+    try {
+      await incrementQuizAttemptCount(room.quiz_set_id);
+    } catch {
+      // Non-fatal attempt count update error
     }
 
     if (typeof window !== 'undefined') {

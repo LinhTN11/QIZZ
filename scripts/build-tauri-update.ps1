@@ -1,9 +1,46 @@
 param(
   [string]$Owner = "LinhTN11",
-  [string]$Repo = "QIZZ"
+  [string]$Repo = "QIZZ",
+  [string]$Notes = ""
 )
 
 $ErrorActionPreference = "Stop"
+
+function Get-ReleaseNotesForVersion {
+  param(
+    [string]$NotesFilePath,
+    [string]$TargetVersion
+  )
+
+  if (-not (Test-Path -LiteralPath $NotesFilePath)) {
+    return ""
+  }
+
+  $content = [System.IO.File]::ReadAllText($NotesFilePath, [System.Text.Encoding]::UTF8)
+  $lines = $content -split "\r?\n"
+  $escapedVersion = [regex]::Escape($TargetVersion)
+  $startPattern = "^##\s+$escapedVersion\s*$"
+  $nextHeadingPattern = "^##\s+"
+  $collecting = $false
+  $collected = New-Object System.Collections.Generic.List[string]
+
+  foreach ($line in $lines) {
+    if (-not $collecting) {
+      if ($line -match $startPattern) {
+        $collecting = $true
+      }
+      continue
+    }
+
+    if ($line -match $nextHeadingPattern) {
+      break
+    }
+
+    $collected.Add($line)
+  }
+
+  return ($collected -join "`n").Trim()
+}
 
 $root = Split-Path -Parent $PSScriptRoot
 $keyPath = Join-Path $env:USERPROFILE ".qizz\updater\qizz-updater.key"
@@ -62,9 +99,19 @@ $assetName = $installer.Name
 $assetUrl = "https://raw.githubusercontent.com/$Owner/$Repo/main/releases/$assetName"
 $signature = (Get-Content -LiteralPath $signatureFile.FullName -Raw).Trim()
 
+$resolvedNotes = $Notes.Trim()
+if (-not $resolvedNotes) {
+  $notesFilePath = Join-Path $root "docs\RELEASE_NOTES.md"
+  $resolvedNotes = Get-ReleaseNotesForVersion -NotesFilePath $notesFilePath -TargetVersion $version
+}
+
+if (-not $resolvedNotes) {
+  throw "Missing user-friendly release notes for version $version in docs/RELEASE_NOTES.md. Add a '## $version' section in plain Vietnamese for end users before building a release."
+}
+
 $manifest = [ordered]@{
   version = $version
-  notes = "QIZZ $version"
+  notes = $resolvedNotes
   pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
   platforms = [ordered]@{
     "windows-x86_64" = [ordered]@{

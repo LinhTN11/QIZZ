@@ -37,6 +37,42 @@
   font-weight: 500;
 }
 
+.updateInfo {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.updateNotesBox {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-inset);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.updateNotesTitle {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.updateNotesList {
+  margin: 0;
+  padding-left: 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  list-style: disc;
+}
+
+.updateNotesItem {
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
 .segmented {
   display: inline-flex;
   padding: 0.25rem;

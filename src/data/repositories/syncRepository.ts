@@ -180,6 +180,14 @@ export const syncRepository = {
       }
 
       if (
+        item.table_name === 'quiz_attempt_increments' &&
+        item.payload.quiz_set_id === quizSetId
+      ) {
+        matchingIds.push(item.id);
+        continue;
+      }
+
+      if (
         item.table_name === 'questions' ||
         item.table_name === 'answer_options' ||
         item.table_name === 'fill_in_blank_answers'

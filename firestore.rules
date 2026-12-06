@@ -65,11 +65,23 @@ service cloud.firestore {
           && parentQuiz().visibility == 'public';
       }
 
+      function isValidAttemptCountIncrement() {
+        let prev = resource.data.get('attempt_count', 0);
+        return request.auth != null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attempt_count'])
+          && request.resource.data.attempt_count is int
+          && (
+            (prev is int && request.resource.data.attempt_count == prev + 1) ||
+            (prev == null && request.resource.data.attempt_count == 1)
+          );
+      }
+
       allow get: if resource == null || isPublicQuiz() || isQuizOwner();
       allow list: if isPublicQuiz() || isQuizOwner();
       allow create: if request.auth != null
         && request.resource.data.user_id == request.auth.uid;
-      allow update, delete: if isQuizOwner();
+      allow update: if isQuizOwner() || isValidAttemptCountIncrement();
+      allow delete: if isQuizOwner();
 
       match /questions/{questionId} {
         allow read: if isParentPublic() || isParentOwner();

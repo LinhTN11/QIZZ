@@ -79,6 +79,10 @@ export function QuizzesPage() {
       children.length > 0
         ? children.reduce((sum, c) => sum + c.question_count, 0)
         : quiz.question_count;
+    const displayAttemptCount =
+      children.length > 0
+        ? quiz.attempt_count + children.reduce((sum, c) => sum + c.attempt_count, 0)
+        : quiz.attempt_count;
 
     return (
       <motion.div
@@ -149,7 +153,7 @@ export function QuizzesPage() {
             )}
             <span className={styles.metaItem}>
               <Play size={14} weight="regular" className={styles.metaIcon} aria-hidden="true" />
-              <span>{quiz.attempt_count} lượt</span>
+              <span>{displayAttemptCount} lượt</span>
             </span>
             {quiz.timer_mode !== 'none' && (
               <span className={styles.metaItem}>

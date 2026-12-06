@@ -3226,7 +3226,7 @@ dependencies = [
 
 [[package]]
 name = "qizz"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "rfd",
  "serde",

@@ -10,12 +10,10 @@ import {
   TimerMode,
   TimerExpiryAction,
   RequeueStrategy,
-  SyncStatus,
   QuestionType,
   SRSRating,
 } from '@/types/models';
 import { attemptRepository } from '@/data/repositories/attemptRepository';
-import { quizRepository } from '@/data/repositories/quizRepository';
 import { useAuthStore } from '@/stores/authStore';
 import { useSRSStore } from '@/stores/srsStore';
 import { scoreAnswer } from '@/engines/scoringEngine';
@@ -24,6 +22,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { firebaseAuth, firestoreDb, isFirebaseConfigured, stripUndefined } from '@/data/firebaseClient';
 import { applySessionSplit, SessionSplitConfig, shuffleArray } from '@/engines/sessionSplitEngine';
 import { markChunkCompleted } from '@/utils/splitProgress';
+import { incrementQuizAttemptCount } from '@/utils/attemptCounter';
 import { cacheRemoteQuizLocally, recordQuestionSRSOutcome } from '@/utils/srsReconciler';
 
 type SessionState = 'idle' | 'countdown' | 'active' | 'paused' | 'timer_expired' | 'results';
@@ -603,16 +602,7 @@ export const useQuizSessionStore = create<QuizSessionState>((set, get) => {
       }
 
       try {
-        const localQuiz = await quizRepository.findById(quizSet.id);
-        if (localQuiz && localQuiz.user_id === user.id) {
-          const updatedQuizSet: QuizSet = {
-            ...localQuiz,
-            attempt_count: localQuiz.attempt_count + 1,
-            sync_status: SyncStatus.PENDING,
-            local_updated_at: new Date().toISOString(),
-          };
-          await quizRepository.upsert(updatedQuizSet);
-        }
+        await incrementQuizAttemptCount(quizSet.id);
       } catch (err) {
         console.error('Failed to update quiz attempt_count:', err);
       }
