@@ -7,6 +7,10 @@ Quy ước viết ghi chú phát hành (hiển thị trực tiếp cho người 
 3. KHÔNG ghi log kỹ thuật, tên file, tên hàm, tên bảng dữ liệu, thuật ngữ code hay commit hash.
 -->
 
+## 0.1.15
+- Thêm biểu đồ trực quan phân bố thẻ và độ bền trí nhớ FSRS ngay trong trang Thống kê học tập.
+- Bỏ đường viền thừa trên các thẻ thống kê nền tối ở Trang tổng quan và Thống kê cho giao diện liền mạch hơn.
+
 ## 0.1.14
 - Bỏ khung viền bo góc bên trong ảnh bìa mặc định để thẻ bộ đề trông sạch và gọn hơn.
 - Hiển thị thêm tên tác giả ngay trên từng thẻ bộ đề.

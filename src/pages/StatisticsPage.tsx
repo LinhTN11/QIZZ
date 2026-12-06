@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { ArrowRight, Brain, ChartBar, CheckCircle, Clock, Sword, Trophy } from '@phosphor-icons/react';
 import { ContentLayout } from '@/components/layout/ContentLayout';
+import { FSRSChart } from '@/components/srs/FSRSChart';
 import { firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
 import { attemptRepository } from '@/data/repositories/attemptRepository';
 import { pkHistoryRepository } from '@/data/repositories/pkHistoryRepository';
@@ -321,6 +322,8 @@ export function StatisticsPage() {
                 <span className={styles.srsLabel}>Ôn định dài hạn</span>
               </div>
             </div>
+
+            <FSRSChart cards={srsCards} />
 
             <button
               type="button"

@@ -1,11 +1,11 @@
 {
-    "version":  "0.1.14",
-    "notes":  "- Bỏ khung viền bo góc bên trong ảnh bìa mặc định để thẻ bộ đề trông sạch và gọn hơn.\n- Hiển thị thêm tên tác giả ngay trên từng thẻ bộ đề.\n- Thông báo bản cập nhật mới xuất hiện tức thời ngay khi có phiên bản mới, kèm nội dung thay đổi chỉ hiển thị gọn tại khung thông báo.",
-    "pub_date":  "2026-12-06T11:41:28Z",
+    "version":  "0.1.15",
+    "notes":  "- Thêm biểu đồ trực quan phân bố thẻ và độ bền trí nhớ FSRS ngay trong trang Thống kê học tập.\n- Bỏ đường viền thừa trên các thẻ thống kê nền tối ở Trang tổng quan và Thống kê cho giao diện liền mạch hơn.",
+    "pub_date":  "2026-12-06T12:12:09Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ05YbzB2cWJheFkzcm1CcXJCQVVSakJibmNtRG5hVFhMaCtKeWVBaFBrK1FqZGhVeVdsaDNqNzZmMUFrMkZYRHdabDN4OGpSZHBvMkx4d0RQMDJHZS9Xd0VibGVGR2dNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTU3Mjg3CWZpbGU6UUlaWl8wLjEuMTRfeDY0LXNldHVwLmV4ZQpBTWMydWN5RkNYeERJYU9LQmpDZWMrTVVodW0wMERFaXJMckZ3NmNEZVNhYmUrMzZFNE9Yb1BFLzU4NTBZYXA1M0NISlVXUGhybG5Lb0d0aDhDUHVBZz09Cg==",
-                                             "url":  "https://raw.githubusercontent.com/LinhTN11/QIZZ/main/releases/QIZZ_0.1.14_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ05YbzB2cWJheGZQN21CWXU0dXdHaFpEaG5ZejNxT3dwbURiSlZsTDhZZWV3eW9rRC82N1FMMnR5Q1EwRDhxUnJBbUlidFE4TU9zMldjRVhkRFFCcWNzQTBGaWF2Y2c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTU5MTI4CWZpbGU6UUlaWl8wLjEuMTVfeDY0LXNldHVwLmV4ZQpPT2VYM1pwZFBRWE9BRi9jazF1akVPVzJTUURMUk1qR1lMTFdzL3RPK1AxNTRDWFQ2eGtJQlpHUFVoeDhpT3FDNnJ6THdsYTF3eTZGSzVsM0FveGxCdz09Cg==",
+                                             "url":  "https://raw.githubusercontent.com/LinhTN11/QIZZ/main/releases/QIZZ_0.1.15_x64-setup.exe"
                                          }
                   }
 }
