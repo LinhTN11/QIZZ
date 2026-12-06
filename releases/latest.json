@@ -1,11 +1,11 @@
 {
-    "version":  "0.1.11",
-    "notes":  "- Tính đầy đủ lượt làm bài cho các bộ đề trên mục Khám phá ngay sau khi bạn hoàn thành bài.\n- Tính lượt làm bài cho từng người chơi khi kết thúc trận đấu PK.\n- Đồng bộ số lượt làm bài chính xác hơn giữa thư viện cá nhân và mục Khám phá.\n- Tự động hiển thị thông báo ngay trong ứng dụng khi có bản mới, kèm mô tả rõ các điểm thay đổi cho đến khi bạn cập nhật.",
-    "pub_date":  "2026-12-06T10:59:26Z",
+    "version":  "0.1.12",
+    "notes":  "- Ẩn toàn bộ thanh cuộn thừa trong ứng dụng để giao diện gọn gàng và thoáng hơn, vẫn cuộn mượt bình thường bằng chuột hoặc bàn phím.",
+    "pub_date":  "2026-12-06T11:12:19Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ05YbzB2cWJheGV2cWo0Mk1UWStIUGhRUWt3TzVDR1BkVTZWRk9ZZGl5azYwYkgvUnlzYjVPa3JQU21hS3RDcUlrSTNhc0RQcUFHYVJOamZ4MjNTb3lGWVRQOXdvVlE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTU0NzY1CWZpbGU6UUlaWl8wLjEuMTFfeDY0LXNldHVwLmV4ZQpVa2QvMVltR0NuMVVYRlp5dVM4dzk1UGtCakYzS09FNDF0WTRtUFc0Z2hVMFJ0Y0YyUWZnYTYwbVJtajVtR1ZreVhPdUJTYXJQOXUrR1lpNzBKUU5EZz09Cg==",
-                                             "url":  "https://raw.githubusercontent.com/LinhTN11/QIZZ/main/releases/QIZZ_0.1.11_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ05YbzB2cWJheGZNS1pIM0VKWkJtcTZySG1aZ0VCdjRiM0VUSUgyc0xPY3NXQng2UEx4TmlHYUJkamdTT2RyLythUUs3OHA3cTVyaWdXeDJiS2FnemNVd0UrRTlNYmdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTU1NTM4CWZpbGU6UUlaWl8wLjEuMTJfeDY0LXNldHVwLmV4ZQpTVnhCNFhlZXZyQ21CRW40U2k4TFdQSURnYUtPc2M2bkNMN1dMUHRtcFl6TzV2NlRtVVozUGRsa1pUTlBqNmUzWjdrV0pjVjd5RThuL0doQ0ZFVWVDQT09Cg==",
+                                             "url":  "https://raw.githubusercontent.com/LinhTN11/QIZZ/main/releases/QIZZ_0.1.12_x64-setup.exe"
                                          }
                   }
 }

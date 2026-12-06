@@ -7,6 +7,9 @@ Quy ước viết ghi chú phát hành (hiển thị trực tiếp cho người 
 3. KHÔNG ghi log kỹ thuật, tên file, tên hàm, tên bảng dữ liệu, thuật ngữ code hay commit hash.
 -->
 
+## 0.1.12
+- Ẩn toàn bộ thanh cuộn thừa trong ứng dụng để giao diện gọn gàng và thoáng hơn, vẫn cuộn mượt bình thường bằng chuột hoặc bàn phím.
+
 ## 0.1.11
 - Tính đầy đủ lượt làm bài cho các bộ đề trên mục Khám phá ngay sau khi bạn hoàn thành bài.
 - Tính lượt làm bài cho từng người chơi khi kết thúc trận đấu PK.

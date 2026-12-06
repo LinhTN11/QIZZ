@@ -105,36 +105,19 @@ input[type='radio']:not([data-custom-control]):checked::after {
   }
 }
 
-/* Custom Scrollbars */
-:root {
-  --scrollbar-thumb: rgb(20 21 20 / 0.14);
-  --scrollbar-thumb-hover: rgb(20 21 20 / 0.24);
+/* Hide scrollbars visually while preserving scroll behavior */
+html,
+body,
+*,
+*::before,
+*::after {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-[data-theme="dark"] {
-  --scrollbar-thumb: rgb(255 255 255 / 0.14);
-  --scrollbar-thumb-hover: rgb(255 255 255 / 0.24);
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
-}
-
+*::-webkit-scrollbar,
 ::-webkit-scrollbar {
-  width: 0.4375rem;
-  height: 0.4375rem;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
-  border-radius: var(--radius-full);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
+  display: none;
+  width: 0;
+  height: 0;
 }
