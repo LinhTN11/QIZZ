@@ -1,11 +1,11 @@
 {
-    "version":  "0.1.15",
-    "notes":  "- Thêm biểu đồ trực quan phân bố thẻ và độ bền trí nhớ FSRS ngay trong trang Thống kê học tập.\n- Bỏ đường viền thừa trên các thẻ thống kê nền tối ở Trang tổng quan và Thống kê cho giao diện liền mạch hơn.",
-    "pub_date":  "2026-12-06T12:12:09Z",
+    "version":  "0.1.16",
+    "notes":  "- Căn thẳng lại các cột và nhãn trong biểu đồ độ bền trí nhớ FSRS ở trang Thống kê.\n- Cải thiện thông báo cập nhật để chỉ hiển thị khi gói cài đặt đã sẵn sàng tải ngay lập tức.",
+    "pub_date":  "2026-12-06T12:26:32Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ05YbzB2cWJheGZQN21CWXU0dXdHaFpEaG5ZejNxT3dwbURiSlZsTDhZZWV3eW9rRC82N1FMMnR5Q1EwRDhxUnJBbUlidFE4TU9zMldjRVhkRFFCcWNzQTBGaWF2Y2c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTU5MTI4CWZpbGU6UUlaWl8wLjEuMTVfeDY0LXNldHVwLmV4ZQpPT2VYM1pwZFBRWE9BRi9jazF1akVPVzJTUURMUk1qR1lMTFdzL3RPK1AxNTRDWFQ2eGtJQlpHUFVoeDhpT3FDNnJ6THdsYTF3eTZGSzVsM0FveGxCdz09Cg==",
-                                             "url":  "https://raw.githubusercontent.com/LinhTN11/QIZZ/main/releases/QIZZ_0.1.15_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ05YbzB2cWJheFdsbjJ5Q0pHaVJlTEp5YTB5QXd0di8zSTB0dEozY3QwR3N6dVlJM0NaZlZ2dlBYL0ZFcFV5eXFvM3RTMDIxZWJwWlA1amR3STN2NmQ4QnpoNlZROWdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTU5OTkyCWZpbGU6UUlaWl8wLjEuMTZfeDY0LXNldHVwLmV4ZQpVQWtWT1FrMW5IMzVrKzN1bFZrM3ZsUlNEOFJ3U3h2eXA0cUFLRG1QazQ0QjZ4MVpURFJudFVlQjNCVW9kS2FDekJyd21hL3NYdEFHcXdLTDFTTW9BUT09Cg==",
+                                             "url":  "https://raw.githubusercontent.com/LinhTN11/QIZZ/main/releases/QIZZ_0.1.16_x64-setup.exe"
                                          }
                   }
 }

@@ -7,6 +7,10 @@ Quy ước viết ghi chú phát hành (hiển thị trực tiếp cho người 
 3. KHÔNG ghi log kỹ thuật, tên file, tên hàm, tên bảng dữ liệu, thuật ngữ code hay commit hash.
 -->
 
+## 0.1.16
+- Căn thẳng lại các cột và nhãn trong biểu đồ độ bền trí nhớ FSRS ở trang Thống kê.
+- Cải thiện thông báo cập nhật để chỉ hiển thị khi gói cài đặt đã sẵn sàng tải ngay lập tức.
+
 ## 0.1.15
 - Thêm biểu đồ trực quan phân bố thẻ và độ bền trí nhớ FSRS ngay trong trang Thống kê học tập.
 - Bỏ đường viền thừa trên các thẻ thống kê nền tối ở Trang tổng quan và Thống kê cho giao diện liền mạch hơn.

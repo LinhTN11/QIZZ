@@ -9,10 +9,8 @@ export interface FSRSChartProps {
 
 const RING_RADIUS = 44;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-const BAR_TRACK_HEIGHT = 56;
-const BAR_TOP_PAD = 10;
+const BAR_TRACK_HEIGHT = 64;
 const BAR_WIDTH = 36;
-const BAR_CENTERS = [35, 105, 175, 245] as const;
 
 interface DonutSegment {
   key: string;
@@ -172,50 +170,47 @@ export function FSRSChart({ cards }: FSRSChartProps) {
 
       <div className={styles.barsSection}>
         <p className={styles.barsTitle}>Phân bố theo độ bền trí nhớ</p>
-        <svg
-          viewBox="0 0 280 76"
-          className={styles.barsSvg}
-          role="img"
+        <div
+          className={styles.barsGrid}
+          role="list"
           aria-label="Biểu đồ phân bố thẻ theo độ bền trí nhớ"
         >
-          {summary.buckets.map((bucket, idx) => {
-            const centerX = BAR_CENTERS[idx] ?? 35;
-            const x = centerX - BAR_WIDTH / 2;
+          {summary.buckets.map((bucket) => {
             const fillHeight =
-              bucket.count > 0 ? Math.max(8, Math.round(bucket.ratio * BAR_TRACK_HEIGHT)) : 0;
-            const fillY = BAR_TOP_PAD + (BAR_TRACK_HEIGHT - fillHeight);
+              bucket.count > 0 ? Math.max(12, Math.round(bucket.ratio * BAR_TRACK_HEIGHT)) : 0;
+            const fillY = BAR_TRACK_HEIGHT - fillHeight;
 
             return (
-              <g key={bucket.key}>
-                <rect
-                  x={x}
-                  y={BAR_TOP_PAD}
-                  width={BAR_WIDTH}
-                  height={BAR_TRACK_HEIGHT}
-                  rx="10"
-                  fill="var(--color-surface-card)"
-                />
-                {fillHeight > 0 && (
+              <div key={bucket.key} className={styles.barColumn} role="listitem">
+                <svg
+                  viewBox={`0 0 ${BAR_WIDTH} ${BAR_TRACK_HEIGHT}`}
+                  className={styles.barSvg}
+                  aria-hidden="true"
+                >
                   <rect
-                    x={x}
-                    y={fillY}
+                    x="0"
+                    y="0"
                     width={BAR_WIDTH}
-                    height={fillHeight}
+                    height={BAR_TRACK_HEIGHT}
                     rx="10"
-                    fill={getBucketFill(bucket.key)}
+                    fill="var(--color-surface-card)"
                   />
-                )}
-              </g>
+                  {fillHeight > 0 && (
+                    <rect
+                      x="0"
+                      y={fillY}
+                      width={BAR_WIDTH}
+                      height={fillHeight}
+                      rx="10"
+                      fill={getBucketFill(bucket.key)}
+                    />
+                  )}
+                </svg>
+                <span className={styles.bucketCount}>{bucket.count}</span>
+                <span className={styles.bucketLabel}>{bucket.label}</span>
+              </div>
             );
           })}
-        </svg>
-        <div className={styles.barsFooter}>
-          {summary.buckets.map((bucket) => (
-            <div key={bucket.key} className={styles.bucketFoot}>
-              <span className={styles.bucketCount}>{bucket.count}</span>
-              <span className={styles.bucketLabel}>{bucket.label}</span>
-            </div>
-          ))}
         </div>
       </div>
     </div>

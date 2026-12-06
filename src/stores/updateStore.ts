@@ -9,8 +9,8 @@ import { getDisplayReleaseNotes, isNewerVersion } from '@/utils/releaseNotes';
 export type UpdatePhase = 'idle' | 'available' | 'downloading' | 'installing' | 'done' | 'error';
 
 const AUTO_CHECK_COOLDOWN_MS = 30 * 1000;
-const CDN_RETRY_INTERVAL_MS = 20 * 1000;
-const MAX_CDN_RETRIES = 6;
+const CDN_RETRY_INTERVAL_MS = 30 * 1000;
+const MAX_CDN_RETRIES = 14;
 
 interface UpdateState {
   availableUpdate: Update | null;
@@ -107,13 +107,10 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
     try {
       const found = await check();
       if (!found) {
-        const hasRealtimeNotice = Boolean(get().version) && get().phase === 'available';
         set({
           isChecking: false,
           lastCheckedAt: Date.now(),
-          ...(manual && !hasRealtimeNotice
-            ? { statusMessage: 'QIZZ đang ở phiên bản mới nhất.' }
-            : {}),
+          ...(manual ? { statusMessage: 'QIZZ đang ở phiên bản mới nhất.' } : {}),
         });
         return;
       }
@@ -151,33 +148,8 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
   },
 
   async installUpdate() {
-    const { availableUpdate, version, phase } = get();
-    if (phase === 'downloading' || phase === 'installing' || phase === 'done') {
-      return;
-    }
-
-    let targetUpdate = availableUpdate;
-    if (!targetUpdate || (version && targetUpdate.version !== version)) {
-      set({ isMinimized: false, errorMessage: null, statusMessage: null });
-      try {
-        const fresh = await check();
-        if (fresh) {
-          if (targetUpdate && targetUpdate.version !== fresh.version) {
-            closeUpdateSilently(targetUpdate);
-          }
-          targetUpdate = fresh;
-          set({ availableUpdate: fresh });
-        }
-      } catch {
-        targetUpdate = availableUpdate;
-      }
-    }
-
-    if (!targetUpdate) {
-      set({
-        phase: 'error',
-        errorMessage: 'Bản cập nhật mới đang được đồng bộ, vui lòng bấm thử lại sau vài giây.',
-      });
+    const { availableUpdate, phase } = get();
+    if (!availableUpdate || phase === 'downloading' || phase === 'installing' || phase === 'done') {
       return;
     }
 
@@ -190,7 +162,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
     });
 
     try {
-      await targetUpdate.downloadAndInstall(createProgressHandler(set));
+      await availableUpdate.downloadAndInstall(createProgressHandler(set));
       set({
         availableUpdate: null,
         phase: 'done',
@@ -262,32 +234,26 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
           if (disposed || !snap.exists()) return;
           const data = snap.data();
           const remoteVersion = typeof data.version === 'string' ? data.version.trim() : '';
-          const remoteNotes = typeof data.notes === 'string' ? data.notes : '';
           if (!remoteVersion || !isNewerVersion(remoteVersion, runningVersion)) {
             return;
           }
 
-          const { phase, availableUpdate } = get();
-          if (phase !== 'downloading' && phase !== 'installing' && phase !== 'done') {
-            set({
-              version: remoteVersion,
-              releaseNotes: getDisplayReleaseNotes(remoteNotes, remoteVersion),
-              phase: 'available',
-              isMinimized: false,
-              statusMessage: null,
-              errorMessage: null,
-            });
+          const currentUpdate = get().availableUpdate;
+          if (
+            currentUpdate &&
+            (currentUpdate.version === remoteVersion ||
+              isNewerVersion(currentUpdate.version, remoteVersion))
+          ) {
+            return;
           }
 
-          if (availableUpdate?.version !== remoteVersion) {
-            void get()
-              .checkForUpdates({ force: true })
-              .then(() => {
-                if (!disposed && get().availableUpdate?.version !== remoteVersion) {
-                  scheduleCdnSync(remoteVersion, 0);
-                }
-              });
-          }
+          void get()
+            .checkForUpdates({ force: true })
+            .then(() => {
+              if (!disposed && get().availableUpdate?.version !== remoteVersion) {
+                scheduleCdnSync(remoteVersion, 0);
+              }
+            });
         },
         () => {
           // Non-fatal realtime listener error; periodic fallback check remains active

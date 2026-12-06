@@ -20,6 +20,7 @@ Release flow:
 2. Increase version in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`.
 3. Run `npm.cmd run release:tauri`.
 4. Commit and push the generated files in `releases/`.
-5. Update Firestore document `qizz_app_meta/latest_release` (`version`, `notes`, `published_at`) so open desktop apps immediately display the real-time update notification.
+5. Run `powershell -ExecutionPolicy Bypass -File scripts/wait-for-release-cdn.ps1` so GitHub CDN is verified to serve the new `latest.json` before notifying users.
+6. Update Firestore document `qizz_app_meta/latest_release` (`version`, `notes`, `published_at`) so open desktop apps immediately display the real-time update notification and can download on the first click.
 
 The currently installed app must already include the updater plugin. Users on older builds without updater support need one manual installer update first.
