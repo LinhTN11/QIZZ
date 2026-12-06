@@ -19,7 +19,8 @@
   font-size: clamp(1.5rem, 2.2vw, 2rem);
   font-weight: 400;
   letter-spacing: -0.03em;
-  line-height: 1.15;
+  line-height: 1.45;
+  padding-block: 0.125rem;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

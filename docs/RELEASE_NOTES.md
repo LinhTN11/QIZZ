@@ -7,6 +7,13 @@ Quy ước viết ghi chú phát hành (hiển thị trực tiếp cho người 
 3. KHÔNG ghi log kỹ thuật, tên file, tên hàm, tên bảng dữ liệu, thuật ngữ code hay commit hash.
 -->
 
+## 0.1.13
+- Thêm ảnh bìa mặc định cho mọi bộ đề chưa có ảnh riêng để danh sách bộ đề đồng đều và dễ nhìn hơn.
+- Căn chỉnh lại nút đấu PK ở chế độ xem danh sách ngang cho gọn gàng và dễ bấm hơn.
+- Bỏ đường viền thừa trên khung thông báo cập nhật cho giao diện tinh gọn hơn.
+- Sửa lỗi thanh đánh dấu mục đang chọn ở thanh bên bị kéo giãn thành hình elip khi đóng hoặc mở thanh bên.
+- Sửa lỗi tiêu đề trang có dấu tiếng Việt bị cắt mép trên và dưới.
+
 ## 0.1.12
 - Ẩn toàn bộ thanh cuộn thừa trong ứng dụng để giao diện gọn gàng và thoáng hơn, vẫn cuộn mượt bình thường bằng chuột hoặc bàn phím.
 

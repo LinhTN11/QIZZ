@@ -23,6 +23,7 @@ import { questionRepository } from '@/data/repositories/questionRepository';
 import { cacheRemoteQuizLocally } from '@/utils/srsReconciler';
 import { StartSessionConfirmConfig, StartSessionModal } from '@/components/quiz/StartSessionModal';
 import { PKSetupModal } from '@/components/pk/PKSetupModal';
+import { QuizCover } from '@/components/quiz/QuizCover';
 import { AnimatedModal } from '@/components/ui/AnimatedModal';
 import { AnswerOption, FillInBlankAnswer, Question, QuizAttempt, QuizSet } from '@/types/models';
 import { useQuizDetailTranslator } from '@/hooks/useQuizDetailTranslator';
@@ -453,15 +454,12 @@ export function QuizDetailPage() {
       <div className={styles.container}>
         {/* Left Column: Quiz Details */}
         <div className={styles.detailsCard}>
-          {selectedQuizSet.cover_image_url && (
-            <div className={styles.cover}>
-              <img
-                src={selectedQuizSet.cover_image_url}
-                alt={selectedQuizSet.title}
-                className={styles.coverImage}
-              />
-            </div>
-          )}
+          <QuizCover
+            coverUrl={selectedQuizSet.cover_image_url}
+            title={selectedQuizSet.title}
+            seed={selectedQuizSet.id}
+            className={styles.cover}
+          />
           <div className={styles.body}>
             {parentQuizSet && (
               <button

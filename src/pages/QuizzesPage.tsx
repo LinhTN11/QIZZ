@@ -16,6 +16,7 @@ import { useQuizStore } from '@/stores/quizStore';
 import { useAuthStore } from '@/stores/authStore';
 import { ContentLayout } from '@/components/layout/ContentLayout';
 import { PKSetupModal } from '@/components/pk/PKSetupModal';
+import { QuizCover } from '@/components/quiz/QuizCover';
 import { QuizSet } from '@/types/models';
 import { staggerContainerVariants, staggerItemVariants } from '@/styles/motion';
 import styles from './QuizzesPage.module.css';
@@ -84,6 +85,46 @@ export function QuizzesPage() {
         ? quiz.attempt_count + children.reduce((sum, c) => sum + c.attempt_count, 0)
         : quiz.attempt_count;
 
+    const pkButton = (
+      <button
+        type="button"
+        className={styles.pkCircleBtn}
+        title="Thách đấu PK"
+        aria-label={`Đấu PK bộ đề ${quiz.title}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          setPkQuiz(quiz);
+        }}
+      >
+        <Lightning size={15} weight="regular" aria-hidden="true" />
+      </button>
+    );
+
+    const metaMetrics = (
+      <div className={isList ? styles.listMeta : styles.metaInfo}>
+        <span className={styles.metaItem}>
+          <FileText size={14} weight="regular" className={styles.metaIcon} aria-hidden="true" />
+          <span>{displayQuestionCount} câu</span>
+        </span>
+        {children.length > 0 && (
+          <span className={styles.metaItemAccent}>
+            <FolderSimple size={14} weight="regular" aria-hidden="true" />
+            <span>{children.length} bộ con</span>
+          </span>
+        )}
+        <span className={styles.metaItem}>
+          <Play size={14} weight="regular" className={styles.metaIcon} aria-hidden="true" />
+          <span>{displayAttemptCount} lượt</span>
+        </span>
+        {quiz.timer_mode !== 'none' && (
+          <span className={styles.metaItem}>
+            <Timer size={14} weight="regular" className={styles.metaIcon} aria-hidden="true" />
+            <span>{quiz.timer_seconds}s</span>
+          </span>
+        )}
+      </div>
+    );
+
     return (
       <motion.div
         key={quiz.id}
@@ -99,11 +140,13 @@ export function QuizzesPage() {
           }
         }}
       >
-        {quiz.cover_image_url && (
-          <div className={styles.cardCover}>
-            <img src={quiz.cover_image_url} alt={quiz.title} className={styles.cardImage} />
-          </div>
-        )}
+        <QuizCover
+          coverUrl={quiz.cover_image_url}
+          title={quiz.title}
+          seed={quiz.id}
+          size={isList ? 'compact' : 'default'}
+          className={styles.cardCover}
+        />
 
         <div className={styles.cardBody}>
           <div className={styles.listInfo}>
@@ -120,18 +163,7 @@ export function QuizzesPage() {
                 )}
               </div>
 
-              <button
-                type="button"
-                className={styles.pkCircleBtn}
-                title="Thách đấu PK"
-                aria-label={`Đấu PK bộ đề ${quiz.title}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPkQuiz(quiz);
-                }}
-              >
-                <Lightning size={15} weight="regular" aria-hidden="true" />
-              </button>
+              {!isList && pkButton}
             </div>
 
             <h2 className={styles.cardTitle}>{quiz.title}</h2>
@@ -140,28 +172,14 @@ export function QuizzesPage() {
             </p>
           </div>
 
-          <div className={isList ? styles.listMeta : styles.metaInfo}>
-            <span className={styles.metaItem}>
-              <FileText size={14} weight="regular" className={styles.metaIcon} aria-hidden="true" />
-              <span>{displayQuestionCount} câu</span>
-            </span>
-            {children.length > 0 && (
-              <span className={styles.metaItemAccent}>
-                <FolderSimple size={14} weight="regular" aria-hidden="true" />
-                <span>{children.length} bộ con</span>
-              </span>
-            )}
-            <span className={styles.metaItem}>
-              <Play size={14} weight="regular" className={styles.metaIcon} aria-hidden="true" />
-              <span>{displayAttemptCount} lượt</span>
-            </span>
-            {quiz.timer_mode !== 'none' && (
-              <span className={styles.metaItem}>
-                <Timer size={14} weight="regular" className={styles.metaIcon} aria-hidden="true" />
-                <span>{quiz.timer_seconds}s</span>
-              </span>
-            )}
-          </div>
+          {isList ? (
+            <div className={styles.listRight}>
+              {metaMetrics}
+              {pkButton}
+            </div>
+          ) : (
+            metaMetrics
+          )}
         </div>
       </motion.div>
     );

@@ -14,6 +14,7 @@ import { useQuizSessionStore } from '@/stores/quizSessionStore';
 import { ShareCodeInput } from '@/components/quiz/ShareCodeInput';
 import { StartSessionConfirmConfig, StartSessionModal } from '@/components/quiz/StartSessionModal';
 import { PKSetupModal } from '@/components/pk/PKSetupModal';
+import { QuizCover } from '@/components/quiz/QuizCover';
 import { searchPublicQuizSets } from '@/engines/searchEngine';
 import {
   cloneQuizSet,
@@ -265,11 +266,12 @@ export function ExplorePage() {
               {activeList.map((quiz) => {
                 return (
                   <article key={quiz.id} className={styles.quizCard} aria-labelledby={`title-${quiz.id}`}>
-                    {quiz.cover_image_url && (
-                      <div className={styles.cardCover}>
-                        <img src={quiz.cover_image_url} alt={quiz.title} className={styles.coverImg} />
-                      </div>
-                    )}
+                    <QuizCover
+                      coverUrl={quiz.cover_image_url}
+                      title={quiz.title}
+                      seed={quiz.id}
+                      className={styles.cardCover}
+                    />
 
                     <div className={styles.cardBody}>
                       <div className={styles.cardInfo}>

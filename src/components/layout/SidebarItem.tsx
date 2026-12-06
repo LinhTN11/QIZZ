@@ -32,7 +32,10 @@ export const SidebarItem = memo(function SidebarItem({
         <>
           {isActive && (
             <motion.span
-              layoutId="sidebarActivePill"
+              key={isExpanded ? 'expanded' : 'collapsed'}
+              layout="position"
+              layoutId={isExpanded ? 'sidebarActivePill-expanded' : 'sidebarActivePill-collapsed'}
+              initial={false}
               className={styles.activePill}
               transition={SPRING_SNAPPY}
               aria-hidden="true"
