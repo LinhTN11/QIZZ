@@ -8,6 +8,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { assertFirebaseConfigured, firestoreDb } from '@/data/firebaseClient';
+import { resolveAuthorNames } from '@/utils/authorResolver';
 import { QuizSet, SyncStatus } from '@/types/models';
 
 function normalizeText(value: string): string {
@@ -38,16 +39,24 @@ export async function searchPublicQuizSets(searchText: string, resultLimit: numb
       ? await getDocsFromServer(q).catch(() => getDocs(q))
       : await getDocs(q);
 
+  const authorIds = snap.docs
+    .map((d) => String(d.data().user_id || ''))
+    .filter(Boolean);
+  const authorNames = await resolveAuthorNames(authorIds);
+
   const results: QuizSet[] = [];
   for (const d of snap.docs) {
     const data = d.data();
     const tags = Array.isArray(data.tags) ? data.tags.map(String) : [];
     const title = String(data.title || '');
     const description = typeof data.description === 'string' ? data.description : '';
+    const authorUid = String(data.user_id || '');
+    const authorName = authorNames[authorUid] ?? '';
 
     const isMatch =
       normalizeText(title).includes(normalizedQuery) ||
       normalizeText(description).includes(normalizedQuery) ||
+      normalizeText(authorName).includes(normalizedQuery) ||
       tags.some((tag) => normalizeText(tag).includes(normalizedQuery));
 
     if (isMatch) {

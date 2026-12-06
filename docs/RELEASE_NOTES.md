@@ -7,6 +7,11 @@ Quy ước viết ghi chú phát hành (hiển thị trực tiếp cho người 
 3. KHÔNG ghi log kỹ thuật, tên file, tên hàm, tên bảng dữ liệu, thuật ngữ code hay commit hash.
 -->
 
+## 0.1.14
+- Bỏ khung viền bo góc bên trong ảnh bìa mặc định để thẻ bộ đề trông sạch và gọn hơn.
+- Hiển thị thêm tên tác giả ngay trên từng thẻ bộ đề.
+- Thông báo bản cập nhật mới xuất hiện tức thời ngay khi có phiên bản mới, kèm nội dung thay đổi chỉ hiển thị gọn tại khung thông báo.
+
 ## 0.1.13
 - Thêm ảnh bìa mặc định cho mọi bộ đề chưa có ảnh riêng để danh sách bộ đề đồng đều và dễ nhìn hơn.
 - Căn chỉnh lại nút đấu PK ở chế độ xem danh sách ngang cho gọn gàng và dễ bấm hơn.

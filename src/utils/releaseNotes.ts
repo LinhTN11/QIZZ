@@ -56,3 +56,33 @@ export function getDisplayReleaseNotes(
   const parsed = parseReleaseNotes(rawNotes, version);
   return parsed.length > 0 ? parsed : [...DEFAULT_UPDATE_HIGHLIGHTS];
 }
+
+function parseSemverParts(rawVersion: string | null | undefined): number[] | null {
+  const cleaned = rawVersion?.trim().replace(/^v/i, '') ?? '';
+  if (!cleaned) return null;
+  const core = cleaned.split(/[-+]/)[0] ?? '';
+  if (!/^\d+(?:\.\d+)*$/.test(core)) return null;
+  return core.split('.').map((part) => Number(part));
+}
+
+/**
+ * Returns true strictly when `candidate` represents a newer numeric semver than `current`.
+ */
+export function isNewerVersion(
+  candidate: string | null | undefined,
+  current: string | null | undefined,
+): boolean {
+  const a = parseSemverParts(candidate);
+  const b = parseSemverParts(current);
+  if (!a || !b) return false;
+
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i += 1) {
+    const numA = a[i] ?? 0;
+    const numB = b[i] ?? 0;
+    if (numA > numB) return true;
+    if (numA < numB) return false;
+  }
+
+  return false;
+}

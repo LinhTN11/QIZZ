@@ -6,6 +6,7 @@ import {
   Lightning,
   MagnifyingGlass,
   Play,
+  User,
 } from '@phosphor-icons/react';
 import { ContentLayout } from '@/components/layout/ContentLayout';
 import { useFeedStore } from '@/stores/feedStore';
@@ -16,6 +17,7 @@ import { StartSessionConfirmConfig, StartSessionModal } from '@/components/quiz/
 import { PKSetupModal } from '@/components/pk/PKSetupModal';
 import { QuizCover } from '@/components/quiz/QuizCover';
 import { searchPublicQuizSets } from '@/engines/searchEngine';
+import { resolveAuthorNames } from '@/utils/authorResolver';
 import {
   cloneQuizSet,
   redeemShareCode,
@@ -103,6 +105,7 @@ export function ExplorePage() {
   const [remoteChildQuizzes, setRemoteChildQuizzes] = useState<QuizSet[]>([]);
   const [isStartingRemote, setIsStartingRemote] = useState(false);
   const [pkQuiz, setPkQuiz] = useState<QuizSet | null>(null);
+  const [authorNames, setAuthorNames] = useState<Record<string, string>>({});
 
   const handleUnavailableQuizError = (quizId: string, err: unknown, fallbackMessage: string) => {
     const msg = err instanceof Error ? err.message : fallbackMessage;
@@ -225,6 +228,23 @@ export function ExplorePage() {
   const showLoading = isSearchingActive ? isSearching : isLoadingFeed;
   const showError = isSearchingActive ? searchError : errorFeed;
 
+  useEffect(() => {
+    const missingUserIds = Array.from(
+      new Set(activeList.map((q) => q.user_id).filter((uid) => Boolean(uid) && !authorNames[uid])),
+    );
+    if (missingUserIds.length === 0) return;
+
+    let cancelled = false;
+    void resolveAuthorNames(missingUserIds).then((resolved) => {
+      if (cancelled || Object.keys(resolved).length === 0) return;
+      setAuthorNames((prev) => ({ ...prev, ...resolved }));
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeList, authorNames]);
+
   return (
     <ContentLayout title="Khám phá bộ đề">
     <div className={styles.container}>
@@ -278,6 +298,12 @@ export function ExplorePage() {
                         <h3 id={`title-${quiz.id}`} className={styles.quizTitle} title={quiz.title}>
                           {quiz.title}
                         </h3>
+                        <div className={styles.authorRow} title="Tác giả">
+                          <User size={13} weight="duotone" aria-hidden="true" />
+                          <span className={styles.authorName}>
+                            {authorNames[quiz.user_id] || 'Người dùng QIZZ'}
+                          </span>
+                        </div>
                         <p className={styles.quizDesc} title={quiz.description || ''}>
                           {quiz.description || 'Chưa có mô tả.'}
                         </p>

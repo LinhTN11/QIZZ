@@ -1,11 +1,16 @@
 import { create } from 'zustand';
+import { getVersion } from '@tauri-apps/api/app';
 import { isTauri } from '@tauri-apps/api/core';
 import { check, DownloadEvent, Update } from '@tauri-apps/plugin-updater';
-import { getDisplayReleaseNotes } from '@/utils/releaseNotes';
+import { doc, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { firestoreDb, isFirebaseConfigured } from '@/data/firebaseClient';
+import { getDisplayReleaseNotes, isNewerVersion } from '@/utils/releaseNotes';
 
 export type UpdatePhase = 'idle' | 'available' | 'downloading' | 'installing' | 'done' | 'error';
 
-const AUTO_CHECK_COOLDOWN_MS = 2 * 60 * 1000;
+const AUTO_CHECK_COOLDOWN_MS = 30 * 1000;
+const CDN_RETRY_INTERVAL_MS = 20 * 1000;
+const MAX_CDN_RETRIES = 6;
 
 interface UpdateState {
   availableUpdate: Update | null;
@@ -20,9 +25,10 @@ interface UpdateState {
   statusMessage: string | null;
   errorMessage: string | null;
 
-  checkForUpdates: (options?: { manual?: boolean }) => Promise<void>;
+  checkForUpdates: (options?: { manual?: boolean; force?: boolean }) => Promise<void>;
   installUpdate: () => Promise<void>;
   setMinimized: (minimized: boolean) => void;
+  subscribeRealtimeUpdates: () => () => void;
 }
 
 function closeUpdateSilently(update: Update | null): void {
@@ -68,6 +74,8 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
 
   async checkForUpdates(options) {
     const manual = Boolean(options?.manual);
+    const force = Boolean(options?.force);
+
     if (!isTauri()) {
       if (manual) {
         set({
@@ -83,7 +91,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
       return;
     }
 
-    if (!manual && lastCheckedAt !== null && Date.now() - lastCheckedAt < AUTO_CHECK_COOLDOWN_MS) {
+    if (!manual && !force && lastCheckedAt !== null && Date.now() - lastCheckedAt < AUTO_CHECK_COOLDOWN_MS) {
       return;
     }
 
@@ -99,10 +107,13 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
     try {
       const found = await check();
       if (!found) {
+        const hasRealtimeNotice = Boolean(get().version) && get().phase === 'available';
         set({
           isChecking: false,
           lastCheckedAt: Date.now(),
-          ...(manual ? { statusMessage: 'QIZZ đang ở phiên bản mới nhất.' } : {}),
+          ...(manual && !hasRealtimeNotice
+            ? { statusMessage: 'QIZZ đang ở phiên bản mới nhất.' }
+            : {}),
         });
         return;
       }
@@ -140,8 +151,33 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
   },
 
   async installUpdate() {
-    const { availableUpdate, phase } = get();
-    if (!availableUpdate || phase === 'downloading' || phase === 'installing' || phase === 'done') {
+    const { availableUpdate, version, phase } = get();
+    if (phase === 'downloading' || phase === 'installing' || phase === 'done') {
+      return;
+    }
+
+    let targetUpdate = availableUpdate;
+    if (!targetUpdate || (version && targetUpdate.version !== version)) {
+      set({ isMinimized: false, errorMessage: null, statusMessage: null });
+      try {
+        const fresh = await check();
+        if (fresh) {
+          if (targetUpdate && targetUpdate.version !== fresh.version) {
+            closeUpdateSilently(targetUpdate);
+          }
+          targetUpdate = fresh;
+          set({ availableUpdate: fresh });
+        }
+      } catch {
+        targetUpdate = availableUpdate;
+      }
+    }
+
+    if (!targetUpdate) {
+      set({
+        phase: 'error',
+        errorMessage: 'Bản cập nhật mới đang được đồng bộ, vui lòng bấm thử lại sau vài giây.',
+      });
       return;
     }
 
@@ -154,7 +190,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
     });
 
     try {
-      await availableUpdate.downloadAndInstall(createProgressHandler(set));
+      await targetUpdate.downloadAndInstall(createProgressHandler(set));
       set({
         availableUpdate: null,
         phase: 'done',
@@ -175,5 +211,99 @@ export const useUpdateStore = create<UpdateState>((set, get) => ({
       return;
     }
     set({ isMinimized: minimized });
+  },
+
+  subscribeRealtimeUpdates() {
+    if (!isTauri() || !isFirebaseConfigured()) {
+      return () => undefined;
+    }
+
+    let disposed = false;
+    let snapshotUnsub: Unsubscribe | null = null;
+    let retryTimer: number | null = null;
+
+    const clearRetryTimer = () => {
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+    };
+
+    const scheduleCdnSync = (targetVersion: string, attempt = 0) => {
+      if (disposed || attempt >= MAX_CDN_RETRIES) return;
+      clearRetryTimer();
+      retryTimer = window.setTimeout(() => {
+        if (disposed) return;
+        const current = get();
+        if (current.availableUpdate?.version === targetVersion) return;
+        void get()
+          .checkForUpdates({ force: true })
+          .then(() => {
+            if (!disposed && get().availableUpdate?.version !== targetVersion) {
+              scheduleCdnSync(targetVersion, attempt + 1);
+            }
+          });
+      }, CDN_RETRY_INTERVAL_MS);
+    };
+
+    const setup = async () => {
+      const runningVersion =
+        get().currentVersion ?? (await getVersion().catch(() => null));
+      if (disposed || !runningVersion) return;
+
+      if (!get().currentVersion) {
+        set({ currentVersion: runningVersion });
+      }
+
+      const metaRef = doc(firestoreDb, 'qizz_app_meta', 'latest_release');
+      snapshotUnsub = onSnapshot(
+        metaRef,
+        (snap) => {
+          if (disposed || !snap.exists()) return;
+          const data = snap.data();
+          const remoteVersion = typeof data.version === 'string' ? data.version.trim() : '';
+          const remoteNotes = typeof data.notes === 'string' ? data.notes : '';
+          if (!remoteVersion || !isNewerVersion(remoteVersion, runningVersion)) {
+            return;
+          }
+
+          const { phase, availableUpdate } = get();
+          if (phase !== 'downloading' && phase !== 'installing' && phase !== 'done') {
+            set({
+              version: remoteVersion,
+              releaseNotes: getDisplayReleaseNotes(remoteNotes, remoteVersion),
+              phase: 'available',
+              isMinimized: false,
+              statusMessage: null,
+              errorMessage: null,
+            });
+          }
+
+          if (availableUpdate?.version !== remoteVersion) {
+            void get()
+              .checkForUpdates({ force: true })
+              .then(() => {
+                if (!disposed && get().availableUpdate?.version !== remoteVersion) {
+                  scheduleCdnSync(remoteVersion, 0);
+                }
+              });
+          }
+        },
+        () => {
+          // Non-fatal realtime listener error; periodic fallback check remains active
+        },
+      );
+    };
+
+    void setup();
+
+    return () => {
+      disposed = true;
+      clearRetryTimer();
+      if (snapshotUnsub) {
+        snapshotUnsub();
+        snapshotUnsub = null;
+      }
+    };
   },
 }));

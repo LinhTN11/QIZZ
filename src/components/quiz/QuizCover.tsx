@@ -61,7 +61,6 @@ export function QuizCover({
   return (
     <div className={`${rootClassName} ${toneClass}`} aria-hidden="true">
       <div className={styles.orb} />
-      <div className={styles.frame} />
       <div className={styles.monogramBadge}>
         <span className={styles.monogramText}>{monogram}</span>
       </div>

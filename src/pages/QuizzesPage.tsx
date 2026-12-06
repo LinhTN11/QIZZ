@@ -11,6 +11,7 @@ import {
   Plus,
   SquaresFour,
   Timer,
+  User,
 } from '@phosphor-icons/react';
 import { useQuizStore } from '@/stores/quizStore';
 import { useAuthStore } from '@/stores/authStore';
@@ -23,7 +24,9 @@ import styles from './QuizzesPage.module.css';
 
 export function QuizzesPage() {
   const navigate = useNavigate();
-  const userId = useAuthStore((state) => state.user?.id);
+  const user = useAuthStore((state) => state.user);
+  const userId = user?.id;
+  const ownerName = user?.display_name || user?.email?.split('@')[0] || 'Bạn';
 
   const quizSets = useQuizStore((state) => state.quizSets);
   const isLoading = useQuizStore((state) => state.isLoading);
@@ -167,6 +170,10 @@ export function QuizzesPage() {
             </div>
 
             <h2 className={styles.cardTitle}>{quiz.title}</h2>
+            <div className={styles.cardAuthor} title="Tác giả">
+              <User size={13} weight="regular" aria-hidden="true" />
+              <span>{ownerName}</span>
+            </div>
             <p className={styles.cardDesc}>
               {quiz.description || 'Chưa có mô tả cho bộ đề này.'}
             </p>

@@ -233,5 +233,11 @@ service cloud.firestore {
         );
       }
     }
+
+    // QIZZ: Real-time app release notification metadata (public read, admin-only write)
+    match /qizz_app_meta/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
   }
 }

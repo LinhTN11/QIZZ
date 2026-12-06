@@ -35,7 +35,6 @@ export function SettingsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const updateVersion = useUpdateStore((state) => state.version);
-  const updateReleaseNotes = useUpdateStore((state) => state.releaseNotes);
   const updatePhase = useUpdateStore((state) => state.phase);
   const updateProgressPct = useUpdateStore((state) => state.progressPct);
   const isCheckingUpdate = useUpdateStore((state) => state.isChecking);
@@ -253,25 +252,16 @@ export function SettingsPage() {
             {updateError && <p className={styles.errorBanner}>{updateError}</p>}
 
             {hasPendingUpdate && (
-              <div className={styles.updateNotesBox}>
-                <p className={styles.updateNotesTitle}>
-                  Đã có QIZZ v{updateVersion}
-                  {updatePhase === 'downloading'
-                    ? updateProgressPct !== null
-                      ? ` · Đang tải ${updateProgressPct}%`
-                      : ' · Đang tải...'
-                    : updatePhase === 'installing'
-                    ? ' · Đang cài đặt...'
-                    : ''}
-                </p>
-                <ul className={styles.updateNotesList}>
-                  {updateReleaseNotes.map((line, idx) => (
-                    <li key={`${idx}-${line}`} className={styles.updateNotesItem}>
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p className={styles.statusText}>
+                Đã có QIZZ v{updateVersion}
+                {updatePhase === 'downloading'
+                  ? updateProgressPct !== null
+                    ? ` · Đang tải ${updateProgressPct}%`
+                    : ' · Đang tải...'
+                  : updatePhase === 'installing'
+                  ? ' · Đang cài đặt...'
+                  : ''}
+              </p>
             )}
           </div>
           <div className={styles.buttonGroup}>

@@ -9,8 +9,8 @@ import {
 import { UpdatePhase, useUpdateStore } from '@/stores/updateStore';
 import styles from './UpdateBanner.module.css';
 
-const INITIAL_CHECK_DELAY_MS = 1500;
-const RECURRING_CHECK_INTERVAL_MS = 15 * 60 * 1000;
+const INITIAL_CHECK_DELAY_MS = 1000;
+const RECURRING_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
 function getStatusSubtitle(phase: UpdatePhase, progressPct: number | null): string {
   if (phase === 'downloading') {
@@ -37,8 +37,11 @@ export function UpdateBanner() {
   const checkForUpdates = useUpdateStore((state) => state.checkForUpdates);
   const installUpdate = useUpdateStore((state) => state.installUpdate);
   const setMinimized = useUpdateStore((state) => state.setMinimized);
+  const subscribeRealtimeUpdates = useUpdateStore((state) => state.subscribeRealtimeUpdates);
 
   useEffect(() => {
+    const unsubscribeRealtime = subscribeRealtimeUpdates();
+
     const initialTimer = window.setTimeout(() => {
       void checkForUpdates();
     }, INITIAL_CHECK_DELAY_MS);
@@ -55,12 +58,13 @@ export function UpdateBanner() {
     window.addEventListener('online', handleTriggerCheck);
 
     return () => {
+      unsubscribeRealtime();
       window.clearTimeout(initialTimer);
       window.clearInterval(intervalId);
       window.removeEventListener('focus', handleTriggerCheck);
       window.removeEventListener('online', handleTriggerCheck);
     };
-  }, [checkForUpdates]);
+  }, [checkForUpdates, subscribeRealtimeUpdates]);
 
   if (!version || phase === 'idle') {
     return null;

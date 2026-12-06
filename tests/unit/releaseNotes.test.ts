@@ -1,6 +1,7 @@
 import {
   DEFAULT_UPDATE_HIGHLIGHTS,
   getDisplayReleaseNotes,
+  isNewerVersion,
   parseReleaseNotes,
 } from '../../src/utils/releaseNotes';
 
@@ -60,6 +61,14 @@ function runTests() {
 
   const realDisplay = getDisplayReleaseNotes('- Thêm tính năng mới.\n- Sửa lỗi PK.', '0.1.11');
   assert(realDisplay.length === 2 && realDisplay[0] === 'Thêm tính năng mới.', 'Returns parsed highlights');
+
+  // 4. Semver comparison
+  assert(isNewerVersion('0.1.14', '0.1.13') === true, '0.1.14 is newer than 0.1.13');
+  assert(isNewerVersion('0.1.10', '0.1.9') === true, '0.1.10 is newer than 0.1.9');
+  assert(isNewerVersion('v0.2.0', '0.1.99') === true, 'v0.2.0 is newer than 0.1.99');
+  assert(isNewerVersion('0.1.13', '0.1.13') === false, '0.1.13 is not newer than 0.1.13');
+  assert(isNewerVersion('0.1.12', '0.1.13') === false, '0.1.12 is not newer than 0.1.13');
+  assert(isNewerVersion(undefined, '0.1.13') === false, 'undefined is not newer');
 
   console.log('All releaseNotes tests completed successfully!');
 }
